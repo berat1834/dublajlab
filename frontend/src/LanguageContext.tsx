@@ -698,13 +698,6 @@ const translations: Record<string, Record<Language, string>> = {
   'room.err_no_scene': { TR: 'Sahne seçmedin.', EN: 'You haven\'t selected a scene.' },
   'room.err_no_credit': { TR: 'Kredin yetersiz.', EN: 'Insufficient credits.' },
 
-  // SecurityCheck
-  'security.check': { TR: 'Güvenlik Kontrolü', EN: 'Security Check' },
-  'security.safe': { TR: 'Bağlantı Güvenli', EN: 'Connection Secure' },
-  'security.connecting': { TR: 'DublajLab sunucularına bağlanılıyor...', EN: 'Connecting to DublajLab servers...' },
-  'security.verifying': { TR: 'Tarayıcı imzası doğrulanıyor...', EN: 'Verifying browser signature...' },
-  'security.bot_check': { TR: 'Güvenlik kontrolü yapılıyor...', EN: 'Running security checks...' },
-  'security.redirecting': { TR: 'Yönlendiriliyor...', EN: 'Redirecting...' },
 
   // ReportModal
   'report.copyright': { TR: 'Telif Hakkı İhlali', EN: 'Copyright Violation' },

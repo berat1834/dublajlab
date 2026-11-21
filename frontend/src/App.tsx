@@ -55,7 +55,6 @@ import { Membership } from './components/Membership'
 import { UserScenes } from './components/UserScenes'
 import { UserFavorites } from './components/UserFavorites'
 import { UserCredits } from './components/UserCredits'
-import { SecurityCheck } from './components/SecurityCheck'
 import {
   absoluteApiUrl,
   fetchDemoPolicy,
@@ -256,11 +255,6 @@ function App() {
   const retryActionRef = useRef<null | (() => Promise<void>)>(null)
   const activeJobControllerRef = useRef<AbortController | null>(null)
   const toastTimerRef = useRef<number | null>(null)
-  const [isSecuring, setIsSecuring] = useState(() => {
-    if (sessionStorage.getItem('secured')) return false
-    sessionStorage.setItem('secured', 'true')
-    return true
-  })
   const [activeLegalPage, setActiveLegalPage] = useState<
     'about' | 'contact' | 'privacy' | 'terms' | 'copyright' | 'refund' | 'distance_selling' | null
   >(null)
@@ -775,7 +769,6 @@ function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {isSecuring && <SecurityCheck onComplete={() => setIsSecuring(false)} />}
       {/* NAVBAR */}
       <PlatformNavbar 
         activeTab={activeTab} 
