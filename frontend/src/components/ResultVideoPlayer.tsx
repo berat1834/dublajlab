@@ -28,7 +28,7 @@ export function ResultVideoPlayer({ sourceUrl }: ResultVideoPlayerProps) {
     <div className="mx-auto w-full">
       <video
         ref={videoRef}
-        className="mx-auto max-h-[70vh] w-full rounded-xl object-contain"
+        className="mx-auto max-h-[70vh] w-full rounded-xl object-contain lg:max-h-[58vh]"
         src={sourceUrl}
         controls
         playsInline

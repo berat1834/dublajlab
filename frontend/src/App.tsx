@@ -1310,7 +1310,7 @@ function App() {
 
         {/* ═══════════════════════════ OUTPUT SECTION ═══════════════════════════ */}
         {outputUrl && (
-          <section ref={outputSectionRef} className="mt-5 scroll-mt-24 overflow-hidden rounded-2xl border border-lime/25 bg-panel/95 shadow-glow-lg">
+          <section ref={outputSectionRef} className="mx-auto mt-5 w-full max-w-[1400px] scroll-mt-24 overflow-hidden rounded-2xl border border-lime/25 bg-panel/95 shadow-glow-lg">
             <div className="flex flex-col justify-between gap-4 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:p-5">
               <div className="flex items-start gap-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lime text-ink">
