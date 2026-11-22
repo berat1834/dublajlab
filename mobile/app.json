@@ -2,7 +2,7 @@
   "expo": {
     "name": "DublajLab",
     "slug": "dublajlab-mobile",
-    "version": "1.5.4",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "dublajlab",
@@ -20,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "tr.com.dublajlab.mobile",
-      "versionCode": 15,
+      "versionCode": 16,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -53,6 +53,14 @@
         }
       ],
       "expo-video",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "DublajLab uygulama içinde video çekmek için kamera erişimi ister.",
+          "microphonePermission": "DublajLab çektiğiniz videoya ses kaydetmek için mikrofon erişimi ister.",
+          "recordAudioAndroid": true
+        }
+      ],
       "expo-font",
       "expo-image",
       "expo-asset",
@@ -65,7 +73,8 @@
           "locationWhenInUsePermission": "DublajLab stüdyo konumunu ve size göre yol tarifini göstermek için konum erişimi ister."
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

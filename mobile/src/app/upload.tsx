@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -12,6 +12,7 @@ import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api, videoSource, voicePreviewUrl } from '@/lib/api';
 import { notifyDubReady } from '@/lib/notifications';
+import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -30,6 +31,11 @@ function formatTime(seconds: number) {
   const minutes = Math.floor(safe / 60);
   const remainder = Math.floor(safe % 60);
   return `${minutes}:${String(remainder).padStart(2, '0')}`;
+}
+
+function PendingVideoPreview({ uri }: { uri: string }) {
+  const previewPlayer = useVideoPlayer(uri);
+  return <VideoView player={previewPlayer} style={styles.draftVideo} nativeControls contentFit="contain" />;
 }
 
 function ResultVideo({ uri, token }: { uri: string; token?: string | null }) {
@@ -99,6 +105,8 @@ function ResultVideo({ uri, token }: { uri: string; token?: string | null }) {
 
 export default function UploadStudioScreen() {
   const { token, user } = useAuth();
+  const dispatch = useAppDispatch();
+  const pendingVideo = useAppSelector((state) => state.mediaDraft.pendingVideo);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderState = useAudioRecorderState(recorder, 150);
   const alive = useRef(true);
@@ -137,18 +145,23 @@ export default function UploadStudioScreen() {
   }), [lines, mode, options, recordings, voiceStyle]);
   const ready = (mode === 'ai' ? Boolean(validLines && token && user?.has_active_vip) : allRecorded) && (job?.status !== 'completed' || currentSignature !== lastCompletedSignature);
 
+  const uploadSelectedVideo = useCallback(async (asset: Pick<PendingVideo, 'uri' | 'name' | 'mimeType'>) => {
+    setBusy('Video güvenli biçimde yükleniyor…'); setError('');
+    try {
+      const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token);
+      setLocalUri(asset.uri); setUpload(next); setLines([newLine(0, next.duration_seconds)]); setRecordings({}); setRecordingDurations({}); setJob(null); setLastCompletedSignature(null);
+      dispatch(clearPendingVideo());
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
+    finally { setBusy(''); }
+  }, [dispatch, token]);
+
   const pickVideo = useCallback(async () => {
     if (!rightsConfirmed) return;
     const picked = await DocumentPicker.getDocumentAsync({ type: ['video/mp4', 'video/quicktime', 'video/webm'], copyToCacheDirectory: true });
     if (picked.canceled) return;
     const asset = picked.assets[0];
-    setBusy('Video güvenli biçimde yükleniyor…'); setError('');
-    try {
-      const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token);
-      setLocalUri(asset.uri); setUpload(next); setLines([newLine(0, next.duration_seconds)]); setRecordings({}); setRecordingDurations({}); setJob(null); setLastCompletedSignature(null);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
-    finally { setBusy(''); }
-  }, [rightsConfirmed, token]);
+    await uploadSelectedVideo({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType || 'video/mp4' });
+  }, [rightsConfirmed, uploadSelectedVideo]);
 
   const updateLine = useCallback((id: string, update: Partial<TimelineLine>) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...update } : line)), []);
   const addLine = useCallback(() => { if (!upload) return; setLines((current) => [...current, newLine(current.length, upload.duration_seconds)]); }, [upload]);
@@ -198,7 +211,17 @@ export default function UploadStudioScreen() {
           <Text style={styles.confirmText}>Bu içerik için gerekli haklara sahibim ve kurallara uyacağım.</Text>
         </Pressable>
       </View>
-      <ActionButton label={busy || 'Video seç'} disabled={Boolean(busy) || !rightsConfirmed} onPress={() => void pickVideo()} />
+      {pendingVideo ? <View style={styles.cameraDraft}>
+        <Text style={styles.cameraDraftTitle}>Kamerayla çekilen video hazır</Text>
+        <PendingVideoPreview uri={pendingVideo.uri} />
+        <View style={styles.row}>
+          <Pressable style={styles.discardButton} onPress={() => dispatch(clearPendingVideo())}><Text style={styles.discardText}>Vazgeç</Text></Pressable>
+          <Pressable style={[styles.cameraButton, (!rightsConfirmed || Boolean(busy)) && styles.buttonDisabled]} disabled={!rightsConfirmed || Boolean(busy)} onPress={() => void uploadSelectedVideo(pendingVideo)}><Text style={styles.cameraButtonText}>{busy || 'Çekilen videoyu yükle'}</Text></Pressable>
+        </View>
+      </View> : <View style={styles.sourceActions}>
+        <View style={styles.sourceButton}><ActionButton label={busy || 'Galeriden video seç'} disabled={Boolean(busy) || !rightsConfirmed} onPress={() => void pickVideo()} /></View>
+        <Pressable style={[styles.cameraButton, (!rightsConfirmed || Boolean(busy)) && styles.buttonDisabled]} disabled={!rightsConfirmed || Boolean(busy)} onPress={() => router.push('/camera' as Href)}><Text style={styles.cameraButtonText}>Uygulama içinde video çek</Text></Pressable>
+      </View>}
       <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'copyright' } })}><Text style={styles.legalLink}>Telif ve içerik kurallarını oku</Text></Pressable>
     </View> : <>
       <VideoView player={player} style={styles.video} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} />
@@ -250,7 +273,7 @@ export default function UploadStudioScreen() {
           token={token}
           hasVip={Boolean(user?.has_active_vip)}
           onRetrySame={() => { setJob(null); setLastCompletedSignature(null); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
-          onNewVideo={() => { setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setRecordingDurations({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
+          onNewVideo={() => { dispatch(clearPendingVideo()); setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setRecordingDurations({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
         />
       </View> : null}
       <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu dublaj oluşturuldu · Değişiklik yapın' : ready ? 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} onPress={() => void create()} />
@@ -269,4 +292,6 @@ const styles = StyleSheet.create({
   rangeText: { color: theme.green, fontSize: 12, lineHeight: 18, marginTop: 10 }, seekBarTouch: { height: 32, justifyContent: 'center', marginTop: 4 }, seekBarTrack: { height: 5, borderRadius: 3, backgroundColor: theme.border }, seekBarFill: { height: 5, borderRadius: 3, backgroundColor: theme.green }, seekBarThumb: { position: 'absolute', top: -5, width: 15, height: 15, marginLeft: -7, borderRadius: 8, backgroundColor: theme.green, borderWidth: 2, borderColor: theme.text }, seekRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }, seekButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, seekText: { color: theme.text, fontWeight: '900', fontSize: 12 }, seekStatus: { flex: 1, alignItems: 'center' }, seekStatusText: { color: theme.muted, fontVariant: ['tabular-nums'], fontSize: 12 },
   durationText: { color: theme.muted, fontSize: 12, marginTop: 9 }, durationWarning: { color: '#fcd34d' }, warningBox: { marginTop: 8, padding: 10, gap: 8, borderRadius: 11, borderWidth: 1, borderColor: '#92400e', backgroundColor: '#2d1b08' }, warningText: { color: '#fde68a', fontSize: 12, lineHeight: 18 }, fitButton: { alignSelf: 'flex-start', borderRadius: 9, backgroundColor: '#fcd34d', paddingHorizontal: 10, paddingVertical: 8 }, fitButtonText: { color: '#451a03', fontWeight: '900', fontSize: 12 },
   resultBlock: { marginTop: 16, padding: 14, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: theme.green, backgroundColor: theme.surface }, resultTitle: { color: theme.text, fontSize: 18, fontWeight: '900' },
+  sourceActions: { gap: 10 }, sourceButton: { width: '100%' }, cameraButton: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: 13, backgroundColor: theme.purple }, cameraButtonText: { color: '#fff', textAlign: 'center', fontWeight: '900' }, buttonDisabled: { opacity: 0.45 },
+  cameraDraft: { gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: theme.purple, backgroundColor: theme.surfaceRaised }, cameraDraftTitle: { color: theme.text, fontWeight: '900' }, draftVideo: { width: '100%', aspectRatio: 16 / 9, borderRadius: 13, backgroundColor: '#000' }, discardButton: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: theme.border }, discardText: { color: theme.muted, fontWeight: '900' },
 });

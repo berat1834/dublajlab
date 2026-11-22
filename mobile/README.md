@@ -8,6 +8,14 @@ dublaj uygulama içinde oynatılabilir.
 
 ## Ders gereksinimleri
 
+- `Redux Toolkit`: kamera ekranında çekilen video taslağını typed action/selector
+  ile yükleme ekranına aktarır (`src/store/index.ts`).
+- `expo-camera`: uygulama içinde ön veya arka kamerayla sesli video çeker; kullanıcı
+  videoyu önizleyebilir, yeniden çekebilir veya API yükleme akışına gönderebilir.
+- `expo-sqlite`: sahne kataloğunu cihazdaki `scene_cache` tablosunda saklar ve ağ
+  hatasında son başarılı veriyi gösterir.
+- REST API: JSON istekleri ile hesap/katalog verilerini, multipart istekleri ile
+  video ve ses dosyalarını FastAPI backend'ine gönderir.
 - `useContext`: `src/context/AuthContext.tsx` içinde oturum bilgisini bütün
   ekranlara taşır.
 - `useCallback`: giriş/çıkış, kullanıcı yenileme, API listeleme, ses kaydı ve

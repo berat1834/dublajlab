@@ -59,6 +59,10 @@ eşleştirir. Uygulama React Native, Expo ve TypeScript ile geliştirilmiştir.
 
 ## 8. State yönetimi
 
+- Redux Toolkit store'u `src/store/index.ts` içinde tanımlıdır. Kamera ekranında
+  çekilen videonun URI, dosya adı ve MIME türü `mediaDraft` slice'ına yazılır;
+  yükleme ekranı bu veriyi typed selector ile okuyup API'ye gönderir ve başarıdan
+  sonra action ile temizler.
 - `AuthContext`, kullanıcı, token, yüklenme, giriş ve çıkış state'ini bütün
   ekranlarda paylaşır.
 - Ekrana özel geçici state ilgili ekran içinde tutulur; global state gereksiz
@@ -67,6 +71,8 @@ eşleştirir. Uygulama React Native, Expo ve TypeScript ile geliştirilmiştir.
 
 ## 9. Yerel platform özellikleri
 
+- `expo-camera` ile uygulamadan çıkmadan ön/arka kamerayla sesli video çekilir,
+  çekim önizlenir, yeniden çekilebilir ve dublaj akışına aktarılır.
 - Mikrofon izni ve `expo-audio` ile gerçek ses kaydı yapılır.
 - Export tamamlandığında `expo-notifications` ile cihaz içi bildirim gösterilir.
 - Token Android Keystore/iOS Keychain destekli SecureStore'da tutulur.
@@ -86,6 +92,6 @@ npm run lint
 npx expo start --android
 ```
 
-Gösterim sırası: sahne listesini yenile → bir sahne aç → mikrofon izni verip
-replik kaydet → hesap ekranında Context tabanlı oturumu göster → kodda
-`AuthContext.tsx`, `scene-cache.ts`, `api.ts` ve `notifications.ts` dosyalarını aç.
+Gösterim sırası: kendi video ekranını aç → uygulama içinde video çek → önizle ve
+Redux üzerinden yükleme ekranına aktar → replik kaydet → kodda `store/index.ts`,
+`scene-cache.ts`, `api.ts`, `camera.tsx` ve `AuthContext.tsx` dosyalarını aç.
