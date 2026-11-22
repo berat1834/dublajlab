@@ -53,8 +53,16 @@ video {
 }
 
 ::selection {
-  color: #08090d;
-  background: #b8ff4d;
+  color: inherit;
+  background: rgba(167, 139, 250, 0.32);
+}
+
+/* Interactive labels should behave like controls, while page copy stays selectable. */
+button,
+[role='button'],
+nav a {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 ::-webkit-scrollbar {
