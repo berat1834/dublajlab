@@ -105,6 +105,7 @@ export default function MembershipScreen() {
                     <ActionButton
                       label={mobileCheckoutEnabled ? 'VIP satın al' : 'Mobil satın alma yakında'}
                       disabled={!mobileCheckoutEnabled}
+                      requiresOnline
                       onPress={() => void startCheckout()}
                     />
                   ) : user?.membership_tier === 'free' ? (

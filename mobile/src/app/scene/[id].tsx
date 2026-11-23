@@ -18,6 +18,7 @@ import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { absoluteApiUrl, api, templateMediaUrl, voicePreviewUrl } from '@/lib/api';
 import { notifyDubReady } from '@/lib/notifications';
+import { readCachedScenes } from '@/lib/scene-cache';
 import type { JobResponse, VideoTemplate, VoiceStyle } from '@/types';
 
 const delay = (milliseconds: number) =>
@@ -88,7 +89,13 @@ export default function SceneStudioScreen() {
     try {
       setTemplate(await api.template(id));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Sahne yüklenemedi.');
+      const cachedTemplate = (await readCachedScenes().catch(() => [])).find((item) => item.id === id);
+      if (cachedTemplate) {
+        setTemplate(cachedTemplate);
+        setError('Çevrimdışı sahne önizlemesi gösteriliyor. Dublaj oluşturmak için internete bağlan.');
+      } else {
+        setError(reason instanceof Error ? reason.message : 'Sahne yüklenemedi.');
+      }
     } finally {
       setLoading(false);
     }
@@ -264,6 +271,7 @@ export default function SceneStudioScreen() {
           <ActionButton
             label={busyMessage || (canExport ? 'Dublajı oluştur' : mode === 'ai' ? 'VIP ve giriş gerekli' : `${template.lines.length - recordedCount} kayıt kaldı`)}
             disabled={!canExport || Boolean(busyMessage) || Boolean(activeLineId)}
+            requiresOnline
             onPress={() => void exportDub()}
           />
         ) : (

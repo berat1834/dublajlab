@@ -21,6 +21,13 @@ export function getMobileOAuthToken(url: string): string | null {
 type ApiErrorBody = { detail?: string; errors?: { message: string }[] };
 const REQUEST_TIMEOUT_MS = 20_000;
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
   if (response.ok) {
     if (response.status === 204) return undefined as T;
@@ -31,7 +38,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
     const body = (await response.json()) as ApiErrorBody;
     message = body.detail || body.errors?.[0]?.message || message;
   } catch { /* Durum koduna göre oluşturulan mesaj korunur. */ }
-  throw new Error(message);
+  throw new ApiError(message, response.status);
 }
 
 async function request<T>(path: string, init: RequestInit = {}, token?: string | null) {
@@ -44,6 +51,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string |
     return await parseResponse<T>(await fetch(`${API_BASE_URL}${path}`, { ...init, headers, signal: controller.signal }));
   } catch (reason) {
     if (reason instanceof Error && reason.name === 'AbortError') throw new Error('İstek zaman aşımına uğradı. İnternet bağlantını kontrol edip tekrar dene.');
+    if (reason instanceof ApiError) throw reason;
     if (reason instanceof Error && !['Failed to fetch', 'Network request failed'].includes(reason.message)) throw reason;
     throw new Error('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
   } finally { clearTimeout(timeout); }
@@ -131,7 +139,7 @@ export const api = {
   confirmAdminMfaSetup: (code: string, token: string) => request<{ recovery_codes: string[] }>('/api/auth/mfa/setup/confirm', { method: 'POST', ...json({ code }) }, token),
   register: (email: string, password: string, displayName: string) => request<User>('/api/auth/register', { method: 'POST', ...json({ email, password, display_name: displayName }) }),
   resendVerification: (email: string) => request<{ message: string }>('/api/auth/resend-verification', { method: 'POST', ...json({ email }) }),
-  login: (email: string, password: string) => request<{ access_token: string; token_type: string }>('/api/auth/mobile/login', { method: 'POST', ...json({ email, password }) }),
+  login: (email: string, password: string) => request<{ access_token: string; token_type: string; expires_in: number }>('/api/auth/mobile/login', { method: 'POST', ...json({ email, password }) }),
   forgotPassword: (email: string) => request<{ message: string }>('/api/auth/forgot-password', { method: 'POST', ...json({ email, language: 'TR' }) }),
   membershipPlans: () => request<{ plans: MembershipPlan[] }>('/api/membership/plans'),
   checkout: (token: string) => request<{ checkout_url: string }>('/api/payments/checkout?plan=monthly', { method: 'POST' }, token),

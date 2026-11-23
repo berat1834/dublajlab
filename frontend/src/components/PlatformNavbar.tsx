@@ -3,6 +3,7 @@ import { Globe, MessageSquare, Crown, Download, Menu, X, User as UserIcon, LogOu
 import type { Tab, User } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { clearAdminMfaSession, logout } from '../lib/api'
+import { clearCachedSessionUser, clearSessionExpiry } from '../lib/session'
 
 interface PlatformNavbarProps {
   activeTab: Tab
@@ -77,6 +78,8 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
       localStorage.removeItem('token')
     }
     clearAdminMfaSession()
+    clearSessionExpiry()
+    clearCachedSessionUser()
     if (setCurrentUser) setCurrentUser(null)
     setActiveTab('play')
     setDropdownOpen(false)

@@ -10,6 +10,7 @@ import { ActionButton, BrandHeader, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
+import { useNetwork } from '@/context/NetworkContext';
 import { api, videoSource, voicePreviewUrl } from '@/lib/api';
 import { notifyDubReady } from '@/lib/notifications';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
@@ -105,6 +106,7 @@ function ResultVideo({ uri, token }: { uri: string; token?: string | null }) {
 
 export default function UploadStudioScreen() {
   const { token, user } = useAuth();
+  const { isOnline } = useNetwork();
   const dispatch = useAppDispatch();
   const pendingVideo = useAppSelector((state) => state.mediaDraft.pendingVideo);
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -146,6 +148,10 @@ export default function UploadStudioScreen() {
   const ready = (mode === 'ai' ? Boolean(validLines && token && user?.has_active_vip) : allRecorded) && (job?.status !== 'completed' || currentSignature !== lastCompletedSignature);
 
   const uploadSelectedVideo = useCallback(async (asset: Pick<PendingVideo, 'uri' | 'name' | 'mimeType'>) => {
+    if (!isOnline) {
+      Alert.alert('İnternet bağlantısı gerekli', 'Video yüklemek için bağlantını kontrol et.');
+      return;
+    }
     setBusy('Video güvenli biçimde yükleniyor…'); setError('');
     try {
       const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token);
@@ -153,7 +159,7 @@ export default function UploadStudioScreen() {
       dispatch(clearPendingVideo());
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
     finally { setBusy(''); }
-  }, [dispatch, token]);
+  }, [dispatch, isOnline, token]);
 
   const pickVideo = useCallback(async () => {
     if (!rightsConfirmed) return;
@@ -183,6 +189,10 @@ export default function UploadStudioScreen() {
 
   const create = useCallback(async () => {
     if (!upload || !ready) return;
+    if (!isOnline) {
+      Alert.alert('İnternet bağlantısı gerekli', 'Dublaj oluşturmak için bağlantını kontrol et.');
+      return;
+    }
     setBusy('Dublaj sıraya alınıyor…'); setError(''); setJob(null);
     try {
       let next = mode === 'ai'
@@ -196,7 +206,7 @@ export default function UploadStudioScreen() {
       setBusy(''); await notifyDubReady('Kendi videon');
       requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
     } catch (reason) { setBusy(''); setError(reason instanceof Error ? reason.message : 'Dublaj oluşturulamadı.'); }
-  }, [currentSignature, lines, mode, options, ready, recordings, token, upload, voiceStyle]);
+  }, [currentSignature, isOnline, lines, mode, options, ready, recordings, token, upload, voiceStyle]);
 
   return <Screen><ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Pressable onPress={() => router.back()}><Text style={styles.back}>← Sahneler</Text></Pressable>
@@ -216,10 +226,10 @@ export default function UploadStudioScreen() {
         <PendingVideoPreview uri={pendingVideo.uri} />
         <View style={styles.row}>
           <Pressable style={styles.discardButton} onPress={() => dispatch(clearPendingVideo())}><Text style={styles.discardText}>Vazgeç</Text></Pressable>
-          <Pressable style={[styles.cameraButton, (!rightsConfirmed || Boolean(busy)) && styles.buttonDisabled]} disabled={!rightsConfirmed || Boolean(busy)} onPress={() => void uploadSelectedVideo(pendingVideo)}><Text style={styles.cameraButtonText}>{busy || 'Çekilen videoyu yükle'}</Text></Pressable>
+          <Pressable style={[styles.cameraButton, (!rightsConfirmed || Boolean(busy) || !isOnline) && styles.buttonDisabled]} disabled={!rightsConfirmed || Boolean(busy) || !isOnline} onPress={() => void uploadSelectedVideo(pendingVideo)}><Text style={styles.cameraButtonText}>{!isOnline ? 'İnternet bağlantısı gerekli' : busy || 'Çekilen videoyu yükle'}</Text></Pressable>
         </View>
       </View> : <View style={styles.sourceActions}>
-        <View style={styles.sourceButton}><ActionButton label={busy || 'Galeriden video seç'} disabled={Boolean(busy) || !rightsConfirmed} onPress={() => void pickVideo()} /></View>
+        <View style={styles.sourceButton}><ActionButton label={busy || 'Galeriden video seç'} disabled={Boolean(busy) || !rightsConfirmed} requiresOnline onPress={() => void pickVideo()} /></View>
         <Pressable style={[styles.cameraButton, (!rightsConfirmed || Boolean(busy)) && styles.buttonDisabled]} disabled={!rightsConfirmed || Boolean(busy)} onPress={() => router.push('/camera' as Href)}><Text style={styles.cameraButtonText}>Uygulama içinde video çek</Text></Pressable>
       </View>}
       <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'copyright' } })}><Text style={styles.legalLink}>Telif ve içerik kurallarını oku</Text></Pressable>
@@ -276,7 +286,7 @@ export default function UploadStudioScreen() {
           onNewVideo={() => { dispatch(clearPendingVideo()); setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setRecordingDurations({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
         />
       </View> : null}
-      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu dublaj oluşturuldu · Değişiklik yapın' : ready ? 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} onPress={() => void create()} />
+      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu dublaj oluşturuldu · Değişiklik yapın' : ready ? 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
     </>}
     {error ? <Text style={styles.error}>{error}</Text> : null}
   </ScrollView></Screen>;

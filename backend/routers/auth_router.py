@@ -453,6 +453,7 @@ def login(
     return {
         "access_token": None if cookie_only_enabled() else access_token,
         "token_type": "bearer",
+        "expires_in": auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     }
 
 
@@ -475,7 +476,11 @@ def mobile_login(
     access_token = auth.create_access_token(
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "expires_in": auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    }
 
 
 @router.post("/logout", response_model=schemas.MessageResponse)

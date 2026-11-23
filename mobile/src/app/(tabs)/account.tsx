@@ -242,7 +242,7 @@ export default function AccountScreen() {
               </Pressable>
             </View>
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            <ActionButton label={busy ? 'İşleniyor…' : authMode === 'login' ? 'Giriş yap' : 'Hesap oluştur'} onPress={() => void (authMode === 'login' ? submit() : submitRegister())} disabled={busy || !credentialsValid || (authMode === 'register' && displayName.trim().length < 2)} />
+            <ActionButton label={busy ? 'İşleniyor…' : authMode === 'login' ? 'Giriş yap' : 'Hesap oluştur'} onPress={() => void (authMode === 'login' ? submit() : submitRegister())} disabled={busy || !credentialsValid || (authMode === 'register' && displayName.trim().length < 2)} requiresOnline />
             {authMode === 'login' ? <Pressable disabled={forgotBusy} onPress={() => void requestPasswordReset()} style={styles.forgotButton}>
               <Text style={styles.forgotText}>{forgotBusy ? 'Gönderiliyor…' : 'Parolamı unuttum'}</Text>
             </Pressable> : null}
@@ -318,6 +318,7 @@ export default function AccountScreen() {
               <ActionButton
                 label={profileBusy ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
                 disabled={profileBusy || profileName.trim().length < 2 || (profileName.trim() === user.display_name && avatarUrl.trim() === (user.avatar_url || ''))}
+                requiresOnline
                 onPress={() => void saveProfile()}
               />
             </View>
@@ -331,6 +332,7 @@ export default function AccountScreen() {
               {!user.email_verified ? <ActionButton
                 label={verificationBusy ? 'Gönderiliyor…' : 'Doğrulama e-postasını tekrar gönder'}
                 disabled={verificationBusy}
+                requiresOnline
                 onPress={async () => {
                   setVerificationBusy(true);
                   try {
@@ -374,7 +376,7 @@ export default function AccountScreen() {
                         placeholderTextColor={theme.muted}
                         style={styles.input}
                       />
-                      <ActionButton label={mfaBusy ? 'Başlatılıyor…' : 'MFA kurulumunu başlat'} disabled={mfaBusy || !mfaPassword} onPress={() => void startMfaSetup()} />
+                      <ActionButton label={mfaBusy ? 'Başlatılıyor…' : 'MFA kurulumunu başlat'} disabled={mfaBusy || !mfaPassword} requiresOnline onPress={() => void startMfaSetup()} />
                     </>
                   ) : <Text style={styles.unverified}>MFA kurmak için hesabında parola bulunmalı.</Text>
                 ) : null}
@@ -391,7 +393,7 @@ export default function AccountScreen() {
                       placeholderTextColor={theme.muted}
                       style={styles.input}
                     />
-                    <ActionButton label={mfaBusy ? 'Doğrulanıyor…' : 'MFA’yı etkinleştir'} disabled={mfaBusy || mfaCode.trim().length < 6} onPress={() => void confirmMfaSetup()} />
+                    <ActionButton label={mfaBusy ? 'Doğrulanıyor…' : 'MFA’yı etkinleştir'} disabled={mfaBusy || mfaCode.trim().length < 6} requiresOnline onPress={() => void confirmMfaSetup()} />
                   </>
                 ) : null}
                 {mfaRecoveryCodes.length ? (
@@ -441,6 +443,7 @@ export default function AccountScreen() {
                   <ActionButton
                     label={deleting ? 'Hesap siliniyor…' : 'Silme işlemini onayla'}
                     disabled={deleting || deleteName !== user.display_name || (Boolean(user.has_password) && !deletePassword)}
+                    requiresOnline
                     onPress={() => void deleteAccount()}
                   />
                   <Pressable disabled={deleting} onPress={() => { setShowDeleteConfirm(false); setDeleteName(''); setDeletePassword(''); }} style={styles.cancelDelete}>

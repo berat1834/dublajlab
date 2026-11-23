@@ -42,6 +42,7 @@ class AccountDeleteRequest(BaseModel):
 class Token(BaseModel):
     access_token: Optional[str] = None
     token_type: str
+    expires_in: int
 
 class EmailVerificationResendRequest(BaseModel):
     email: EmailStr

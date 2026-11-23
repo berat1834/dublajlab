@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { theme } from '@/constants/app-theme';
+import { useNetwork } from '@/context/NetworkContext';
 
 export function Screen({ children }: PropsWithChildren) {
   return <SafeAreaView style={styles.screen}>{children}</SafeAreaView>;
@@ -55,18 +56,22 @@ export function EmptyState({
   );
 }
 
-export function ActionButton({ label, onPress, disabled }: {
+export function ActionButton({ label, onPress, disabled, requiresOnline = false }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  requiresOnline?: boolean;
 }) {
+  const { isOnline } = useNetwork();
+  const unavailable = Boolean(disabled || (requiresOnline && !isOnline));
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled}
+      accessibilityState={{ disabled: unavailable }}
+      disabled={unavailable}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed, disabled && styles.buttonDisabled]}>
-      <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>{label}</Text>
+      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed, unavailable && styles.buttonDisabled]}>
+      <Text style={[styles.buttonText, unavailable && styles.buttonTextDisabled]}>{requiresOnline && !isOnline ? 'İnternet bağlantısı gerekli' : label}</Text>
     </Pressable>
   );
 }

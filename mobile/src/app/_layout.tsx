@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 
 import { AppErrorBoundary } from '@/components/AppErrorBoundary';
 import { AuthProvider } from '@/context/AuthContext';
+import { NetworkProvider, OfflineBanner } from '@/context/NetworkContext';
 import { store } from '@/store';
 
 export default function RootLayout() {
@@ -12,9 +13,11 @@ export default function RootLayout() {
     <AppErrorBoundary>
       <Provider store={store}>
         <SafeAreaProvider>
-          <AuthProvider>
-            <StatusBar style="light" />
-            <Stack screenOptions={{ headerShown: false }}>
+          <NetworkProvider>
+            <AuthProvider>
+              <StatusBar style="light" />
+              <OfflineBanner />
+              <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="scene/[id]" />
               <Stack.Screen name="dub/[id]" />
@@ -27,8 +30,9 @@ export default function RootLayout() {
               <Stack.Screen name="help" />
               <Stack.Screen name="legal/[page]" />
               <Stack.Screen name="preview/[feature]" />
-            </Stack>
-          </AuthProvider>
+              </Stack>
+            </AuthProvider>
+          </NetworkProvider>
         </SafeAreaProvider>
       </Provider>
     </AppErrorBoundary>

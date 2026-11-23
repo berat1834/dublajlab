@@ -27,6 +27,8 @@ import {
   Link
 } from 'lucide-react'
 import { AppToast, type ToastKind } from './components/AppToast'
+import { OfflineBanner } from './components/OfflineBanner'
+import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { DemoTeaser } from './components/DemoTeaser'
 import { TimelineRecorder } from './components/TimelineRecorder'
 import { JobFailurePanel } from './components/JobFailurePanel'
@@ -70,6 +72,16 @@ import {
 } from './lib/api'
 import { shouldShowLipSync } from './lib/lipSync'
 import { refreshMembershipUser } from './lib/membershipAccess'
+import {
+  AUTH_UNAUTHORIZED_EVENT,
+  cacheSessionUser,
+  clearCachedSessionUser,
+  clearSessionExpiry,
+  getSessionExpiry,
+  readCachedSessionUser,
+  setSessionExpiry,
+  setSessionExpiryFromToken,
+} from './lib/session'
 import { pathForTab, routeFromPath } from './lib/navigation'
 import { localizeTemplate } from './lib/templateUtils'
 import { useLanguage } from './LanguageContext'
@@ -250,6 +262,7 @@ const FEATURES = [
 
 function App() {
   const { t, language } = useLanguage()
+  const isOnline = useOnlineStatus()
   const videoRef = useRef<HTMLVideoElement>(null)
   const outputSectionRef = useRef<HTMLElement>(null)
   const retryActionRef = useRef<null | (() => Promise<void>)>(null)
@@ -331,19 +344,33 @@ function App() {
     if (urlToken) {
       clearAdminMfaSession()
       localStorage.setItem('token', urlToken)
+      setSessionExpiryFromToken(urlToken)
       window.history.replaceState({}, document.title, '/')
+    }
+
+    if (!navigator.onLine) {
+      const cachedUser = readCachedSessionUser<User>()
+      if (cachedUser && getSessionExpiry() > Date.now()) setCurrentUser(cachedUser)
+      return
     }
 
     getMeFromSessionCookie()
       .then(user => {
         localStorage.removeItem('token')
+        cacheSessionUser(user)
+        if (!getSessionExpiry()) setSessionExpiry(4320 * 60)
         setCurrentUser(user)
       })
       .catch(() => {
         if (!localStorage.getItem('token')) return
         getMe()
-          .then(user => setCurrentUser(user))
-          .catch(() => localStorage.removeItem('token'))
+          .then(user => {
+            cacheSessionUser(user)
+            setCurrentUser(user)
+          })
+          .catch(() => {
+            if (navigator.onLine) localStorage.removeItem('token')
+          })
       })
   }, [])
 
@@ -389,6 +416,49 @@ function App() {
       toastTimerRef.current = null
     }, 5000)
   }, [])
+
+  const expireSession = useCallback(() => {
+    const hadSession = Boolean(currentUser || localStorage.getItem('token') || getSessionExpiry())
+    localStorage.removeItem('token')
+    clearSessionExpiry()
+    clearCachedSessionUser()
+    clearAdminMfaSession()
+    setCurrentUser(null)
+    if (hadSession) {
+      setActiveTab('login')
+      showToast(t('auth.session_expired'), 'error')
+    }
+  }, [currentUser, showToast, t])
+
+  useEffect(() => {
+    window.addEventListener(AUTH_UNAUTHORIZED_EVENT, expireSession)
+    return () => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, expireSession)
+  }, [expireSession])
+
+  useEffect(() => {
+    if (!currentUser) return
+    cacheSessionUser(currentUser)
+    const expiresAt = getSessionExpiry()
+    if (!expiresAt) return
+    const remaining = expiresAt - Date.now()
+    if (remaining <= 0) {
+      expireSession()
+      return
+    }
+    const timeout = window.setTimeout(expireSession, remaining)
+    return () => window.clearTimeout(timeout)
+  }, [currentUser, expireSession])
+
+  useEffect(() => {
+    const refreshAfterReconnect = () => {
+      void fetchDemoPolicy().then(setDemoPolicy).catch(() => undefined)
+      if (currentUser) void refreshCurrentMembership().then((user) => {
+        if (user) cacheSessionUser(user)
+      })
+    }
+    window.addEventListener('online', refreshAfterReconnect)
+    return () => window.removeEventListener('online', refreshAfterReconnect)
+  }, [currentUser, refreshCurrentMembership])
 
   const copyOutput = useCallback(async () => {
     if (!outputUrl) return
@@ -479,6 +549,10 @@ function App() {
 
   const handleFile = async (file: File) => {
     if (!uploadRightsConfirmed) return
+    if (!isOnline) {
+      showToast(t('network.online_required'), 'warning')
+      return
+    }
     trackProductEvent('source_upload_selected')
     setSourceMode('upload')
     setSelectedTemplate(null)
@@ -507,6 +581,10 @@ function App() {
   }
 
   const handleTemplateSelect = async (templateId: string) => {
+    if (!isOnline) {
+      showToast(t('network.online_required'), 'warning')
+      return
+    }
     trackProductEvent('source_template_selected')
     setSourceMode('templates')
     clearFeedback()
@@ -619,6 +697,10 @@ function App() {
     shouldBurnSubtitles: boolean,
   ) => {
     if (!upload) return
+    if (!isOnline) {
+      showToast(t('network.online_required'), 'warning')
+      return
+    }
     const retry = () =>
       handleRecordingProcess(
         lines,
@@ -649,6 +731,10 @@ function App() {
   }
 
   const handleAiProcess = async () => {
+    if (!isOnline) {
+      showToast(t('network.online_required'), 'warning')
+      return
+    }
     if (!hasVip) {
       setError(t('action.ai_vip'))
       setActiveTab('membership')
@@ -779,6 +865,7 @@ function App() {
         setCurrentUser={setCurrentUser}
         onToast={showToast}
       />
+      <OfflineBanner />
 
       {/* TOAST */}
       {toast && (
@@ -1012,7 +1099,7 @@ function App() {
                   </div>
                   <UploadZone
                     onFile={handleFile}
-                    disabled={busy || !uploadRightsConfirmed}
+                    disabled={busy || !uploadRightsConfirmed || !isOnline}
                     maxFileSizeMb={demoPolicy?.enabled && !currentUser ? demoPolicy.max_file_size_mb : 50}
                     maxDurationSeconds={demoPolicy?.enabled && !currentUser ? demoPolicy.max_video_duration_seconds : 60}
                   />
@@ -1205,7 +1292,7 @@ function App() {
                 videoRef={videoRef}
                 initialLines={selectedTemplate?.lines}
                 videoAvailable={Boolean(inputPreview)}
-                exportUnavailableReason={upload ? '' : t('action.template_export_unavailable')}
+                exportUnavailableReason={!isOnline ? t('network.online_required') : upload ? '' : t('action.template_export_unavailable')}
                 disabled={busy}
                 completed={stage === 'completed'}
                 onRecordingStart={() => trackProductEvent('recording_started')}
@@ -1265,7 +1352,7 @@ function App() {
                 </div>
                 <button
                   type="button"
-                  disabled={!text.trim() || busy || (stage === 'completed' && aiDraftSignature === lastAiProcessSignature)}
+                  disabled={!isOnline || !text.trim() || busy || (stage === 'completed' && aiDraftSignature === lastAiProcessSignature)}
                   onClick={() => void handleAiProcess()}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-violet/90 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600"
                 >

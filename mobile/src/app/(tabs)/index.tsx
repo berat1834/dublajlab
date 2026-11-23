@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
+import { useNetwork } from '@/context/NetworkContext';
 import { api } from '@/lib/api';
 import { cacheScenes, readCachedScenes } from '@/lib/scene-cache';
 import type { VideoTemplate } from '@/types';
@@ -11,6 +12,8 @@ import type { VideoTemplate } from '@/types';
 type SortMode = 'popular' | 'short';
 
 export default function ScenesScreen() {
+  const { isOnline } = useNetwork();
+  const wasOnline = useRef(isOnline);
   const [templates, setTemplates] = useState<VideoTemplate[]>([]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortMode>('popular');
@@ -46,6 +49,11 @@ export default function ScenesScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadTemplates();
   }, [loadTemplates]);
+
+  useEffect(() => {
+    if (isOnline && !wasOnline.current) void loadTemplates();
+    wasOnline.current = isOnline;
+  }, [isOnline, loadTemplates]);
 
   // useMemo recalculates the filtered order only when its inputs change.
   const visibleTemplates = useMemo(() => {

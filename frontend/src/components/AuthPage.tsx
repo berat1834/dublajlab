@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Github, Mail, MailCheck, Mic2, PlayCircle, RefreshCw, X } from 'lucide-react'
 import type { Tab, User } from '../types'
 import { login, register, getMe, getMeFromSessionCookie, resendVerification, forgotPassword, resetPassword } from '../lib/api'
+import { cacheSessionUser, setSessionExpiry } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { evaluatePassword } from '../lib/passwordPolicy'
 
@@ -117,6 +118,7 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
         setActiveTab('login')
       } else {
         const res = await login(email, password)
+        setSessionExpiry(res.expires_in)
         // Prefer the HttpOnly session cookie. During the custom-domain rollout,
         // retain the returned bearer token only if the cookie is not usable yet.
         let authenticatedUser: User | null = null
@@ -131,6 +133,7 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
         if (setCurrentUser) {
           setCurrentUser(authenticatedUser)
         }
+        cacheSessionUser(authenticatedUser)
         onToast(t('auth.login_success'))
         setActiveTab('play')
       }

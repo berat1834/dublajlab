@@ -1,8 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
+import { Alert } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 
-import { api, getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
-import { getStoredToken, removeStoredToken, setStoredToken } from '@/lib/token-storage';
+import { useNetwork } from '@/context/NetworkContext';
+import { ApiError, api, getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
+import {
+  getStoredToken,
+  getStoredUser,
+  getTokenExpiry,
+  removeStoredToken,
+  removeStoredUser,
+  setStoredToken,
+  setStoredUser,
+} from '@/lib/token-storage';
 import type { User } from '@/types';
 
 type AuthContextValue = {
@@ -21,29 +32,42 @@ WebBrowser.maybeCompleteAuthSession();
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { isOnline } = useNetwork();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const oauthCompletions = useRef(new Map<string, Promise<void>>());
-
-  const refreshUser = useCallback(async () => {
-    const activeToken = token ?? (await getStoredToken());
-    if (!activeToken) return null;
-    const nextUser = await api.me(activeToken);
-    setToken(activeToken);
-    setUser(nextUser);
-    return nextUser;
-  }, [token]);
+  const restored = useRef(false);
 
   const logout = useCallback(async () => {
-    await removeStoredToken();
+    await Promise.all([removeStoredToken(), removeStoredUser()]);
     setToken(null);
     setUser(null);
   }, []);
 
+  const expireSession = useCallback(async () => {
+    await logout();
+    Alert.alert('Oturum süresi doldu', 'Güvenliğin için yeniden giriş yapmalısın.');
+  }, [logout]);
+
+  const refreshUser = useCallback(async () => {
+    const activeToken = token ?? (await getStoredToken());
+    if (!activeToken) return null;
+    const expiresAt = getTokenExpiry(activeToken);
+    if (expiresAt !== null && expiresAt <= Date.now()) {
+      await expireSession();
+      return null;
+    }
+    const nextUser = await api.me(activeToken);
+    await setStoredUser(nextUser);
+    setToken(activeToken);
+    setUser(nextUser);
+    return nextUser;
+  }, [expireSession, token]);
+
   const finishLogin = useCallback(async (activeToken: string) => {
     const nextUser = await api.me(activeToken);
-    await setStoredToken(activeToken);
+    await Promise.all([setStoredToken(activeToken), setStoredUser(nextUser)]);
     setToken(activeToken);
     setUser(nextUser);
   }, []);
@@ -77,12 +101,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [completeOAuthCallback]);
 
   useEffect(() => {
-    // Restore the native session exactly when the memoized auth callbacks change.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    refreshUser()
-      .catch(logout)
-      .finally(() => setLoading(false));
-  }, [logout, refreshUser]);
+    if (restored.current) return;
+    restored.current = true;
+    let active = true;
+    void (async () => {
+      const activeToken = await getStoredToken();
+      const cachedUser = await getStoredUser<User>();
+      if (!activeToken) return;
+      const expiresAt = getTokenExpiry(activeToken);
+      if (expiresAt !== null && expiresAt <= Date.now()) {
+        await expireSession();
+        return;
+      }
+      if (!active) return;
+      setToken(activeToken);
+      setUser(cachedUser);
+      const networkState = await NetInfo.fetch();
+      const canReachInternet = networkState.isConnected !== false && networkState.isInternetReachable !== false;
+      if (!canReachInternet) return;
+      try {
+        const nextUser = await api.me(activeToken);
+        await setStoredUser(nextUser);
+        if (active) setUser(nextUser);
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 401) await expireSession();
+        // A network failure keeps the valid token and cached profile intact.
+      }
+    })().finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, [expireSession]);
+
+  useEffect(() => {
+    if (!restored.current || !isOnline || !token) return;
+    void refreshUser().catch(async (reason) => {
+      if (reason instanceof ApiError && reason.status === 401) await expireSession();
+    });
+  }, [expireSession, isOnline, refreshUser, token]);
+
+  useEffect(() => {
+    if (!token) return;
+    const expiresAt = getTokenExpiry(token);
+    if (expiresAt === null) return;
+    const remaining = expiresAt - Date.now();
+    if (remaining <= 0) {
+      const timer = setTimeout(() => void expireSession(), 0);
+      return () => clearTimeout(timer);
+    }
+    const timer = setTimeout(() => void expireSession(), remaining);
+    return () => clearTimeout(timer);
+  }, [expireSession, token]);
 
   // useMemo keeps the context object stable unless auth state really changes.
   const value = useMemo(

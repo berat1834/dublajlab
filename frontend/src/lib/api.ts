@@ -12,6 +12,7 @@ import type {
   DubbingExport,
   EngagementProgress,
 } from '../types'
+import { emitUnauthorized } from './session'
 
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
@@ -68,6 +69,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
   const statusMessage = response.status >= 500
     ? 'Backend isteği tamamlayamadı. Sunucu terminalindeki hata mesajını kontrol edin.'
     : 'İstek tamamlanamadı. Bilgileri kontrol edip tekrar deneyin.'
+  if (response.status === 401) emitUnauthorized()
   throw new Error(validationMessage || body.detail || statusMessage)
 }
 
