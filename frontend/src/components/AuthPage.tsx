@@ -118,7 +118,7 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
         setActiveTab('login')
       } else {
         const res = await login(email, password)
-        setSessionExpiry(res.expires_in)
+        setSessionExpiry(res.expires_in ?? 4320 * 60)
         // Prefer the HttpOnly session cookie. During the custom-domain rollout,
         // retain the returned bearer token only if the cookie is not usable yet.
         let authenticatedUser: User | null = null

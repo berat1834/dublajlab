@@ -3,7 +3,10 @@ const SESSION_EXPIRES_AT_KEY = 'dublajlab_session_expires_at'
 const CACHED_USER_KEY = 'dublajlab_cached_user'
 
 export function setSessionExpiry(expiresInSeconds: number): number {
-  const expiresAt = Date.now() + Math.max(1, expiresInSeconds) * 1000
+  const safeLifetime = Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+    ? expiresInSeconds
+    : 4320 * 60
+  const expiresAt = Date.now() + safeLifetime * 1000
   localStorage.setItem(SESSION_EXPIRES_AT_KEY, String(expiresAt))
   return expiresAt
 }

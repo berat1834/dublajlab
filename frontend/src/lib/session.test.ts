@@ -21,6 +21,12 @@ describe('session persistence', () => {
     vi.restoreAllMocks()
   })
 
+  it('uses the 72-hour default while an older backend is rolling out', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_000)
+    expect(setSessionExpiry(Number.NaN)).toBe(259_201_000)
+    vi.restoreAllMocks()
+  })
+
   it('reads expiry from a JWT payload', () => {
     const payload = btoa(JSON.stringify({ exp: 1_900_000_000 })).replace(/=+$/, '')
     expect(setSessionExpiryFromToken(`header.${payload}.signature`)).toBe(1_900_000_000_000)
