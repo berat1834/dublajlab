@@ -14,6 +14,8 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ActionButton, EmptyState, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
+import { DubbingCoach } from '@/components/DubbingCoach';
+import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { absoluteApiUrl, api, templateMediaUrl, voicePreviewUrl } from '@/lib/api';
@@ -38,22 +40,6 @@ function VoiceChoice({ item, selected, onSelect }: { item: { id: VoiceStyle; lab
   </View>;
 }
 
-function ResultVideo({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri);
-  return (
-    <>
-      <Text style={styles.resultTitle}>Dublajın hazır!</Text>
-      <VideoView
-        player={player}
-        style={styles.video}
-        nativeControls
-        contentFit="contain"
-        fullscreenOptions={{ enable: true }}
-      />
-    </>
-  );
-}
-
 export default function SceneStudioScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token, user, refreshUser } = useAuth();
@@ -65,6 +51,7 @@ export default function SceneStudioScreen() {
   const [loading, setLoading] = useState(true);
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [recordings, setRecordings] = useState<Record<string, string>>({});
+  const [recordingDurations, setRecordingDurations] = useState<Record<string, number>>({});
   const [job, setJob] = useState<JobResponse | null>(null);
   const [busyMessage, setBusyMessage] = useState('');
   const [error, setError] = useState('');
@@ -73,6 +60,7 @@ export default function SceneStudioScreen() {
   const [muteOriginalAudio, setMuteOriginalAudio] = useState(true);
   const [burnSubtitles, setBurnSubtitles] = useState(true);
   const [applyLipSync, setApplyLipSync] = useState(false);
+  const [lipSyncEnabled, setLipSyncEnabled] = useState(false);
 
   const videoUrl = template?.video_url ? templateMediaUrl(template.video_url) : null;
   const previewPlayer = useVideoPlayer(videoUrl);
@@ -80,6 +68,16 @@ export default function SceneStudioScreen() {
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void api.demoPolicy().then((policy) => {
+      if (!active) return;
+      setLipSyncEnabled(policy.lipsync_enabled);
+      if (!policy.lipsync_enabled) setApplyLipSync(false);
+    }).catch(() => { if (active) setLipSyncEnabled(false); });
+    return () => { active = false; };
   }, []);
 
   const loadTemplate = useCallback(async () => {
@@ -137,13 +135,15 @@ export default function SceneStudioScreen() {
   const stopRecording = useCallback(async () => {
     const lineId = activeLineId;
     if (!lineId) return;
+    const durationSeconds = Math.max(0.1, recorderState.durationMillis / 1000);
     await recorder.stop();
     if (recorder.uri) {
       setRecordings((current) => ({ ...current, [lineId]: recorder.uri! }));
+      setRecordingDurations((current) => ({ ...current, [lineId]: durationSeconds }));
     }
     setActiveLineId(null);
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-  }, [activeLineId, recorder]);
+  }, [activeLineId, recorder, recorderState.durationMillis]);
 
   const exportDub = useCallback(async () => {
     if (!template || !canExport) return;
@@ -173,6 +173,7 @@ export default function SceneStudioScreen() {
       if (nextJob.status !== 'completed') throw new Error('İşlem bekleme süresini aştı.');
       setBusyMessage('');
       await notifyDubReady(template.title);
+      requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
     } catch (reason) {
       setBusyMessage('');
       setError(reason instanceof Error ? reason.message : 'Dublaj oluşturulamadı.');
@@ -229,6 +230,8 @@ export default function SceneStudioScreen() {
         {mode === 'recording' ? template.lines.map((line, index) => {
           const isActive = activeLineId === line.id;
           const isRecorded = Boolean(recordings[line.id]);
+          const recordingDuration = recordingDurations[line.id] || 0;
+          const slotDuration = Math.max(0, line.end - line.start);
           return (
             <View key={line.id} style={[styles.lineCard, isActive && styles.lineCardActive]}>
               <View style={styles.lineHeader}>
@@ -239,8 +242,9 @@ export default function SceneStudioScreen() {
               {isActive ? (
                 <Text style={styles.recordingTime}>● Kaydediliyor · {(recorderState.durationMillis / 1000).toFixed(1)} sn</Text>
               ) : isRecorded ? (
-                <Text style={styles.saved}>✓ Kayıt hazır</Text>
+                <Text style={styles.saved}>✓ Kayıt hazır · {recordingDuration.toFixed(1)} sn / {slotDuration.toFixed(1)} sn</Text>
               ) : null}
+              <DubbingCoach recordingDuration={recordingDuration} slotDuration={slotDuration} />
               <Pressable
                 disabled={Boolean(activeLineId && !isActive) || Boolean(busyMessage)}
                 onPress={() => void (isActive ? stopRecording() : startRecording(line.id))}
@@ -257,7 +261,7 @@ export default function SceneStudioScreen() {
         <View style={styles.settingsPanel}>
           <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Orijinal sesi kapat</Text><Text style={styles.settingHint}>Dublajın net duyulmasını sağlar.</Text></View><Switch value={muteOriginalAudio} onValueChange={setMuteOriginalAudio} trackColor={{ true: theme.greenDark }} thumbColor={muteOriginalAudio ? theme.green : theme.muted} /></View>
           <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı göm</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View>
-          <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Lip-sync · VIP</Text><Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text></View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View>
+          {lipSyncEnabled ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Lip-sync · VIP</Text><Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text></View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -276,7 +280,8 @@ export default function SceneStudioScreen() {
           />
         ) : (
           <View style={styles.resultPanel}>
-            <ResultVideo uri={resultUrl} />
+            <Text style={styles.resultTitle}>Dublajın hazır!</Text>
+            <ResultVideoPlayer uri={resultUrl} token={token} />
             <DubResultActions
               downloadUrl={resultPath}
               fileName={`dublajlab-${job?.output_video_id || template.id}.mp4`}

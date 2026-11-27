@@ -8,10 +8,12 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
+import { DubbingCoach } from '@/components/DubbingCoach';
+import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { useNetwork } from '@/context/NetworkContext';
-import { api, videoSource, voicePreviewUrl } from '@/lib/api';
+import { api, voicePreviewUrl } from '@/lib/api';
 import { notifyDubReady } from '@/lib/notifications';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
@@ -34,74 +36,26 @@ function formatTime(seconds: number) {
   return `${minutes}:${String(remainder).padStart(2, '0')}`;
 }
 
+function DecimalTimeInput({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+
+  const commit = () => {
+    const parsed = Number(draft.replace(',', '.'));
+    if (Number.isFinite(parsed)) {
+      const safe = Math.max(0, parsed);
+      onCommit(safe);
+      setDraft(String(safe));
+    } else {
+      setDraft(String(value));
+    }
+  };
+
+  return <TextInput accessibilityLabel={label} keyboardType="decimal-pad" value={draft} onFocus={() => setDraft(String(value))} onChangeText={setDraft} onBlur={commit} style={styles.time} />;
+}
+
 function PendingVideoPreview({ uri }: { uri: string }) {
   const previewPlayer = useVideoPlayer(uri);
   return <VideoView player={previewPlayer} style={styles.draftVideo} nativeControls contentFit="contain" />;
-}
-
-function ResultVideo({ uri, token }: { uri: string; token?: string | null }) {
-  const resultPlayer = useVideoPlayer(videoSource(uri, token), (player) => {
-    player.timeUpdateEventInterval = 0.25;
-  });
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [seekBarWidth, setSeekBarWidth] = useState(0);
-  const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
-
-  useEffect(() => {
-    const updateDuration = () => setDuration(resultPlayer.duration);
-    const timeSubscription = resultPlayer.addListener('timeUpdate', ({ currentTime: nextTime }) => {
-      setCurrentTime(nextTime);
-      updateDuration();
-    });
-    const statusSubscription = resultPlayer.addListener('statusChange', updateDuration);
-    updateDuration();
-    return () => {
-      timeSubscription.remove();
-      statusSubscription.remove();
-    };
-  }, [resultPlayer]);
-
-  const seekToX = (x: number) => {
-    if (duration <= 0 || seekBarWidth <= 0) return;
-    const nextTime = Math.min(1, Math.max(0, x / seekBarWidth)) * duration;
-    resultPlayer.seekBy(nextTime - resultPlayer.currentTime);
-    setCurrentTime(nextTime);
-  };
-
-  const handleSeekAccessibilityAction = (actionName: string) => {
-    const nextTime = Math.min(duration, Math.max(0, currentTime + (actionName === 'increment' ? 5 : -5)));
-    resultPlayer.seekBy(nextTime - resultPlayer.currentTime);
-    setCurrentTime(nextTime);
-  };
-
-  return <View>
-    <VideoView player={resultPlayer} style={styles.video} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} />
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel="Videonun konumu"
-      accessibilityValue={{ min: 0, max: duration, now: currentTime, text: `${formatTime(currentTime)} / ${formatTime(duration)}` }}
-      accessibilityActions={[{ name: 'increment', label: '5 saniye ileri' }, { name: 'decrement', label: '5 saniye geri' }]}
-      onAccessibilityAction={(event) => handleSeekAccessibilityAction(event.nativeEvent.actionName)}
-      onLayout={(event) => setSeekBarWidth(event.nativeEvent.layout.width)}
-      onStartShouldSetResponder={() => duration > 0}
-      onMoveShouldSetResponder={() => duration > 0}
-      onResponderGrant={(event) => seekToX(event.nativeEvent.locationX)}
-      onResponderMove={(event) => seekToX(event.nativeEvent.locationX)}
-      style={styles.seekBarTouch}
-    >
-      <View style={styles.seekBarTrack}>
-        <View style={[styles.seekBarFill, { width: `${progress * 100}%` }]} />
-        <View style={[styles.seekBarThumb, { left: `${progress * 100}%` }]} />
-      </View>
-    </View>
-    <View style={styles.seekRow}>
-      <Pressable style={styles.seekButton} onPress={() => resultPlayer.seekBy(-10)}><Text style={styles.seekText}>-10 sn</Text></Pressable>
-      <View style={styles.seekStatus}><Text style={styles.seekStatusText}>{formatTime(currentTime)} / {formatTime(duration)}</Text></View>
-      <Pressable style={styles.seekButton} onPress={() => resultPlayer.seekBy(10)}><Text style={styles.seekText}>+10 sn</Text></Pressable>
-    </View>
-  </View>;
 }
 
 export default function UploadStudioScreen() {
@@ -122,6 +76,7 @@ export default function UploadStudioScreen() {
   const [mode, setMode] = useState<'recording' | 'ai'>('recording');
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyle>('announcer');
   const [options, setOptions] = useState({ muteOriginalAudio: true, burnSubtitles: true, applyLipSync: false });
+  const [lipSyncEnabled, setLipSyncEnabled] = useState(false);
   const [job, setJob] = useState<JobResponse | null>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -129,6 +84,16 @@ export default function UploadStudioScreen() {
   const [lastCompletedSignature, setLastCompletedSignature] = useState<string | null>(null);
   const player = useVideoPlayer(localUri);
   const videoDuration = upload?.duration_seconds ?? 0;
+
+  useEffect(() => {
+    let active = true;
+    void api.demoPolicy().then((policy) => {
+      if (!active) return;
+      setLipSyncEnabled(policy.lipsync_enabled);
+      if (!policy.lipsync_enabled) setOptions((current) => current.applyLipSync ? { ...current, applyLipSync: false } : current);
+    }).catch(() => { if (active) setLipSyncEnabled(false); });
+    return () => { active = false; };
+  }, []);
 
   const validLines = useMemo(() => lines.length > 0 && lines.every((line) =>
     ((mode === 'recording' && !options.burnSubtitles) || Boolean(line.text.trim()))
@@ -257,26 +222,23 @@ export default function UploadStudioScreen() {
         <TextInput value={line.text} onChangeText={(text) => updateLine(line.id, { text })} maxLength={500} multiline placeholder={mode === 'recording' && !options.burnSubtitles ? 'Altyazı kapalı; metin isteğe bağlı' : 'Repliği yaz'} placeholderTextColor={theme.muted} style={styles.input} />
         <Text style={styles.timingLabel}>Kaydedilen sesin videoda çalacağı aralık</Text>
         <View style={styles.row}>
-          <View style={styles.timeField}><Text style={styles.timeLabel}>Başlangıç (sn)</Text><TextInput accessibilityLabel={`Replik ${index + 1} başlangıç saniyesi`} keyboardType="decimal-pad" value={String(line.start)} onChangeText={(value) => updateLine(line.id, { start: Number(value.replace(',', '.')) || 0 })} style={styles.time} /></View>
+          <View style={styles.timeField}><Text style={styles.timeLabel}>Başlangıç (sn)</Text><DecimalTimeInput key={`start-${line.start}`} label={`Replik ${index + 1} başlangıç saniyesi`} value={line.start} onCommit={(start) => updateLine(line.id, { start })} /></View>
           <Text style={styles.to}>–</Text>
-          <View style={styles.timeField}><Text style={styles.timeLabel}>Bitiş (sn)</Text><TextInput accessibilityLabel={`Replik ${index + 1} bitiş saniyesi`} keyboardType="decimal-pad" value={String(line.end)} onChangeText={(value) => updateLine(line.id, { end: Number(value.replace(',', '.')) || 0 })} style={styles.time} /></View>
+          <View style={styles.timeField}><Text style={styles.timeLabel}>Bitiş (sn)</Text><DecimalTimeInput key={`end-${line.end}`} label={`Replik ${index + 1} bitiş saniyesi`} value={line.end} onCommit={(end) => updateLine(line.id, { end })} /></View>
         </View>
         <Text style={styles.rangeText}>Dublaj oluşturulunca bu repliğin sesi videoda {formatTime(line.start)} – {formatTime(line.end)} arasında çalar.</Text>
         {mode === 'recording' ? <>
           <Pressable style={[styles.record, activeLine === line.id && styles.recording]} onPress={() => void toggleRecording(line.id)}><Text style={styles.recordText}>{activeLine === line.id ? `Kaydı bitir · ${(recorderState.durationMillis / 1000).toFixed(1)} sn` : recordings[line.id] ? '✓ Tekrar kaydet' : 'Kayda başla'}</Text></Pressable>
           {recordings[line.id] ? <Text style={[styles.durationText, recordingOverflows && styles.durationWarning]}>Kayıt: {recordingDuration.toFixed(1)} sn · Ayrılan aralık: {slotDuration.toFixed(1)} sn</Text> : null}
-          {recordingOverflows ? <View style={styles.warningBox}>
-            <Text style={styles.warningText}>{canFitRecording ? 'Kayıt ayrılan süreden uzun. Bitişi kayda göre uzatabilirsin.' : 'Kayıt bu aralığa sığmıyor; oluşturulurken fazlası kesilir. Yeniden kaydet veya sonraki zamanları düzenle.'}</Text>
-            {canFitRecording ? <Pressable style={styles.fitButton} onPress={() => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) })}><Text style={styles.fitButtonText}>Bitişi kayda göre ayarla</Text></Pressable> : null}
-          </View> : null}
+          <DubbingCoach recordingDuration={recordingDuration} slotDuration={slotDuration} onFit={canFitRecording ? () => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) }) : undefined} />
         </> : null}
       </View>;})}
       <Pressable style={styles.add} onPress={addLine}><Text style={styles.addText}>+ Replik ekle</Text></Pressable>
       <Text style={styles.heading}>Export ayarları</Text>
-      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, { key: 'burnSubtitles', label: 'Altyazı göm' }, { key: 'applyLipSync', label: 'Lip-sync · VIP' }].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
+      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, { key: 'burnSubtitles', label: 'Altyazı göm' }, ...(lipSyncEnabled ? [{ key: 'applyLipSync', label: 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
       {job?.status === 'completed' && job.download_url ? <View style={styles.resultBlock}>
         <Text style={styles.resultTitle}>Dublajın hazır</Text>
-        <ResultVideo uri={job.download_url} token={token} />
+        <ResultVideoPlayer uri={job.download_url} token={token} />
         <DubResultActions
           downloadUrl={job.download_url}
           fileName={`dublajlab-${job.output_video_id || 'video'}.mp4`}

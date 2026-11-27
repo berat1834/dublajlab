@@ -1,7 +1,7 @@
 import { fetch as expoFetch } from 'expo/fetch';
 import { File, Paths } from 'expo-file-system';
 import type { VideoSource } from 'expo-video';
-import type { DubComment, DubbingExport, DubbingProject, EngagementProgress, JobResponse, MembershipPlan, PublicDub, TimelineLine, UploadResponse, User, VideoTemplate, VoiceStyle } from '@/types';
+import type { DemoPolicy, DubComment, DubbingExport, DubbingProject, EngagementProgress, JobResponse, MembershipPlan, PublicDub, TimelineLine, UploadResponse, User, VideoTemplate, VoiceStyle } from '@/types';
 
 export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://api.dublajlab.com.tr').replace(/\/$/, '');
 export const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_BASE_URL || 'https://www.dublajlab.com.tr').replace(/\/$/, '');
@@ -116,6 +116,7 @@ async function submitAi(payload: { videoId: string; templateId?: string | null; 
 }
 
 export const api = {
+  demoPolicy: () => request<DemoPolicy>('/api/system/demo-policy'),
   templates: () => request<VideoTemplate[]>('/api/templates'),
   template: (id: string) => request<VideoTemplate>(`/api/templates/${encodeURIComponent(id)}`),
   publicDubs: (token?: string | null) => request<PublicDub[]>('/api/public/dubs', {}, token),

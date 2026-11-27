@@ -24,7 +24,7 @@ export function OfflineBanner() {
   const { isOnline } = useNetwork();
   if (isOnline) return null;
   return <View accessibilityRole="alert" style={styles.banner}>
-    <Text style={styles.text}>Çevrimdışısın · Kayıtlı içerikler açık, çevrimiçi işlemler bağlantı gelince kullanılabilir.</Text>
+    <Text style={styles.text}>Çevrimdışısın · Önceden açılan sahneler kullanılabilir; kütüphane ve diğer çevrimiçi işlemler bağlantı gelince yenilenir.</Text>
   </View>;
 }
 

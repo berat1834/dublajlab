@@ -1,14 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Device from 'expo-device';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '@/constants/app-theme';
 
-const MIN_BOTTOM_TOUCH_OFFSET = 56;
+const BROKEN_TOUCH_TEST_MODELS = new Set(['SM-A320F']);
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const bottomTouchOffset = Math.max(insets.bottom, MIN_BOTTOM_TOUCH_OFFSET);
+  const needsRaisedNavigation = BROKEN_TOUCH_TEST_MODELS.has((Device.modelName || '').toUpperCase());
+  const bottomTouchOffset = needsRaisedNavigation ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 8);
+  const contentBottomOffset = bottomTouchOffset + 88;
 
   return (
     <Tabs
@@ -32,7 +35,7 @@ export default function TabsLayout() {
         },
         tabBarItemStyle: { paddingVertical: 6 },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700', paddingBottom: 3 },
-        sceneStyle: { backgroundColor: theme.background, paddingBottom: 128 },
+        sceneStyle: { backgroundColor: theme.background, paddingBottom: contentBottomOffset },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Sahneler', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'film' : 'film-outline'} color={String(color)} size={21} /> }} />
       <Tabs.Screen name="community" options={{ title: 'Dublajlar', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'mic-circle' : 'mic-circle-outline'} color={String(color)} size={23} /> }} />

@@ -10,6 +10,7 @@ export type EngagementProgress = { current_streak: number; longest_streak: numbe
 export type DubbingProject = { id: string; user_id?: string; source_type: string; template_id?: string | null; title: string; duration_seconds?: string | null; status: string; visibility: 'private' | 'public'; moderation_status: string; created_at: string; updated_at: string };
 export type DubbingExport = { id: string; project_id: string; output_video_id: string; download_url?: string | null; duration_seconds?: string | null; file_size_bytes?: string | null; retention_expires_at?: string | null; created_at: string };
 export type MembershipPlan = { id: string; name: string; max_export_resolution: string; ai_voice: boolean; price_amount: number; price_currency: string; billing_period: 'month' };
+export type DemoPolicy = { enabled: boolean; max_file_size_mb: number; max_video_duration_seconds: number; max_recording_size_mb: number; max_exports_per_ip_per_day: number; media_ttl_hours: number; files_are_temporary: boolean; lipsync_enabled: boolean };
 export type UploadResponse = { video_id: string; original_filename: string; duration_seconds: number; size_bytes: number; preview_url: string };
 export type JobStatus = 'queued' | 'processing' | 'completed' | 'failed';
 export type JobResponse = { job_id: string; status: JobStatus; progress: number; message: string; output_video_id: string | null; download_url: string | null; error: string | null };
