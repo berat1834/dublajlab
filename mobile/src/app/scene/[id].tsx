@@ -14,7 +14,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ActionButton, EmptyState, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
-import { DubbingCoach } from '@/components/DubbingCoach';
+import { DubbingCoach, DubbingCoachIntro } from '@/components/DubbingCoach';
 import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
@@ -226,7 +226,7 @@ export default function SceneStudioScreen() {
         </View>
         {mode === 'ai' ? <View style={styles.voiceGrid}>{voiceStyles.map((item) => <VoiceChoice key={item.id} item={item} selected={voiceStyle === item.id} onSelect={() => setVoiceStyle(item.id)} />)}</View> : null}
 
-        {mode === 'recording' ? <Text style={styles.sectionTitle}>Replik kayıtları</Text> : null}
+        {mode === 'recording' ? <><Text style={styles.sectionTitle}>Replik kayıtları</Text><DubbingCoachIntro /></> : null}
         {mode === 'recording' ? template.lines.map((line, index) => {
           const isActive = activeLineId === line.id;
           const isRecorded = Boolean(recordings[line.id]);

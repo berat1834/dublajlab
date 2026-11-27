@@ -8,7 +8,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
-import { DubbingCoach } from '@/components/DubbingCoach';
+import { DubbingCoach, DubbingCoachIntro } from '@/components/DubbingCoach';
 import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
@@ -210,6 +210,7 @@ export default function UploadStudioScreen() {
         ['energetic', 'Enerjik'],
       ] as [VoiceStyle, string][]).map(([styleId, label]) => <VoiceChoice key={styleId} styleId={styleId} label={label} selected={voiceStyle === styleId} onSelect={() => setVoiceStyle(styleId)} />)}</View> : null}
       <Text style={styles.heading}>Zaman çizelgesi</Text>
+      {mode === 'recording' ? <DubbingCoachIntro /> : null}
       {lines.map((line, index) => {
         const recordingDuration = recordingDurations[line.id] || 0;
         const slotDuration = Math.max(0, line.end - line.start);
