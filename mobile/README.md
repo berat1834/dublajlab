@@ -45,6 +45,39 @@ giriş testi Expo Go, Android emülatörü veya iOS simülatöründe yapılmalı
 
 ## Gerçek Android APK
 
+Windows'ta yerel release derlemesi için projenin uzun klasör yolunda doğrudan
+Gradle çalıştırılmaz. React Native codegen, CMake/Ninja nesne yollarını Windows
+`MAX_PATH` sınırının üzerine çıkarabilir. Projedeki derleme scripti kaynakları
+güvenli ve kısa `C:\dl` yoluna senkronize eder, CMake önbelleğini `C:\dc`
+altında tutar. `package-lock.json` değişmedikçe `npm ci`; native yapılandırma
+değişmedikçe Expo prebuild adımı tekrar çalışmaz.
+
+Bağlı telefona en hızlı tam uygulama derlemesi ve kurulumu:
+
+```powershell
+npm run android:release:install
+```
+
+Gerçek Android cihazları için `armeabi-v7a` ve `arm64-v8a` APK:
+
+```powershell
+npm run android:release
+```
+
+Telefonlar ve emülatörler dahil dört mimarili evrensel APK:
+
+```powershell
+npm run android:release:universal
+```
+
+APK dosyaları `mobile/builds` altına yazılır. `C:\dl` veya `C:\dc` mevcutsa
+script yalnızca kendisinin oluşturduğu işaret dosyası bulunan klasörleri yeniden
+kullanır; başka bir klasörü silmez ya da üzerine yazmaz.
+
+`android:release:install` yalnızca bağlı cihazın mimarisini içerir ve Play Store'a
+yüklenmez. Dağıtım için en az iki gerçek cihaz mimarisini içeren
+`android:release` veya EAS production/preview profili kullanılmalıdır.
+
 Expo Go yalnızca hızlı geliştirme önizlemesidir. Hocaya veya başka bir cihaza
 gösterilecek bağımsız APK aşağıdaki komutla EAS üzerinde hazırlanır:
 

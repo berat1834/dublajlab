@@ -56,6 +56,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "android:release": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-android-release.ps1",
+    "android:release:install": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-android-release.ps1 -Install -DeviceOnly",
+    "android:release:universal": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/build-android-release.ps1 -Universal",
     "lint": "eslint src --no-cache",
     "typecheck": "tsc --noEmit"
   },
