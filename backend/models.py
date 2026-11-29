@@ -97,6 +97,25 @@ class DubbingLine(BaseModel):
         return value.strip()
 
 
+class SubtitleProcessRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    video_id: str = Field(min_length=1)
+    timeline: list[DubbingLine] = Field(min_length=1, max_length=20)
+    mute_original_audio: bool = False
+    template_id: str | None = Field(default=None, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
+
+    @model_validator(mode="after")
+    def validate_subtitle_lines(self) -> "SubtitleProcessRequest":
+        if any(not line.text for line in self.timeline):
+            raise ValueError("Altyazı metni boş bırakılamaz.")
+        if len({line.id for line in self.timeline}) != len(self.timeline):
+            raise ValueError("Replik kimlikleri benzersiz olmalıdır.")
+        if any(line.end <= line.start for line in self.timeline):
+            raise ValueError("Replik bitişi başlangıcından sonra olmalıdır.")
+        return self
+
+
 class VideoTemplate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 

@@ -20,7 +20,7 @@ import backend.models_db as models_db
 from backend.routers.auth_router import get_current_user, get_current_user_optional
 from pydantic import TypeAdapter, ValidationError
 
-from backend.models import DubbingLine, JobResponse, ProcessRequest
+from backend.models import DubbingLine, JobResponse, ProcessRequest, SubtitleProcessRequest
 from backend.services.ffmpeg_service import MediaProcessingError
 from backend.services.job_service import dubbing_job_service, job_registry
 from backend.services.rate_limit_service import enforce_public_demo_export_limit
@@ -94,6 +94,7 @@ async def run_recording_job_with_db(
     max_video_height: int = 720,
     membership_tier: str = "free",
     apply_lip_sync: bool = False,
+    subtitles_only: bool = False,
 ):
     await dubbing_job_service.run_recording_job(
         job_id,
@@ -106,6 +107,7 @@ async def run_recording_job_with_db(
         max_video_height,
         membership_tier,
         apply_lip_sync,
+        subtitles_only,
     )
     if project_id:
         db = SessionLocal()
@@ -247,6 +249,67 @@ async def create_ai_job(
         project_id = project.id
 
     background_tasks.add_task(run_ai_job_with_db, job.job_id, payload, project_id, "vip")
+    return job
+
+
+@router.post(
+    "/dubbing-subtitles",
+    response_model=JobResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def create_subtitle_job(
+    request: Request,
+    payload: SubtitleProcessRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_current_user_optional),
+) -> JobResponse:
+    template = validated_template(payload.template_id)
+    ensure_media_tools()
+    storage = dubbing_job_service.storage_service
+    storage.get_video_path(payload.video_id)
+    metadata = storage.get_video_metadata(payload.video_id)
+    duration = float(metadata["duration_seconds"])
+    if any(line.end > duration + TIMELINE_DURATION_EPSILON_SECONDS for line in payload.timeline):
+        raise HTTPException(status_code=422, detail=TIMELINE_DURATION_ERROR)
+    lines = [line.model_copy(update={"end": min(line.end, duration)}) for line in payload.timeline]
+    await enforce_public_demo_export_limit(request, current_user)
+    job = await job_registry.create("Altyazı export sırasına alındı.")
+
+    vip_enabled = has_active_vip(current_user)
+    max_video_width = 1920 if vip_enabled else 1280
+    max_video_height = 1080 if vip_enabled else 720
+    membership_tier = "vip" if vip_enabled else "free"
+    project_id = None
+    if current_user:
+        project = models_db.DubbingProject(
+            user_id=current_user.id,
+            source_type="template" if template else "upload",
+            template_id=template.id if template else None,
+            title=template.title if template else metadata.get("original_filename", "Altyazı Projesi"),
+            duration_seconds=str(metadata.get("duration_seconds", "")),
+            status="processing",
+        )
+        db.add(project)
+        db.commit()
+        db.refresh(project)
+        project_id = project.id
+
+    background_tasks.add_task(
+        run_recording_job_with_db,
+        job.job_id,
+        payload.video_id,
+        lines,
+        [],
+        payload.mute_original_audio,
+        True,
+        project_id,
+        max_video_width,
+        max_video_height,
+        membership_tier,
+        False,
+        True,
+    )
     return job
 
 

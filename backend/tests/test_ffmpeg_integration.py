@@ -98,3 +98,58 @@ def test_real_ffmpeg_timeline_export(tmp_path: Path) -> None:
     assert output_info.has_audio is True
     assert output_info.duration_seconds == pytest.approx(4, abs=0.15)
 
+
+def test_real_ffmpeg_subtitle_only_export_keeps_original_audio(tmp_path: Path) -> None:
+    service = FFmpegService()
+    availability = service.check_availability()
+    if not availability.available:
+        pytest.skip(availability.message)
+
+    source = tmp_path / "source.mp4"
+    subtitles = tmp_path / "timeline.ass"
+    output = tmp_path / "output.mp4"
+    run_command(
+        [
+            availability.ffmpeg_path or "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=0x202030:s=320x240:r=25:d=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=220:duration=2",
+            "-shortest",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            str(source),
+        ]
+    )
+    SubtitleService().create_timeline_ass(
+        lines=[DubbingLine(id="line-1", start=0.2, end=1.8, text="Sadece altyazı")],
+        duration_seconds=2,
+        output_path=subtitles,
+        burn_subtitles=True,
+    )
+
+    service.process_recordings(
+        video_path=source,
+        recording_paths=[],
+        timeline=[],
+        subtitle_path=subtitles,
+        output_path=output,
+        duration_seconds=2,
+        mute_original_audio=False,
+        has_original_audio=True,
+    )
+
+    output_info = service.probe(output)
+    assert output.stat().st_size > 1_000
+    assert output_info.has_audio is True
+    assert output_info.duration_seconds == pytest.approx(2, abs=0.15)
+

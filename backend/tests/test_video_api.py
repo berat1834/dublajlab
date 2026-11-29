@@ -352,6 +352,27 @@ def test_recording_audio_command_builds_timeline_mix(tmp_path: Path) -> None:
     assert command[command.index("-c:a") + 1] == "pcm_s16le"
 
 
+def test_subtitle_only_command_keeps_original_audio_without_recording_inputs(
+    tmp_path: Path,
+) -> None:
+    service = FFmpegService(ffmpeg_binary="ffmpeg-test")
+    command = service.build_recording_process_command(
+        video_path=tmp_path / "input.mp4",
+        recording_paths=[],
+        timeline=[],
+        subtitle_path=tmp_path / "timeline.ass",
+        output_path=tmp_path / "output.mp4",
+        duration_seconds=5.0,
+        mute_original_audio=False,
+        has_original_audio=True,
+    )
+
+    filters = command[command.index("-filter_complex") + 1]
+    assert "[0:a]aresample=44100" in filters
+    assert "[base]atrim=duration=5.000[aout]" in filters
+    assert "[1:a]" not in filters
+
+
 def test_ffmpeg_signal_failure_returns_resource_message() -> None:
     error = subprocess.CalledProcessError(
         returncode=-9,

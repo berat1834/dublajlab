@@ -115,6 +115,18 @@ async function submitAi(payload: { videoId: string; templateId?: string | null; 
   return request<JobResponse>('/api/jobs/dubbing-ai', { method: 'POST', ...json({ video_id: payload.videoId, template_id: payload.templateId || null, text: payload.text, voice_style: payload.voiceStyle, mute_original_audio: payload.options.muteOriginalAudio, burn_subtitles: payload.options.burnSubtitles, apply_lip_sync: payload.options.applyLipSync }) }, payload.token);
 }
 
+async function submitSubtitles(payload: { videoId: string; templateId?: string | null; timeline: TimelineLine[]; token?: string | null; muteOriginalAudio?: boolean }) {
+  return request<JobResponse>('/api/jobs/dubbing-subtitles', {
+    method: 'POST',
+    ...json({
+      video_id: payload.videoId,
+      template_id: payload.templateId || null,
+      timeline: payload.timeline,
+      mute_original_audio: payload.muteOriginalAudio ?? false,
+    }),
+  }, payload.token);
+}
+
 export const api = {
   demoPolicy: () => request<DemoPolicy>('/api/system/demo-policy'),
   templates: () => request<VideoTemplate[]>('/api/templates'),
@@ -145,6 +157,6 @@ export const api = {
   membershipPlans: () => request<{ plans: MembershipPlan[] }>('/api/membership/plans'),
   checkout: (token: string) => request<{ checkout_url: string }>('/api/payments/checkout?plan=monthly', { method: 'POST' }, token),
   oauthLoginUrl: (provider: 'google' | 'discord') => `${API_BASE_URL}/api/auth/${provider}/login?return_to=${encodeURIComponent(MOBILE_OAUTH_CALLBACK)}`,
-  uploadFile, uploadTemplateVideo, submitRecordings, submitAi,
+  uploadFile, uploadTemplateVideo, submitRecordings, submitAi, submitSubtitles,
   job: (id: string) => request<JobResponse>(`/api/jobs/${encodeURIComponent(id)}`),
 };

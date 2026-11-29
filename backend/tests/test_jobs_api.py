@@ -242,6 +242,55 @@ def test_recording_job_is_created_after_files_are_saved(
     assert saved_recording.is_file()
 
 
+def test_subtitle_only_job_does_not_require_recordings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    async def capture_job(*args, **_kwargs) -> None:
+        captured["recording_paths"] = args[3]
+        captured["mute_original"] = args[4]
+        captured["subtitles_only"] = args[-1]
+
+    monkeypatch.setattr(
+        jobs_router.dubbing_job_service,
+        "run_recording_job",
+        capture_job,
+    )
+    response = client.post(
+        "/api/jobs/dubbing-subtitles",
+        json={
+            "video_id": str(uuid4()),
+            "timeline": [
+                {"id": "line-1", "start": 0.5, "end": 2.0, "text": "Merhaba"}
+            ],
+            "mute_original_audio": False,
+        },
+    )
+
+    assert response.status_code == 202
+    assert response.json()["status"] == "queued"
+    assert captured == {
+        "recording_paths": [],
+        "mute_original": False,
+        "subtitles_only": True,
+    }
+
+
+def test_subtitle_only_job_rejects_blank_text() -> None:
+    response = client.post(
+        "/api/jobs/dubbing-subtitles",
+        json={
+            "video_id": str(uuid4()),
+            "timeline": [
+                {"id": "line-1", "start": 0.5, "end": 2.0, "text": ""}
+            ],
+        },
+    )
+
+    assert response.status_code == 422
+
+
 def test_recording_timeline_allows_blank_text_when_subtitles_are_disabled() -> None:
     lines, recording_ids = jobs_router.validate_recording_timeline(
         '[{"id":"line-1","start":0.5,"end":2.0,"text":""}]',
@@ -300,7 +349,7 @@ def test_vip_recording_job_forwards_lip_sync_flag(
         return [saved_recording]
 
     async def capture_job(*args, **_kwargs) -> None:
-        captured["apply_lip_sync"] = args[-1]
+        captured["apply_lip_sync"] = args[-2]
 
     monkeypatch.setattr(
         jobs_router.dubbing_job_service.storage_service,

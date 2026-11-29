@@ -276,6 +276,7 @@ class DubbingJobService:
         max_video_height: int = 720,
         membership_tier: str = "free",
         apply_lip_sync: bool = False,
+        subtitles_only: bool = False,
     ) -> None:
         output_path: Path | None = None
         subtitle_path = self.storage_service.subtitle_path(job_id)
@@ -286,7 +287,7 @@ class DubbingJobService:
                 job_id,
                 status=JobStatus.PROCESSING,
                 progress=15,
-                message="Ses kayıtları doğrulandı.",
+                message="Altyazılar doğrulandı." if subtitles_only else "Ses kayıtları doğrulandı.",
             )
             video_path = self.storage_service.get_video_path(video_id)
             metadata = self.storage_service.get_video_metadata(video_id)
@@ -328,7 +329,7 @@ class DubbingJobService:
                 self.ffmpeg_service.process_recordings,
                 processing_video_path,
                 recording_paths,
-                [(line.start, line.end) for line in lines],
+                [] if subtitles_only else [(line.start, line.end) for line in lines],
                 subtitle_path,
                 output_path,
                 duration,
@@ -350,7 +351,7 @@ class DubbingJobService:
                     "source_video_id": video_id,
                     "original_filename": metadata["original_filename"],
                     "job_id": job_id,
-                    "mode": "user_voice",
+                    "mode": "subtitles_only" if subtitles_only else "user_voice",
                     "membership_tier": membership_tier,
                     "max_export_resolution": f"{max_video_width}x{max_video_height}",
                     "timeline": [line.model_dump() for line in lines],

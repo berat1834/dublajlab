@@ -55,7 +55,7 @@ export default function SceneStudioScreen() {
   const [job, setJob] = useState<JobResponse | null>(null);
   const [busyMessage, setBusyMessage] = useState('');
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'recording' | 'ai'>('recording');
+  const [mode, setMode] = useState<'recording' | 'ai' | 'subtitles'>('recording');
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyle>('announcer');
   const [muteOriginalAudio, setMuteOriginalAudio] = useState(true);
   const [burnSubtitles, setBurnSubtitles] = useState(true);
@@ -110,7 +110,7 @@ export default function SceneStudioScreen() {
     [recordings, template],
   );
   const allRecorded = Boolean(template?.lines.length && recordedCount === template.lines.length);
-  const canExport = mode === 'ai' ? Boolean(token && user?.has_active_vip) : allRecorded;
+  const canExport = mode === 'ai' ? Boolean(token && user?.has_active_vip) : mode === 'subtitles' ? true : allRecorded;
 
   const chooseAiMode = useCallback(async () => {
     if (!token) { Alert.alert('Giriş gerekli', 'AI ses modu hesabına bağlıdır.', [{ text: 'Tamam' }]); return; }
@@ -155,7 +155,9 @@ export default function SceneStudioScreen() {
       setBusyMessage('Kayıtlar gönderiliyor…');
       let nextJob = mode === 'ai'
         ? await api.submitAi({ videoId: upload.video_id, templateId: template.id, text: template.lines.map((line) => line.text).join(' '), voiceStyle, token: token!, options: { muteOriginalAudio, burnSubtitles, applyLipSync } })
-        : await api.submitRecordings({ videoId: upload.video_id, templateId: template.id, timeline: template.lines, recordings, token, options: { muteOriginalAudio, burnSubtitles, applyLipSync } });
+        : mode === 'subtitles'
+          ? await api.submitSubtitles({ videoId: upload.video_id, templateId: template.id, timeline: template.lines, token, muteOriginalAudio })
+          : await api.submitRecordings({ videoId: upload.video_id, templateId: template.id, timeline: template.lines, recordings, token, options: { muteOriginalAudio, burnSubtitles, applyLipSync } });
       setJob(nextJob);
       setBusyMessage(nextJob.message || 'Dublaj işleniyor…');
 
@@ -200,11 +202,25 @@ export default function SceneStudioScreen() {
           <Text style={styles.counter}>{recordedCount}/{template.lines.length} kayıt</Text>
         </View>
 
+        {resultUrl && resultPath ? (
+          <View style={styles.resultPanel}>
+            <Text style={styles.resultTitle}>{mode === 'subtitles' ? 'Altyazılı videon hazır!' : 'Dublajın hazır!'}</Text>
+            <ResultVideoPlayer uri={resultUrl} token={token} />
+            <DubResultActions
+              downloadUrl={resultPath}
+              fileName={`dublajlab-${job?.output_video_id || template.id}.mp4`}
+              token={token}
+              hasVip={Boolean(user?.has_active_vip)}
+              onRetrySame={() => { setJob(null); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
+              onNewVideo={() => router.navigate('/(tabs)')}
+            />
+          </View>
+        ) : <>
         <Text style={styles.eyebrow}>{template.category}</Text>
         <Text style={styles.heading}>{template.title}</Text>
         <Text style={styles.description}>{template.description}</Text>
 
-        {videoUrl ? (
+        {videoUrl && !resultUrl ? (
           <VideoView
             player={previewPlayer}
             style={styles.video}
@@ -222,6 +238,7 @@ export default function SceneStudioScreen() {
         <Text style={styles.sectionTitle}>Ses yöntemi</Text>
         <View style={styles.modeRow}>
           <Pressable style={[styles.modeButton, mode === 'recording' && styles.modeActive]} onPress={() => setMode('recording')}><Text style={styles.modeText}>Kendi sesim</Text></Pressable>
+          <Pressable style={[styles.modeButton, mode === 'subtitles' && styles.modeActive]} onPress={() => { setMode('subtitles'); setMuteOriginalAudio(false); setBurnSubtitles(true); setApplyLipSync(false); }}><Text style={styles.modeText}>Sadece altyazı</Text></Pressable>
           <Pressable style={[styles.modeButton, mode === 'ai' && styles.modeActive]} onPress={() => void chooseAiMode()}><Text style={styles.modeText}>AI ses · VIP</Text></Pressable>
         </View>
         {mode === 'ai' ? <View style={styles.voiceGrid}>{voiceStyles.map((item) => <VoiceChoice key={item.id} item={item} selected={voiceStyle === item.id} onSelect={() => setVoiceStyle(item.id)} />)}</View> : null}
@@ -260,8 +277,8 @@ export default function SceneStudioScreen() {
         <Text style={styles.sectionTitle}>Export ayarları</Text>
         <View style={styles.settingsPanel}>
           <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Orijinal sesi kapat</Text><Text style={styles.settingHint}>Dublajın net duyulmasını sağlar.</Text></View><Switch value={muteOriginalAudio} onValueChange={setMuteOriginalAudio} trackColor={{ true: theme.greenDark }} thumbColor={muteOriginalAudio ? theme.green : theme.muted} /></View>
-          <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı göm</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View>
-          {lipSyncEnabled ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Lip-sync · VIP</Text><Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text></View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
+          {mode !== 'subtitles' ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı göm</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View> : null}
+          {mode !== 'subtitles' && lipSyncEnabled ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Lip-sync · VIP</Text><Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text></View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -271,27 +288,13 @@ export default function SceneStudioScreen() {
             <Text style={styles.progressValue}>%{job?.progress ?? 0}</Text>
           </View>
         ) : null}
-        {!resultUrl || !resultPath ? (
-          <ActionButton
-            label={busyMessage || (canExport ? 'Dublajı oluştur' : mode === 'ai' ? 'VIP ve giriş gerekli' : `${template.lines.length - recordedCount} kayıt kaldı`)}
-            disabled={!canExport || Boolean(busyMessage) || Boolean(activeLineId)}
-            requiresOnline
-            onPress={() => void exportDub()}
-          />
-        ) : (
-          <View style={styles.resultPanel}>
-            <Text style={styles.resultTitle}>Dublajın hazır!</Text>
-            <ResultVideoPlayer uri={resultUrl} token={token} />
-            <DubResultActions
-              downloadUrl={resultPath}
-              fileName={`dublajlab-${job?.output_video_id || template.id}.mp4`}
-              token={token}
-              hasVip={Boolean(user?.has_active_vip)}
-              onRetrySame={() => { setJob(null); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
-              onNewVideo={() => router.navigate('/(tabs)')}
-            />
-          </View>
-        )}
+        <ActionButton
+          label={busyMessage || (canExport ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : mode === 'ai' ? 'VIP ve giriş gerekli' : `${template.lines.length - recordedCount} kayıt kaldı`)}
+          disabled={!canExport || Boolean(busyMessage) || Boolean(activeLineId)}
+          requiresOnline
+          onPress={() => void exportDub()}
+        />
+        </>}
       </ScrollView>
     </Screen>
   );

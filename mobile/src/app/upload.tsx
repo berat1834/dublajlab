@@ -73,7 +73,7 @@ export default function UploadStudioScreen() {
   const [recordings, setRecordings] = useState<Record<string, string>>({});
   const [recordingDurations, setRecordingDurations] = useState<Record<string, number>>({});
   const [activeLine, setActiveLine] = useState<string | null>(null);
-  const [mode, setMode] = useState<'recording' | 'ai'>('recording');
+  const [mode, setMode] = useState<'recording' | 'ai' | 'subtitles'>('recording');
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyle>('announcer');
   const [options, setOptions] = useState({ muteOriginalAudio: true, burnSubtitles: true, applyLipSync: false });
   const [lipSyncEnabled, setLipSyncEnabled] = useState(false);
@@ -110,7 +110,7 @@ export default function UploadStudioScreen() {
     aiText: mode === 'ai' ? lines.map((line) => line.text).join('\n') : null,
     options,
   }), [lines, mode, options, recordings, voiceStyle]);
-  const ready = (mode === 'ai' ? Boolean(validLines && token && user?.has_active_vip) : allRecorded) && (job?.status !== 'completed' || currentSignature !== lastCompletedSignature);
+  const ready = (mode === 'ai' ? Boolean(validLines && token && user?.has_active_vip) : mode === 'subtitles' ? Boolean(validLines) : allRecorded) && (job?.status !== 'completed' || currentSignature !== lastCompletedSignature);
 
   const uploadSelectedVideo = useCallback(async (asset: Pick<PendingVideo, 'uri' | 'name' | 'mimeType'>) => {
     if (!isOnline) {
@@ -162,7 +162,9 @@ export default function UploadStudioScreen() {
     try {
       let next = mode === 'ai'
         ? await api.submitAi({ videoId: upload.video_id, text: lines.map((line) => line.text).join(' '), voiceStyle, token: token!, options })
-        : await api.submitRecordings({ videoId: upload.video_id, timeline: lines, recordings, token, options });
+        : mode === 'subtitles'
+          ? await api.submitSubtitles({ videoId: upload.video_id, timeline: lines, token, muteOriginalAudio: options.muteOriginalAudio })
+          : await api.submitRecordings({ videoId: upload.video_id, timeline: lines, recordings, token, options });
       setJob(next);
       for (let attempt = 0; attempt < 200 && !['completed', 'failed'].includes(next.status); attempt += 1) { await wait(1500); next = await api.job(next.job_id); if (!alive.current) return; setJob(next); setBusy(next.message); }
       if (next.status === 'failed') throw new Error(next.error || next.message);
@@ -198,10 +200,21 @@ export default function UploadStudioScreen() {
         <Pressable style={[styles.cameraButton, (!rightsConfirmed || Boolean(busy)) && styles.buttonDisabled]} disabled={!rightsConfirmed || Boolean(busy)} onPress={() => router.push('/camera' as Href)}><Text style={styles.cameraButtonText}>Uygulama içinde video çek</Text></Pressable>
       </View>}
       <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'copyright' } })}><Text style={styles.legalLink}>Telif ve içerik kurallarını oku</Text></Pressable>
+    </View> : job?.status === 'completed' && job.download_url ? <View style={styles.resultBlock}>
+      <Text style={styles.resultTitle}>{mode === 'subtitles' ? 'Altyazılı videon hazır' : 'Dublajın hazır'}</Text>
+      <ResultVideoPlayer uri={job.download_url} token={token} />
+      <DubResultActions
+        downloadUrl={job.download_url}
+        fileName={`dublajlab-${job.output_video_id || 'video'}.mp4`}
+        token={token}
+        hasVip={Boolean(user?.has_active_vip)}
+        onRetrySame={() => { setJob(null); setLastCompletedSignature(null); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
+        onNewVideo={() => { dispatch(clearPendingVideo()); setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setRecordingDurations({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
+      />
     </View> : <>
       <VideoView player={player} style={styles.video} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} />
       <Pressable onPress={() => void pickVideo()}><Text style={styles.change}>Başka video seç</Text></Pressable>
-      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} onPress={() => { if (!token || !user?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>AI ses · VIP</Text></Pressable></View>
+      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} onPress={() => { if (!token || !user?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>AI ses · VIP</Text></Pressable></View>
       {mode === 'ai' ? <View style={styles.voiceGrid}>{([
         ['announcer', 'Spiker'],
         ['robot', 'Robot'],
@@ -221,13 +234,13 @@ export default function UploadStudioScreen() {
         return <View key={line.id} style={styles.line}>
         <View style={styles.lineHead}><Text style={styles.lineLabel}>REPLİK {index + 1}</Text>{lines.length > 1 ? <Pressable onPress={() => { setLines((current) => current.filter((item) => item.id !== line.id)); setRecordings((current) => { const next = { ...current }; delete next[line.id]; return next; }); setRecordingDurations((current) => { const next = { ...current }; delete next[line.id]; return next; }); }}><Text style={styles.remove}>Sil</Text></Pressable> : null}</View>
         <TextInput value={line.text} onChangeText={(text) => updateLine(line.id, { text })} maxLength={500} multiline placeholder={mode === 'recording' && !options.burnSubtitles ? 'Altyazı kapalı; metin isteğe bağlı' : 'Repliği yaz'} placeholderTextColor={theme.muted} style={styles.input} />
-        <Text style={styles.timingLabel}>Kaydedilen sesin videoda çalacağı aralık</Text>
+        <Text style={styles.timingLabel}>{mode === 'subtitles' ? 'Altyazının videoda görüneceği aralık' : 'Kaydedilen sesin videoda çalacağı aralık'}</Text>
         <View style={styles.row}>
           <View style={styles.timeField}><Text style={styles.timeLabel}>Başlangıç (sn)</Text><DecimalTimeInput key={`start-${line.start}`} label={`Replik ${index + 1} başlangıç saniyesi`} value={line.start} onCommit={(start) => updateLine(line.id, { start })} /></View>
           <Text style={styles.to}>–</Text>
           <View style={styles.timeField}><Text style={styles.timeLabel}>Bitiş (sn)</Text><DecimalTimeInput key={`end-${line.end}`} label={`Replik ${index + 1} bitiş saniyesi`} value={line.end} onCommit={(end) => updateLine(line.id, { end })} /></View>
         </View>
-        <Text style={styles.rangeText}>Dublaj oluşturulunca bu repliğin sesi videoda {formatTime(line.start)} – {formatTime(line.end)} arasında çalar.</Text>
+        <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatTime(line.start)} – {formatTime(line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
         {mode === 'recording' ? <>
           <Pressable style={[styles.record, activeLine === line.id && styles.recording]} onPress={() => void toggleRecording(line.id)}><Text style={styles.recordText}>{activeLine === line.id ? `Kaydı bitir · ${(recorderState.durationMillis / 1000).toFixed(1)} sn` : recordings[line.id] ? '✓ Tekrar kaydet' : 'Kayda başla'}</Text></Pressable>
           {recordings[line.id] ? <Text style={[styles.durationText, recordingOverflows && styles.durationWarning]}>Kayıt: {recordingDuration.toFixed(1)} sn · Ayrılan aralık: {slotDuration.toFixed(1)} sn</Text> : null}
@@ -236,20 +249,8 @@ export default function UploadStudioScreen() {
       </View>;})}
       <Pressable style={styles.add} onPress={addLine}><Text style={styles.addText}>+ Replik ekle</Text></Pressable>
       <Text style={styles.heading}>Export ayarları</Text>
-      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, { key: 'burnSubtitles', label: 'Altyazı göm' }, ...(lipSyncEnabled ? [{ key: 'applyLipSync', label: 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
-      {job?.status === 'completed' && job.download_url ? <View style={styles.resultBlock}>
-        <Text style={styles.resultTitle}>Dublajın hazır</Text>
-        <ResultVideoPlayer uri={job.download_url} token={token} />
-        <DubResultActions
-          downloadUrl={job.download_url}
-          fileName={`dublajlab-${job.output_video_id || 'video'}.mp4`}
-          token={token}
-          hasVip={Boolean(user?.has_active_vip)}
-          onRetrySame={() => { setJob(null); setLastCompletedSignature(null); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
-          onNewVideo={() => { dispatch(clearPendingVideo()); setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setRecordingDurations({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
-        />
-      </View> : null}
-      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu dublaj oluşturuldu · Değişiklik yapın' : ready ? 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
+      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı göm' }]), ...(mode !== 'subtitles' && lipSyncEnabled ? [{ key: 'applyLipSync', label: 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
+      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
     </>}
     {error ? <Text style={styles.error}>{error}</Text> : null}
   </ScrollView></Screen>;

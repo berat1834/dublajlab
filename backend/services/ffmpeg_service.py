@@ -306,6 +306,9 @@ class FFmpegService:
         max_video_height: int = 1080,
         add_watermark: bool = False,
     ) -> list[str]:
+        if recording_paths and len(recording_paths) != len(timeline):
+            raise MediaProcessingError("Ses kayıtları ile zaman çizelgesi eşleşmiyor.")
+        audio_timeline = timeline if recording_paths else []
         command = [self.ffmpeg_binary, "-y", "-i", str(video_path)]
         for recording_path in recording_paths:
             command.extend(["-i", str(recording_path)])
@@ -334,7 +337,7 @@ class FFmpegService:
             )
 
         voice_labels: list[str] = []
-        for index, (start, end) in enumerate(timeline, start=1):
+        for index, (start, end) in enumerate(audio_timeline, start=1):
             slot_duration = end - start
             label = f"voice{index}"
             voice_labels.append(f"[{label}]")
@@ -346,12 +349,15 @@ class FFmpegService:
                 f"adelay={round(start * 1000)}:all=1[{label}]"
             )
 
-        mix_inputs = "[base]" + "".join(voice_labels)
-        filters.append(
-            f"{mix_inputs}amix=inputs={len(voice_labels) + 1}:"
-            "duration=longest:normalize=0,alimiter=limit=0.95,"
-            f"atrim=duration={duration_seconds:.3f}[aout]"
-        )
+        if voice_labels:
+            mix_inputs = "[base]" + "".join(voice_labels)
+            filters.append(
+                f"{mix_inputs}amix=inputs={len(voice_labels) + 1}:"
+                "duration=longest:normalize=0,alimiter=limit=0.95,"
+                f"atrim=duration={duration_seconds:.3f}[aout]"
+            )
+        else:
+            filters.append(f"[base]atrim=duration={duration_seconds:.3f}[aout]")
         command.extend(
             [
                 "-filter_complex",
