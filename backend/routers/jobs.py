@@ -28,6 +28,7 @@ from backend.services.membership_service import has_active_vip, require_active_v
 from backend.services.public_demo_service import resolve_media_request_policy
 from backend import config as app_config
 from backend.services.template_service import TemplateCatalogError, TemplateService
+from backend.services.timeline_validation import TIMELINE_OVERLAP_ERROR, timeline_has_overlaps
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -201,6 +202,8 @@ def validate_recording_timeline(
             status_code=422,
             detail="Replik bitişi başlangıcından sonra olmalıdır.",
         )
+    if timeline_has_overlaps(lines):
+        raise HTTPException(status_code=422, detail=TIMELINE_OVERLAP_ERROR)
     if any(
         line.end > duration + TIMELINE_DURATION_EPSILON_SECONDS for line in lines
     ):
@@ -270,6 +273,8 @@ async def create_subtitle_job(
     storage.get_video_path(payload.video_id)
     metadata = storage.get_video_metadata(payload.video_id)
     duration = float(metadata["duration_seconds"])
+    if timeline_has_overlaps(payload.timeline):
+        raise HTTPException(status_code=422, detail=TIMELINE_OVERLAP_ERROR)
     if any(line.end > duration + TIMELINE_DURATION_EPSILON_SECONDS for line in payload.timeline):
         raise HTTPException(status_code=422, detail=TIMELINE_DURATION_ERROR)
     lines = [line.model_copy(update={"end": min(line.end, duration)}) for line in payload.timeline]

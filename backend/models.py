@@ -4,6 +4,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from backend.services.timeline_validation import timeline_has_overlaps
+
 
 class VoiceStyle(str, Enum):
     ANNOUNCER = "announcer"
@@ -113,6 +115,8 @@ class SubtitleProcessRequest(BaseModel):
             raise ValueError("Replik kimlikleri benzersiz olmalıdır.")
         if any(line.end <= line.start for line in self.timeline):
             raise ValueError("Replik bitişi başlangıcından sonra olmalıdır.")
+        if timeline_has_overlaps(self.timeline):
+            raise ValueError("Repliklerin zaman aralıkları çakışamaz.")
         return self
 
 
@@ -155,4 +159,6 @@ class VideoTemplate(BaseModel):
             raise ValueError("Template replik bitişi başlangıçtan sonra olmalıdır.")
         if any(line.end > self.duration_seconds for line in self.lines):
             raise ValueError("Template replikleri video süresini aşamaz.")
+        if timeline_has_overlaps(self.lines):
+            raise ValueError("Template repliklerinin zaman aralıkları çakışamaz.")
         return self

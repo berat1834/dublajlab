@@ -24,4 +24,8 @@ describe('timeline defaults', () => {
       text: '',
     })
   })
+
+  it('does not create an overlapping line when no video time remains', () => {
+    expect(createNextTimelineLine(5.21, 5.21, 'line-new')).toBeNull()
+  })
 })

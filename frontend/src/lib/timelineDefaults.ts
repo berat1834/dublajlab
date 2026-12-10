@@ -17,8 +17,9 @@ export function createNextTimelineLine(
   duration: number,
   lastEnd: number,
   id: string,
-): TimelineLine {
-  const start = Math.min(lastEnd, Math.max(0, duration - 0.5))
+): TimelineLine | null {
+  const start = Math.max(0, lastEnd)
+  if (start >= duration - 0.01) return null
   const end = Math.min(duration, Math.max(start + 0.5, start + DEFAULT_LINE_DURATION_SECONDS))
 
   return {

@@ -16,6 +16,7 @@ import type { RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
+import { findOverlappingLineIds } from '../lib/timelineValidation'
 
 const TIMELINE_DURATION_EPSILON_SECONDS = 0.001
 
@@ -99,6 +100,7 @@ export function TimelineRecorder({
     () => lines.filter((line) => clips.has(line.id)).length,
     [clips, lines],
   )
+  const overlappingLineIds = useMemo(() => findOverlappingLineIds(lines), [lines])
   const invalidLineIds = useMemo(
     () =>
       new Set(
@@ -108,11 +110,12 @@ export function TimelineRecorder({
               (burnSubtitles && !line.text.trim()) ||
               line.start < 0 ||
               line.end <= line.start ||
-              line.end > duration + TIMELINE_DURATION_EPSILON_SECONDS,
+              line.end > duration + TIMELINE_DURATION_EPSILON_SECONDS ||
+              overlappingLineIds.has(line.id),
           )
           .map((line) => line.id),
       ),
-    [burnSubtitles, duration, lines],
+    [burnSubtitles, duration, lines, overlappingLineIds],
   )
   const missingCount = lines.length - completedCount
   const hasDurationOverflow = lines.some(
@@ -130,7 +133,9 @@ export function TimelineRecorder({
     : activeLineId
       ? t('timeline.stop_active')
       : invalidLineIds.size
-        ? hasDurationOverflow
+        ? overlappingLineIds.size
+          ? t('timeline.overlap_error')
+          : hasDurationOverflow
           ? timelineDurationError
           : t('timeline.fix_lines').replace('{count}', String(invalidLineIds.size))
         : missingCount
@@ -258,12 +263,18 @@ export function TimelineRecorder({
       onError(t('timeline.max_lines'))
       return
     }
-    const lastEnd = lines[lines.length - 1]?.end ?? 0
+    const lastEnd = Math.max(0, ...lines.map((line) => line.end))
+    const nextLine = createNextTimelineLine(
+      duration,
+      lastEnd,
+      `line-${crypto.randomUUID()}`,
+    )
+    if (!nextLine) {
+      onError(t('timeline.no_space'))
+      return
+    }
     setHasChangesSinceCompletion(true)
-    setLines((current) => [
-      ...current,
-      createNextTimelineLine(duration, lastEnd, `line-${crypto.randomUUID()}`),
-    ])
+    setLines((current) => [...current, nextLine])
   }
 
   const removeLine = (id: string) => {
@@ -285,7 +296,7 @@ export function TimelineRecorder({
       return
     }
     if (invalidLineIds.size) {
-      onError(t('timeline.check_all'))
+      onError(overlappingLineIds.size ? t('timeline.overlap_error') : t('timeline.check_all'))
       return
     }
     if (completedCount !== lines.length) {
@@ -304,6 +315,9 @@ export function TimelineRecorder({
           <p className="text-sm font-semibold text-zinc-100">{t('timeline.title')}</p>
           <p className="mt-1 text-xs text-zinc-500">
             {t('timeline.subtitle')}
+          </p>
+          <p className="mt-1 text-[11px] tabular-nums text-zinc-600">
+            {t('timeline.video_duration').replace('{duration}', duration.toFixed(2))}
           </p>
         </div>
         <button
@@ -421,7 +435,7 @@ export function TimelineRecorder({
                     type="number"
                     min="0"
                     max={duration}
-                    step="0.1"
+                    step="0.01"
                     value={line.start}
                     disabled={disabled || Boolean(activeLineId)}
                     onFocus={(event) => event.currentTarget.select()}
@@ -438,7 +452,7 @@ export function TimelineRecorder({
                     type="number"
                     min="0"
                     max={duration}
-                    step="0.1"
+                    step="0.01"
                     value={line.end}
                     disabled={disabled || Boolean(activeLineId)}
                     onFocus={(event) => event.currentTarget.select()}
@@ -455,7 +469,9 @@ export function TimelineRecorder({
 
               {isInvalid && (
                 <p className="mt-2 text-xs text-amber-300">
-                  {t('timeline.invalid')}
+                  {overlappingLineIds.has(line.id)
+                    ? t('timeline.overlap_line')
+                    : t('timeline.invalid')}
                 </p>
               )}
 

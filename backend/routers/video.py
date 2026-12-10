@@ -23,6 +23,7 @@ from backend.routers.auth_router import get_current_user, get_current_user_optio
 from backend.services.membership_service import require_active_vip
 from backend.services.media_access import retention_has_expired
 from backend.services.public_demo_service import resolve_media_request_policy
+from backend.services.timeline_validation import TIMELINE_OVERLAP_ERROR, timeline_has_overlaps
 
 
 router = APIRouter(prefix="/api/video", tags=["video"])
@@ -247,6 +248,9 @@ async def process_recordings(
                 status_code=422,
                 detail=TIMELINE_DURATION_ERROR,
             )
+
+    if timeline_has_overlaps(lines):
+        raise HTTPException(status_code=422, detail=TIMELINE_OVERLAP_ERROR)
 
     lines = [
         line.model_copy(update={"end": min(line.end, duration)}) for line in lines
