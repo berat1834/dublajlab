@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Clock3, Flame, LoaderCircle, Mic2, Scale } from 'lucide-react'
 import { fetchTemplates } from '../lib/api'
 import type { VideoTemplate } from '../types'
-import { thumbClass, ThumbIcon, difficulty, localizeTemplate } from '../lib/templateUtils'
+import { TemplatePoster, ThumbIcon, difficulty, localizeTemplate, thumbClass } from '../lib/templateUtils'
 import { useLanguage } from '../LanguageContext'
 
 interface DemoTeaserProps {
@@ -48,6 +48,7 @@ export function DemoTeaser({ onSelect, selectingId }: DemoTeaserProps) {
               className="card-hover min-w-0 flex flex-col h-full overflow-hidden rounded-2xl border border-white/10 bg-surface/80 hover:border-white/20 shadow-card"
             >
               <div className={`${thumbClass(template.category)} relative flex h-24 items-center justify-center overflow-hidden sm:h-28`}>
+                <TemplatePoster template={template} />
                 <div className="absolute inset-0 bg-black/20" />
                 <div className="relative z-10 text-white/90">
                   <ThumbIcon category={template.category} />

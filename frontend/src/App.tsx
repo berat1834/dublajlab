@@ -271,9 +271,10 @@ function localizeServerMessage(
 }
 
 /* ── Mock preview lines used in the hero & empty editor state ── */
+// "Köprüde Ayrılık" sahnesinin gerçek replik aralıkları.
 const MOCK_LINES = [
-  { textKey: 'studio.preview.line1', time: '0:00 – 0:03' },
-  { textKey: 'studio.preview.line2', time: '0:03 – 0:06' },
+  { textKey: 'studio.preview.line1', time: '0:00 – 0:02' },
+  { textKey: 'studio.preview.line2', time: '0:02 – 0:06' },
   { textKey: 'studio.preview.line3', time: '0:06 – 0:09' },
 ]
 
@@ -976,6 +977,7 @@ function App() {
               {!projectReady && stage === 'idle' && (
                 <div className="w-full max-w-sm self-center overflow-hidden rounded-2xl border border-white/10 bg-surface/80 shadow-card lg:w-72 lg:self-auto">
                   <div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-900">
+                    <img src="/templates/tos-kopruda-ayrilik.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-70" />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="h-12 w-12 rounded-full border-2 border-lime/30 bg-lime/10 grid place-items-center">
                         <Play className="h-5 w-5 text-lime" />
