@@ -206,3 +206,47 @@ def test_delete_owned_uploads_preserves_uploads_without_matching_owner(
     assert not (metadata_dir / f"video-{owned_id}.json").exists()
     assert (upload_dir / f"{other_id}.mp4").exists()
     assert (metadata_dir / f"video-{other_id}.json").exists()
+
+
+def test_registration_trims_display_name(monkeypatch):
+    monkeypatch.setenv("EMAIL_VERIFICATION_REQUIRED", "false")
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "trim-name@dublajlab.com", "password": "Sunset-River-2026", "display_name": "  Ali  "},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["display_name"] == "Ali"
+
+
+def test_registration_rejects_blank_display_name(monkeypatch):
+    monkeypatch.setenv("EMAIL_VERIFICATION_REQUIRED", "false")
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "blank-name@dublajlab.com", "password": "Sunset-River-2026", "display_name": "    "},
+    )
+
+    assert response.status_code == 422
+
+
+def test_account_with_legacy_trailing_space_name_can_be_deleted(db_session):
+    # Düzeltmeden önce kaydedilmiş, adı boşlukla biten hesaplar da silinebilmeli.
+    user = models_db.User(
+        email="legacy-space@dublajlab.com",
+        password_hash=None,
+        display_name="Ali ",
+        google_id="google-legacy-space",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    token = auth.create_access_token({"sub": user.id})
+
+    response = client.request(
+        "DELETE",
+        "/api/me/account",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"confirmation": "Ali", "password": None},
+    )
+
+    assert response.status_code == 204

@@ -13,6 +13,7 @@ import type {
   EngagementProgress,
 } from '../types'
 import { emitUnauthorized } from './session'
+import { storedLanguage, translate } from '../LanguageContext'
 
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
@@ -66,17 +67,16 @@ async function parseResponse<T>(response: Response): Promise<T> {
     // The API may be offline or return a proxy error without JSON.
   }
   const validationMessage = body.errors?.map((error) => error.message).join(' ')
-  const statusMessage = response.status >= 500
-    ? 'Backend isteği tamamlayamadı. Sunucu terminalindeki hata mesajını kontrol edin.'
-    : 'İstek tamamlanamadı. Bilgileri kontrol edip tekrar deneyin.'
+  const statusMessage = translate(
+    response.status >= 500 ? 'api.server_error' : 'api.request_failed',
+    storedLanguage(),
+  )
   if (response.status === 401) emitUnauthorized()
   throw new Error(validationMessage || body.detail || statusMessage)
 }
 
 function backendConnectionError() {
-  return new Error(
-    'Sunucuya ulaşılamadı. Backend’i http://localhost:8000 adresinde başlatıp tekrar deneyin.',
-  )
+  return new Error(translate('api.network_error', storedLanguage()))
 }
 
 export async function uploadVideo(file: File): Promise<UploadResponse> {

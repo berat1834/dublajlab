@@ -41,7 +41,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
   }
 
   const handleDelete = async () => {
-    if (deleteUsername !== currentUser.display_name) {
+    if (deleteUsername.trim() !== currentUser.display_name.trim()) {
       onToast(t('account.err_username_mismatch'), 'error')
       return
     }
@@ -52,7 +52,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
     
     setIsDeleting(true)
     try {
-      await deleteAccount(deleteUsername, deletePassword)
+      await deleteAccount(deleteUsername.trim(), deletePassword)
       setCurrentUser(null)
       localStorage.removeItem('token')
       setActiveTab('play')

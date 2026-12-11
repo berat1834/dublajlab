@@ -225,7 +225,7 @@ const translations: Record<string, Record<Language, string>> = {
   'studio.job.status': { TR: 'Gerçek job durumu', EN: 'Live job status' },
   'studio.job.queued': { TR: 'Export sırasına alınıyor…', EN: 'Export is being queued…' },
   'studio.job.waiting': { TR: 'Sunucu yoğun; export sırada bekliyor.', EN: 'The server is busy; your export is waiting in line…' },
-  'studio.job.polling': { TR: 'Durum backend job servisinden düzenli olarak güncelleniyor.', EN: 'Status is updated regularly by the backend job service.' },
+  'studio.job.polling': { TR: 'Durum otomatik olarak güncelleniyor; sayfayı açık tutman yeterli.', EN: 'The status updates automatically; just keep this page open.' },
   'studio.job.ai_audio': { TR: 'AI ses hazırlanıyor.', EN: 'Preparing AI voice…' },
   'studio.job.recordings_validated': { TR: 'Ses kayıtları doğrulandı.', EN: 'Audio recordings validated…' },
   'studio.job.face_analysis': { TR: 'Yüz analiz ediliyor…', EN: 'Analyzing the face…' },
@@ -378,7 +378,7 @@ const translations: Record<string, Record<Language, string>> = {
   'membership.free_desc': { TR: 'Video yükle, repliklerini mikrofonla kaydet, altyazılı MP4 çıktını al.', EN: 'Upload a video, record your lines, and export a subtitled MP4.' },
   'membership.current': { TR: 'Mevcut planın', EN: 'Your current plan' },
   'membership.days': { TR: '30 günlük erişim', EN: '30-day access' },
-  'membership.vip_desc': { TR: '1080p çıktı ve AI ses araçları backend tarafından hesabına özel açılır.', EN: '1080p export and AI voice tools are securely enabled for your account by the backend.' },
+  'membership.vip_desc': { TR: '1080p çıktı ve AI ses araçları hesabına özel olarak açılır.', EN: '1080p export and AI voice tools are unlocked for your account.' },
   'membership.period': { TR: '/ 30 gün', EN: '/ 30 days' },
   'membership.ai_mode': { TR: 'AI sesle dublaj modu', EN: 'AI voice dubbing mode' },
   'membership.badge': { TR: 'Profil ve menüde VIP rozeti', EN: 'VIP badge in your profile and menu' },
@@ -393,7 +393,7 @@ const translations: Record<string, Record<Language, string>> = {
   'membership.feature.ai': { TR: 'AI sesle dublaj', EN: 'AI voice dubbing' },
   'membership.feature.badge': { TR: 'Hesapta VIP rozeti', EN: 'VIP account badge' },
   'membership.secure': { TR: 'Güvenli yetkilendirme', EN: 'Secure authorization' },
-  'membership.secure_desc': { TR: 'VIP kontrolü yalnız arayüzde değil backend’de yapılır. Ücretsiz bir hesap kilitli API’yi doğrudan çağıramaz.', EN: 'VIP access is enforced by the backend, not only by the interface. A Free account cannot call locked APIs directly.' },
+  'membership.secure_desc': { TR: 'VIP ayrıcalıkları yalnızca arayüzde değil sunucuda da doğrulanır; hesabın güvende kalır.', EN: 'VIP access is verified on our servers, not only in the interface, so your account stays secure.' },
   'membership.payment': { TR: 'Ödeme doğrulaması', EN: 'Payment verification' },
   'membership.payment_desc': { TR: 'Shopier ödemesi doğrulandıktan sonra hesabına süreli VIP erişimi tanımlanır. Kart bilgileri DublajLab’da tutulmaz.', EN: 'Time-limited VIP access is added after Shopier payment verification. DublajLab does not store card details.' },
   'membership.paid': { TR: 'Ödemeyi tamamladın mı?', EN: 'Completed your payment?' },
@@ -421,14 +421,14 @@ const translations: Record<string, Record<Language, string>> = {
   'error.busy_message': { TR: 'Sunucu şu anda çok yoğun. Lütfen birkaç dakika sonra tekrar deneyin.', EN: 'The server is very busy. Please try again in a few minutes.' },
   'error.limit_title': { TR: 'Public demo limiti aşıldı', EN: 'Public demo limit exceeded' },
   'error.limit_hint': { TR: 'Daha küçük veya daha kısa bir video/kayıt seçip yeniden deneyin.', EN: 'Choose a smaller or shorter video/recording and try again.' },
-  'error.backend_title': { TR: 'Backend bağlantısı kurulamadı', EN: 'Could not connect to the backend' },
-  'error.backend_hint': { TR: 'Backend sunucusunun çalıştığını ve API adresinin doğru ayarlandığını kontrol edin.', EN: 'Check that the backend is running and the API address is configured correctly.' },
+  'error.backend_title': { TR: 'Sunucuya bağlanılamadı', EN: 'Could not connect to the server' },
+  'error.backend_hint': { TR: 'İnternet bağlantını kontrol et ve birkaç saniye sonra tekrar dene. Sorun sürerse bir süre sonra yeniden dene.', EN: 'Check your internet connection and try again in a few seconds. If it continues, please try again a little later.' },
   'error.ffmpeg_title': { TR: 'Medya motoru hazır değil', EN: 'Media engine is not ready' },
-  'error.ffmpeg_hint': { TR: 'FFmpeg kurulumunu ve PATH ayarını kontrol edin; ardından backend sunucusunu yeniden başlatın.', EN: 'Check the FFmpeg installation and PATH, then restart the backend server.' },
+  'error.ffmpeg_hint': { TR: 'Video işleme servisi şu anda kullanılamıyor. Kayıtların kaybolmadı; birkaç dakika sonra tekrar dene.', EN: 'The video processing service is unavailable right now. Your recordings are kept; try again in a few minutes.' },
   'error.microphone_title': { TR: 'Mikrofon erişimi gerekli', EN: 'Microphone access is required' },
   'error.microphone_hint': { TR: 'Adres çubuğundaki kilit simgesinden mikrofon iznini açın ve kayıt düğmesine yeniden basın.', EN: 'Allow microphone access from the lock icon in the address bar, then press record again.' },
   'error.generic_title': { TR: 'İşlem tamamlanamadı', EN: 'The operation could not be completed' },
-  'error.generic_hint': { TR: 'Bilgileri kontrol edip tekrar deneyin. Sorun sürerse sunucu hata kayıtlarını kontrol edin.', EN: 'Check the information and try again. If the issue continues, check the server error logs.' },
+  'error.generic_hint': { TR: 'Bilgileri kontrol edip tekrar dene. Sorun sürerse sayfayı yenileyip yeniden dene.', EN: 'Check the information and try again. If it continues, refresh the page and try again.' },
   'error.server_message': { TR: 'İstek tamamlanamadı. Bilgileri kontrol edip tekrar deneyin.', EN: 'The request could not be completed. Check your input and try again.' },
   'error.backend_message': { TR: 'Sunucuya ulaşılamadı.', EN: 'The server could not be reached.' },
   'error.ffmpeg_message': { TR: 'Medya işlemi tamamlanamadı.', EN: 'Media processing could not be completed.' },
@@ -965,6 +965,12 @@ const translations: Record<string, Record<Language, string>> = {
   'category.Dram': { TR: 'Dram', EN: 'Drama' },
   'category.Tanıtım': { TR: 'Tanıtım', EN: 'Promo' },
 
+  // Genel hata mesajları (API istemcisi ve kısa işlemler)
+  'action.failed': { TR: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.', EN: 'The action could not be completed. Please try again.' },
+  'api.network_error': { TR: 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.', EN: 'Could not reach the server. Check your internet connection and try again.' },
+  'api.server_error': { TR: 'Sunucu şu anda isteği tamamlayamadı. Lütfen biraz sonra tekrar dene.', EN: 'The server could not complete the request right now. Please try again shortly.' },
+  'api.request_failed': { TR: 'İstek tamamlanamadı. Bilgileri kontrol edip tekrar dene.', EN: 'The request could not be completed. Check the details and try again.' },
+
   // Showcase mock keys
   'dubs.demo_dub_title': { TR: 'Demo Dublaj #{i}', EN: 'Demo Dub #{i}' },
   'dubs.player_prefix': { TR: 'Oyuncu', EN: 'Player' },
@@ -976,16 +982,23 @@ export function translate(key: string, language: Language): string {
   return translations[key]?.[language] || key;
 }
 
+const LANGUAGE_STORAGE_KEY = 'dublajlab-language';
+
+/** React dışındaki kod (API istemcisi) için kullanıcının seçtiği dil. */
+export function storedLanguage(): Language {
+  if (typeof window === 'undefined') return 'TR';
+  try {
+    return window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'EN' ? 'EN' : 'TR';
+  } catch {
+    return 'TR';
+  }
+}
+
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguage] = useState<Language>(() => {
-    const storedLanguage = typeof window === 'undefined'
-      ? null
-      : window.localStorage.getItem('dublajlab-language');
-    return storedLanguage === 'EN' ? 'EN' : 'TR';
-  });
+  const [language, setLanguage] = useState<Language>(storedLanguage);
 
   useEffect(() => {
-    window.localStorage.setItem('dublajlab-language', language);
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     document.documentElement.lang = language === 'TR' ? 'tr' : 'en';
   }, [language]);
 

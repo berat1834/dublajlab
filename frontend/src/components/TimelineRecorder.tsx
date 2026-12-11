@@ -16,7 +16,7 @@ import type { RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
-import { findOverlappingLineIds } from '../lib/timelineValidation'
+import { findOverlappingLineIds, latestUsableEnd } from '../lib/timelineValidation'
 
 const TIMELINE_DURATION_EPSILON_SECONDS = 0.001
 
@@ -241,9 +241,10 @@ export function TimelineRecorder({
         video.currentTime = line.start
         void video.play()
       }
+      // Kayıt, kullanılabileceği son anda (sonraki replik ya da video sonu) kendiliğinden biter.
       stopTimerRef.current = window.setTimeout(
         stopRecording,
-        Math.max(250, (duration - line.start) * 1000),
+        Math.max(250, (latestUsableEnd(lines, line.id, duration) - line.start) * 1000),
       )
     } catch (error) {
       if (error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name)) {
@@ -357,8 +358,7 @@ export function TimelineRecorder({
           const isInvalid = invalidLineIds.has(line.id)
           const slotDuration = Math.max(0, line.end - line.start)
           const recordingOverflows = Boolean(clip && clip.durationSeconds > slotDuration + 0.1)
-          const nextLineStart = lines[index + 1]?.start ?? duration
-          const latestEnd = Math.min(duration, nextLineStart)
+          const latestEnd = latestUsableEnd(lines, line.id, duration)
           const fittedEnd = clip
             ? Math.min(duration, line.start + clip.durationSeconds)
             : line.end

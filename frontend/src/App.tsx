@@ -173,7 +173,7 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
       icon: AlertCircle,
     }
   }
-  if (normalized.includes('sunucuya ulaşılamadı') || normalized.includes('backend')) {
+  if (normalized.includes('sunucuya ulaşılamadı') || normalized.includes('could not reach the server')) {
     return {
       title: t('error.backend_title'),
       message,
@@ -260,7 +260,7 @@ function localizeServerMessage(
   if (normalized.includes('ffmpeg') || normalized.includes('medya işlemi')) {
     return t('error.ffmpeg_message')
   }
-  if (normalized.includes('sunucuya ulaşılamadı') || normalized.includes('backend')) {
+  if (normalized.includes('sunucuya ulaşılamadı') || normalized.includes('could not reach the server')) {
     return t('error.backend_message')
   }
   if (normalized.includes('en fazla') || normalized.includes('izin verilen sınırı')) {

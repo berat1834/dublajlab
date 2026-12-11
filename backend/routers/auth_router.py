@@ -101,7 +101,8 @@ def get_current_user_optional(request: Request, db: Session = Depends(get_db)):
         user_id: str = payload.get("sub")
         if user_id:
             user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
-            if user is None or auth.token_predates_password_change(
+            # Devre dışı bırakılan hesabın eski oturumu da anonim sayılır.
+            if user is None or not user.is_active or auth.token_predates_password_change(
                 payload, user.password_changed_at
             ):
                 return None

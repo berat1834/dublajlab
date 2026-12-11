@@ -80,7 +80,8 @@ def get_engagement_progress(
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get_db), current_user: models_db.User = Depends(get_current_user)):
-    if body.confirmation.strip() != current_user.display_name:
+    # Eski kayıtlarda adın başında/sonunda boşluk kalmış olabilir; iki taraf da kırpılır.
+    if body.confirmation.strip() != (current_user.display_name or "").strip():
         raise HTTPException(status_code=400, detail="Kullanıcı adı eşleşmiyor.")
 
     if current_user.password_hash and (

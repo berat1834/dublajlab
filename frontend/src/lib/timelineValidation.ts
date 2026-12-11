@@ -20,3 +20,17 @@ export function findOverlappingLineIds(lines: TimelineLine[]): Set<string> {
 
   return overlapping
 }
+
+/**
+ * Bir repliğin kaydının videoda kullanılabileceği en son an: sonraki repliğin başlangıcı
+ * (zamana göre sıralı), yoksa video sonu. Bu andan sonra kaydedilen ses hiçbir şekilde
+ * kullanılamaz; aralık en fazla buraya kadar uzatılabilir.
+ */
+export function latestUsableEnd(lines: TimelineLine[], lineId: string, duration: number): number {
+  const line = lines.find((item) => item.id === lineId)
+  if (!line) return duration
+  const nextStart = lines
+    .filter((item) => item.id !== lineId && item.start >= line.start + TIMELINE_EPSILON_SECONDS)
+    .reduce((earliest, item) => Math.min(earliest, item.start), duration)
+  return Math.max(line.end, Math.min(duration, nextStart))
+}

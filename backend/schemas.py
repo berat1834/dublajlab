@@ -1,11 +1,14 @@
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, StringConstraints
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
+
+# Baştaki/sondaki boşluklar kaydedilmez; aksi halde hesap silme onayı hiç eşleşmez.
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=50)]
 
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
-    display_name: str = Field(min_length=2, max_length=50)
+    display_name: DisplayName
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -32,7 +35,7 @@ class UserResponse(BaseModel):
     updated_at: datetime
 
 class ProfileUpdate(BaseModel):
-    display_name: str = Field(min_length=2, max_length=50)
+    display_name: DisplayName
     avatar_url: Optional[str] = Field(default=None, max_length=255)
 
 class AccountDeleteRequest(BaseModel):

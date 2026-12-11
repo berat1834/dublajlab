@@ -18,7 +18,7 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 
 ## Yüksek öncelik
 
-> **Durum:** 1, 2 ve 3 numaralı bulgular yerelde düzeltildi ve testleri eklendi. Henüz commit edilmedi, canlıya çıkmadı.
+> **Durum:** 1, 2 ve 3 numaralı bulgular düzeltildi ve canlıya çıktı (commit 9c76b08).
 
 | # | Sorun | Senaryo | Doğrulama |
 |---|---|---|---|
@@ -27,6 +27,8 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 | 3 | **Başkasının hesabına oturum açtırma (login CSRF).** Site, adres çubuğundaki `?token=` değerini oturum olarak kabul ediyor. | Saldırgan kendi hesabının bağlantısını `https://www.dublajlab.com.tr/?token=...` biçiminde gönderir. Giriş yapmamış kurban saldırganın hesabında oturum açmış olur. Kurbanın kaydettiği ses ve videolar saldırganın kütüphanesine düşer. OAuth artık cookie ile çalıştığı için bu kabul gereksiz. | Kod: `frontend/src/App.tsx` (yaklaşık satır 364-372) |
 
 ## Orta öncelik
+
+> **Durum:** 4-8 numaralı bulgular yerelde düzeltildi ve testleri eklendi. Henüz commit edilmedi.
 
 | # | Sorun | Senaryo | Doğrulama |
 |---|---|---|---|
