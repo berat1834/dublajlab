@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import {
   AudioModule,
-  RecordingPresets,
   setAudioModeAsync,
   useAudioPlayer,
+  useAudioPlayerStatus,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
@@ -14,17 +14,36 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ActionButton, EmptyState, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
-import { DubbingCoach, DubbingCoachIntro } from '@/components/DubbingCoach';
+import { CoachCountdown, CoachResultCard, DubbingCoachIntro, LiveCoachMeter } from '@/components/DubbingCoach';
 import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { absoluteApiUrl, api, templateMediaUrl, voicePreviewUrl } from '@/lib/api';
+import { analyzeTake, type LevelSample } from '@/lib/coach/analysis';
+import { AUTO_STOP_TAIL_SECONDS, COACH_RECORDING_OPTIONS, COUNTDOWN_STEP_MS, METERING_INTERVAL_MS, VIBRATION_MS } from '@/lib/coach/recording';
 import { notifyDubReady } from '@/lib/notifications';
 import { readCachedScenes } from '@/lib/scene-cache';
+import { useAppDispatch, useAppSelector } from '@/store';
+import {
+  coachLineKey,
+  COUNTDOWN_FROM,
+  countdownStarted,
+  countdownTicked,
+  loadCoachHistory,
+  recordCoachAttempt,
+  recordingStarted,
+  selectCoachHistory,
+  selectCoachResults,
+  selectCoachSession,
+  selectCoachSummary,
+  sessionReset,
+  takeAnalyzed,
+} from '@/store/coachSlice';
 import type { JobResponse, VideoTemplate, VoiceStyle } from '@/types';
 
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
 
 const voiceStyles: { id: VoiceStyle; label: string }[] = [
   { id: 'announcer', label: 'Sunucu' }, { id: 'robot', label: 'Robot' },
@@ -43,15 +62,26 @@ function VoiceChoice({ item, selected, onSelect }: { item: { id: VoiceStyle; lab
 export default function SceneStudioScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token, user, refreshUser } = useAuth();
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(recorder, 150);
+  const recorder = useAudioRecorder(COACH_RECORDING_OPTIONS);
+  const recorderState = useAudioRecorderState(recorder, METERING_INTERVAL_MS);
+  const takePlayer = useAudioPlayer(null);
+  const takePlayerStatus = useAudioPlayerStatus(takePlayer);
+  const dispatch = useAppDispatch();
+  const coachSession = useAppSelector(selectCoachSession);
+  const coachResults = useAppSelector(selectCoachResults);
+  const coachHistoryStatus = useAppSelector(selectCoachHistory).status;
+  const { bestByLine } = useAppSelector(selectCoachSummary);
   const mounted = useRef(true);
+  // Yüksek frekanslı ölçümler render tetiklememesi için ref'te toplanır; Redux'a yalnızca analiz sonucu yazılır.
+  const samplesRef = useRef<LevelSample[]>([]);
+  const slotAlertedRef = useRef(false);
+  const countdownCancelledRef = useRef(false);
+  const stoppingRef = useRef(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [template, setTemplate] = useState<VideoTemplate | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [recordings, setRecordings] = useState<Record<string, string>>({});
-  const [recordingDurations, setRecordingDurations] = useState<Record<string, number>>({});
+  const [playingLineId, setPlayingLineId] = useState<string | null>(null);
   const [job, setJob] = useState<JobResponse | null>(null);
   const [busyMessage, setBusyMessage] = useState('');
   const [error, setError] = useState('');
@@ -67,8 +97,44 @@ export default function SceneStudioScreen() {
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
+    return () => {
+      mounted.current = false;
+      countdownCancelledRef.current = true;
+      dispatch(sessionReset());
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (coachHistoryStatus === 'idle') void dispatch(loadCoachHistory());
+  }, [coachHistoryStatus, dispatch]);
+
+  const coachKeyPrefix = template ? `${template.id}:` : null;
+  const activeLineId = coachKeyPrefix && coachSession.lineKey?.startsWith(coachKeyPrefix)
+    ? coachSession.lineKey.slice(coachKeyPrefix.length)
+    : null;
+  const activeLine = useMemo(
+    () => template?.lines.find((line) => line.id === activeLineId) ?? null,
+    [activeLineId, template],
+  );
+  const activeSlotSeconds = activeLine ? Math.max(0.1, activeLine.end - activeLine.start) : 0;
+  const isCapturing = coachSession.phase === 'recording' && recorderState.isRecording;
+
+  // Kayıt sürerken her ölçümü örnek dizisine ekler.
+  useEffect(() => {
+    if (!isCapturing || typeof recorderState.metering !== 'number') return;
+    const samples = samplesRef.current;
+    if (samples.length && samples[samples.length - 1].t === recorderState.durationMillis) return;
+    samples.push({ t: recorderState.durationMillis, db: recorderState.metering });
+  }, [isCapturing, recorderState.durationMillis, recorderState.metering]);
+
+  // Replik aralığı dolduğunda bir kez titreşir: "toparla, fazlası kesilecek".
+  useEffect(() => {
+    if (!isCapturing || slotAlertedRef.current || !activeSlotSeconds) return;
+    if (recorderState.durationMillis / 1000 >= activeSlotSeconds) {
+      slotAlertedRef.current = true;
+      Vibration.vibrate(VIBRATION_MS.slotEnd);
+    }
+  }, [activeSlotSeconds, isCapturing, recorderState.durationMillis]);
 
   useEffect(() => {
     let active = true;
@@ -120,30 +186,85 @@ export default function SceneStudioScreen() {
   }, [refreshUser, token]);
 
   const startRecording = useCallback(async (lineId: string) => {
+    if (!template) return;
     setError('');
     const permission = await AudioModule.requestRecordingPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Mikrofon izni gerekli', 'Replik kaydetmek için mikrofon izni vermelisiniz.');
       return;
     }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-    await recorder.prepareToRecordAsync();
+    takePlayer.pause();
+    setPlayingLineId(null);
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      // Kaydedici geri sayımdan önce hazırlanır; "Konuş!" anında başlatma gecikmesi olmaz.
+      await recorder.prepareToRecordAsync();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Mikrofon hazırlanamadı.');
+      return;
+    }
+    countdownCancelledRef.current = false;
+    dispatch(countdownStarted(coachLineKey(template.id, lineId)));
+    for (let step = 0; step < COUNTDOWN_FROM; step += 1) {
+      Vibration.vibrate(VIBRATION_MS.tick);
+      await delay(COUNTDOWN_STEP_MS);
+      if (countdownCancelledRef.current || !mounted.current) return;
+      dispatch(countdownTicked());
+    }
+    samplesRef.current = [];
+    slotAlertedRef.current = false;
+    stoppingRef.current = false;
     recorder.record();
-    setActiveLineId(lineId);
-  }, [recorder]);
+    Vibration.vibrate(VIBRATION_MS.go);
+    dispatch(recordingStarted());
+  }, [dispatch, recorder, takePlayer, template]);
+
+  const cancelCountdown = useCallback(async () => {
+    countdownCancelledRef.current = true;
+    dispatch(sessionReset());
+    // Hazırlanmış ama başlamamış kaydediciyi serbest bırakır; bir sonraki hazırlık hata vermez.
+    try { await recorder.stop(); } catch { /* Başlamamış kaydı durdurmak hata verebilir; önemsizdir. */ }
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+  }, [dispatch, recorder]);
 
   const stopRecording = useCallback(async () => {
-    const lineId = activeLineId;
-    if (!lineId) return;
+    if (!template || !activeLine || coachSession.phase !== 'recording' || stoppingRef.current) return;
+    stoppingRef.current = true;
     const durationSeconds = Math.max(0.1, recorderState.durationMillis / 1000);
     await recorder.stop();
-    if (recorder.uri) {
-      setRecordings((current) => ({ ...current, [lineId]: recorder.uri! }));
-      setRecordingDurations((current) => ({ ...current, [lineId]: durationSeconds }));
+    const uri = recorder.uri;
+    const result = analyzeTake({ samples: samplesRef.current, recordingSeconds: durationSeconds, slotSeconds: activeSlotSeconds, text: activeLine.text });
+    dispatch(takeAnalyzed({ lineKey: coachLineKey(template.id, activeLine.id), result }));
+    if (uri) {
+      setRecordings((current) => ({ ...current, [activeLine.id]: uri }));
+      // Geçmişe yazma hatası kaydı veya export'u engellemez.
+      void dispatch(recordCoachAttempt({ templateId: template.id, templateTitle: template.title, lineId: activeLine.id, lineText: activeLine.text, result, sourceUri: uri }))
+        .unwrap()
+        .catch(() => undefined);
     }
-    setActiveLineId(null);
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-  }, [activeLineId, recorder, recorderState.durationMillis]);
+  }, [activeLine, activeSlotSeconds, coachSession.phase, dispatch, recorder, recorderState.durationMillis, template]);
+
+  // Aralık + kısa kuyruk dolunca kayıt kendiliğinden biter; fazlası zaten videoda kesilir.
+  useEffect(() => {
+    if (!isCapturing || !activeSlotSeconds) return;
+    if (recorderState.durationMillis / 1000 < activeSlotSeconds + AUTO_STOP_TAIL_SECONDS) return;
+    // Kaydedicinin (harici sistem) süresine tepki verilir; stoppingRef çift durdurmayı engeller.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void stopRecording();
+  }, [activeSlotSeconds, isCapturing, recorderState.durationMillis, stopRecording]);
+
+  const toggleTakePlayback = useCallback((lineId: string) => {
+    const uri = recordings[lineId];
+    if (!uri) return;
+    if (playingLineId === lineId && takePlayerStatus.playing) {
+      takePlayer.pause();
+      return;
+    }
+    takePlayer.replace(uri);
+    takePlayer.play();
+    setPlayingLineId(lineId);
+  }, [playingLineId, recordings, takePlayer, takePlayerStatus.playing]);
 
   const exportDub = useCallback(async () => {
     if (!template || !canExport) return;
@@ -243,31 +364,45 @@ export default function SceneStudioScreen() {
         </View>
         {mode === 'ai' ? <View style={styles.voiceGrid}>{voiceStyles.map((item) => <VoiceChoice key={item.id} item={item} selected={voiceStyle === item.id} onSelect={() => setVoiceStyle(item.id)} />)}</View> : null}
 
-        {mode === 'recording' ? <><Text style={styles.sectionTitle}>Replik kayıtları</Text><DubbingCoachIntro /></> : null}
+        {mode === 'recording' ? <><Text style={styles.sectionTitle}>Replik kayıtları</Text><DubbingCoachIntro onOpenHistory={() => router.push('/coach-history' as Href)} /></> : null}
         {mode === 'recording' ? template.lines.map((line, index) => {
           const isActive = activeLineId === line.id;
+          const isCountingDown = isActive && coachSession.phase === 'countdown';
+          const isRecording = isActive && coachSession.phase === 'recording';
           const isRecorded = Boolean(recordings[line.id]);
-          const recordingDuration = recordingDurations[line.id] || 0;
           const slotDuration = Math.max(0, line.end - line.start);
+          const lineKey = coachLineKey(template.id, line.id);
+          const coachResult = isRecorded && !isActive ? coachResults[lineKey] : undefined;
           return (
             <View key={line.id} style={[styles.lineCard, isActive && styles.lineCardActive]}>
               <View style={styles.lineHeader}>
                 <Text style={styles.lineNumber}>REPLİK {index + 1}</Text>
-                <Text style={styles.lineTime}>{line.start.toFixed(1)}–{line.end.toFixed(1)} sn</Text>
+                <Text style={styles.lineTime}>{line.start.toFixed(1)}–{line.end.toFixed(1)} sn · hedef {slotDuration.toFixed(1)} sn</Text>
               </View>
               <Text style={styles.lineText}>{line.text}</Text>
-              {isActive ? (
-                <Text style={styles.recordingTime}>● Kaydediliyor · {(recorderState.durationMillis / 1000).toFixed(1)} sn</Text>
-              ) : isRecorded ? (
-                <Text style={styles.saved}>✓ Kayıt hazır · {recordingDuration.toFixed(1)} sn / {slotDuration.toFixed(1)} sn</Text>
+              {isCountingDown ? <CoachCountdown value={coachSession.countdown} /> : null}
+              {isRecording ? (
+                <LiveCoachMeter
+                  elapsedSeconds={recorderState.durationMillis / 1000}
+                  slotSeconds={slotDuration}
+                  levelDb={typeof recorderState.metering === 'number' ? recorderState.metering : null}
+                />
               ) : null}
-              <DubbingCoach recordingDuration={recordingDuration} slotDuration={slotDuration} />
+              {coachResult ? (
+                <CoachResultCard
+                  result={coachResult}
+                  bestScore={bestByLine[lineKey]}
+                  isPlaying={playingLineId === line.id && takePlayerStatus.playing}
+                  onListen={() => toggleTakePlayback(line.id)}
+                />
+              ) : null}
               <Pressable
+                accessibilityRole="button"
                 disabled={Boolean(activeLineId && !isActive) || Boolean(busyMessage)}
-                onPress={() => void (isActive ? stopRecording() : startRecording(line.id))}
+                onPress={() => void (isCountingDown ? cancelCountdown() : isRecording ? stopRecording() : startRecording(line.id))}
                 style={({ pressed }) => [styles.recordButton, isActive && styles.stopButton, pressed && styles.pressed]}>
                 <Text style={[styles.recordButtonText, isActive && styles.stopButtonText]}>
-                  {isActive ? 'Kaydı bitir' : isRecorded ? 'Tekrar kaydet' : 'Kayda başla'}
+                  {isCountingDown ? 'İptal' : isRecording ? 'Kaydı bitir' : isRecorded ? 'Tekrar dene' : 'Kayda başla'}
                 </Text>
               </Pressable>
             </View>

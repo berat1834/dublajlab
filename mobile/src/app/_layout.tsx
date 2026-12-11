@@ -23,7 +23,8 @@ export default function RootLayout() {
               <Stack.Screen name="dub/[id]" />
               <Stack.Screen name="upload" />
               <Stack.Screen name="camera" />
-              <Stack.Screen name="studio-location" />
+              <Stack.Screen name="recording-map" />
+              <Stack.Screen name="coach-history" />
               <Stack.Screen name="oauth-callback" />
               <Stack.Screen name="profile" />
               <Stack.Screen name="membership" />

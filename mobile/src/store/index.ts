@@ -1,6 +1,8 @@
 import { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { useDispatch, useSelector, type TypedUseSelectorHook } from 'react-redux';
 
+import { coachReducer } from './coachSlice';
+
 export type PendingVideo = {
   uri: string;
   name: string;
@@ -34,6 +36,7 @@ export const { setPendingVideo, clearPendingVideo } = mediaDraftSlice.actions;
 export const store = configureStore({
   reducer: {
     mediaDraft: mediaDraftSlice.reducer,
+    coach: coachReducer,
   },
 });
 

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, Vibration, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { router, type Href } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
-import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { AudioModule, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
-import { DubbingCoach, DubbingCoachIntro } from '@/components/DubbingCoach';
+import { CoachCountdown, CoachResultCard, DubbingCoachIntro, LiveCoachMeter } from '@/components/DubbingCoach';
+import { analyzeTake, type CoachResult, type LevelSample } from '@/lib/coach/analysis';
+import { COACH_RECORDING_OPTIONS, COUNTDOWN_STEP_MS, METERING_INTERVAL_MS, VIBRATION_MS } from '@/lib/coach/recording';
 import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
@@ -16,6 +18,7 @@ import { useNetwork } from '@/context/NetworkContext';
 import { api, voicePreviewUrl } from '@/lib/api';
 import { notifyDubReady } from '@/lib/notifications';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
+import { COUNTDOWN_FROM } from '@/store/coachSlice';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -63,16 +66,22 @@ export default function UploadStudioScreen() {
   const { isOnline } = useNetwork();
   const dispatch = useAppDispatch();
   const pendingVideo = useAppSelector((state) => state.mediaDraft.pendingVideo);
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(recorder, 150);
+  const recorder = useAudioRecorder(COACH_RECORDING_OPTIONS);
+  const recorderState = useAudioRecorderState(recorder, METERING_INTERVAL_MS);
+  const samplesRef = useRef<LevelSample[]>([]);
   const alive = useRef(true);
+  const countdownCancelledRef = useRef(false);
+  const slotAlertedRef = useRef(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [upload, setUpload] = useState<UploadResponse | null>(null);
   const [lines, setLines] = useState<TimelineLine[]>([]);
   const [recordings, setRecordings] = useState<Record<string, string>>({});
-  const [recordingDurations, setRecordingDurations] = useState<Record<string, number>>({});
+  // Ham ölçümler saklanır; kullanıcı aralığı düzenledikçe koç puanı yeniden hesaplanır.
+  const [takes, setTakes] = useState<Record<string, { samples: LevelSample[]; seconds: number }>>({});
   const [activeLine, setActiveLine] = useState<string | null>(null);
+  // Geri sayım sürerken hangi replik için sayıldığı ve kalan değer.
+  const [countdown, setCountdown] = useState<{ lineId: string; value: number } | null>(null);
   const [mode, setMode] = useState<'recording' | 'ai' | 'subtitles'>('recording');
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyle>('announcer');
   const [options, setOptions] = useState({ muteOriginalAudio: true, burnSubtitles: true, applyLipSync: false });
@@ -120,7 +129,7 @@ export default function UploadStudioScreen() {
     setBusy('Video güvenli biçimde yükleniyor…'); setError('');
     try {
       const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token);
-      setLocalUri(asset.uri); setUpload(next); setLines([newLine(0, next.duration_seconds)]); setRecordings({}); setRecordingDurations({}); setJob(null); setLastCompletedSignature(null);
+      setLocalUri(asset.uri); setUpload(next); setLines([newLine(0, next.duration_seconds)]); setRecordings({}); setTakes({}); setJob(null); setLastCompletedSignature(null);
       dispatch(clearPendingVideo());
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
     finally { setBusy(''); }
@@ -137,20 +146,94 @@ export default function UploadStudioScreen() {
   const updateLine = useCallback((id: string, update: Partial<TimelineLine>) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...update } : line)), []);
   const addLine = useCallback(() => { if (!upload) return; setLines((current) => [...current, newLine(current.length, upload.duration_seconds)]); }, [upload]);
 
-  const toggleRecording = useCallback(async (id: string) => {
-    if (activeLine === id) {
-      const durationSeconds = Math.max(0.1, recorderState.durationMillis / 1000);
-      await recorder.stop();
-      if (recorder.uri) {
-        setRecordings((current) => ({ ...current, [id]: recorder.uri! }));
-        setRecordingDurations((current) => ({ ...current, [id]: durationSeconds }));
-      }
-      setActiveLine(null); await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }); return;
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      countdownCancelledRef.current = true;
+    };
+  }, []);
+
+  const stopRecording = useCallback(async (id: string) => {
+    const durationSeconds = Math.max(0.1, recorderState.durationMillis / 1000);
+    await recorder.stop();
+    if (recorder.uri) {
+      setRecordings((current) => ({ ...current, [id]: recorder.uri! }));
+      const samples = samplesRef.current;
+      setTakes((current) => ({ ...current, [id]: { samples, seconds: durationSeconds } }));
     }
+    setActiveLine(null);
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+  }, [recorder, recorderState.durationMillis]);
+
+  const cancelCountdown = useCallback(async () => {
+    countdownCancelledRef.current = true;
+    setCountdown(null);
+    // Hazırlanmış ama başlamamış kaydediciyi serbest bırakır.
+    try { await recorder.stop(); } catch { /* Başlamamış kaydı durdurmak hata verebilir; önemsizdir. */ }
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+  }, [recorder]);
+
+  const startRecording = useCallback(async (id: string) => {
     const permission = await AudioModule.requestRecordingPermissionsAsync();
     if (!permission.granted) { Alert.alert('Mikrofon izni gerekli', 'Kendi sesini kaydetmek için mikrofon izni vermelisin.'); return; }
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true }); await recorder.prepareToRecordAsync(); recorder.record(); setActiveLine(id);
-  }, [activeLine, recorder, recorderState.durationMillis]);
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      // Kaydedici sayımdan önce hazırlanır; "Konuş!" anında başlatma gecikmesi olmaz.
+      await recorder.prepareToRecordAsync();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Mikrofon hazırlanamadı.');
+      return;
+    }
+    countdownCancelledRef.current = false;
+    for (let value = COUNTDOWN_FROM; value > 0; value -= 1) {
+      setCountdown({ lineId: id, value });
+      Vibration.vibrate(VIBRATION_MS.tick);
+      await wait(COUNTDOWN_STEP_MS);
+      if (countdownCancelledRef.current || !alive.current) return;
+    }
+    setCountdown(null);
+    samplesRef.current = [];
+    slotAlertedRef.current = false;
+    recorder.record();
+    Vibration.vibrate(VIBRATION_MS.go);
+    setActiveLine(id);
+  }, [recorder]);
+
+  const onRecordPress = useCallback((id: string) => {
+    if (countdown?.lineId === id) void cancelCountdown();
+    else if (activeLine === id) void stopRecording(id);
+    else void startRecording(id);
+  }, [activeLine, cancelCountdown, countdown, startRecording, stopRecording]);
+
+  // Replik aralığı dolduğunda bir kez titreşir: "toparla, fazlası kesilecek".
+  const activeSlotSeconds = useMemo(() => {
+    const line = lines.find((item) => item.id === activeLine);
+    return line ? Math.max(0.1, line.end - line.start) : 0;
+  }, [activeLine, lines]);
+  useEffect(() => {
+    if (!activeLine || !recorderState.isRecording || slotAlertedRef.current || !activeSlotSeconds) return;
+    if (recorderState.durationMillis / 1000 >= activeSlotSeconds) {
+      slotAlertedRef.current = true;
+      Vibration.vibrate(VIBRATION_MS.slotEnd);
+    }
+  }, [activeLine, activeSlotSeconds, recorderState.durationMillis, recorderState.isRecording]);
+
+  useEffect(() => {
+    if (!activeLine || !recorderState.isRecording || typeof recorderState.metering !== 'number') return;
+    const samples = samplesRef.current;
+    if (samples.length && samples[samples.length - 1].t === recorderState.durationMillis) return;
+    samples.push({ t: recorderState.durationMillis, db: recorderState.metering });
+  }, [activeLine, recorderState.durationMillis, recorderState.isRecording, recorderState.metering]);
+
+  const coachResults = useMemo(() => {
+    const results: Record<string, CoachResult> = {};
+    for (const line of lines) {
+      const take = takes[line.id];
+      if (take) results[line.id] = analyzeTake({ samples: take.samples, recordingSeconds: take.seconds, slotSeconds: Math.max(0.1, line.end - line.start), text: line.text });
+    }
+    return results;
+  }, [lines, takes]);
 
   const create = useCallback(async () => {
     if (!upload || !ready) return;
@@ -209,7 +292,7 @@ export default function UploadStudioScreen() {
         token={token}
         hasVip={Boolean(user?.has_active_vip)}
         onRetrySame={() => { setJob(null); setLastCompletedSignature(null); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
-        onNewVideo={() => { dispatch(clearPendingVideo()); setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setRecordingDurations({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
+        onNewVideo={() => { dispatch(clearPendingVideo()); setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null); setLines([]); setRecordings({}); setTakes({}); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
       />
     </View> : <>
       <VideoView player={player} style={styles.video} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} />
@@ -225,14 +308,17 @@ export default function UploadStudioScreen() {
       <Text style={styles.heading}>Zaman çizelgesi</Text>
       {mode === 'recording' ? <DubbingCoachIntro /> : null}
       {lines.map((line, index) => {
-        const recordingDuration = recordingDurations[line.id] || 0;
+        const recordingDuration = takes[line.id]?.seconds ?? 0;
         const slotDuration = Math.max(0, line.end - line.start);
-        const recordingOverflows = recordingDuration > slotDuration + 0.1;
+        const coachResult = activeLine === line.id ? undefined : coachResults[line.id];
+        const recordingOverflows = coachResult ? coachResult.cutSeconds >= 0.15 : recordingDuration > slotDuration + 0.1;
         const latestEnd = Math.min(videoDuration, lines[index + 1]?.start ?? videoDuration);
-        const fittedEnd = Math.min(videoDuration, line.start + recordingDuration);
+        // Aralık kayıt süresine değil, konuşmanın gerçekten bittiği ana (+0,1 sn pay) göre genişletilir.
+        const speechEnd = coachResult?.speechDetected ? coachResult.speechEnd + 0.1 : recordingDuration;
+        const fittedEnd = Math.min(videoDuration, line.start + speechEnd);
         const canFitRecording = recordingOverflows && fittedEnd <= latestEnd + 0.05;
         return <View key={line.id} style={styles.line}>
-        <View style={styles.lineHead}><Text style={styles.lineLabel}>REPLİK {index + 1}</Text>{lines.length > 1 ? <Pressable onPress={() => { setLines((current) => current.filter((item) => item.id !== line.id)); setRecordings((current) => { const next = { ...current }; delete next[line.id]; return next; }); setRecordingDurations((current) => { const next = { ...current }; delete next[line.id]; return next; }); }}><Text style={styles.remove}>Sil</Text></Pressable> : null}</View>
+        <View style={styles.lineHead}><Text style={styles.lineLabel}>REPLİK {index + 1}</Text>{lines.length > 1 ? <Pressable onPress={() => { setLines((current) => current.filter((item) => item.id !== line.id)); setRecordings((current) => { const next = { ...current }; delete next[line.id]; return next; }); setTakes((current) => { const next = { ...current }; delete next[line.id]; return next; }); }}><Text style={styles.remove}>Sil</Text></Pressable> : null}</View>
         <TextInput value={line.text} onChangeText={(text) => updateLine(line.id, { text })} maxLength={500} multiline placeholder={mode === 'recording' && !options.burnSubtitles ? 'Altyazı kapalı; metin isteğe bağlı' : 'Repliği yaz'} placeholderTextColor={theme.muted} style={styles.input} />
         <Text style={styles.timingLabel}>{mode === 'subtitles' ? 'Altyazının videoda görüneceği aralık' : 'Kaydedilen sesin videoda çalacağı aralık'}</Text>
         <View style={styles.row}>
@@ -242,9 +328,18 @@ export default function UploadStudioScreen() {
         </View>
         <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatTime(line.start)} – {formatTime(line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
         {mode === 'recording' ? <>
-          <Pressable style={[styles.record, activeLine === line.id && styles.recording]} onPress={() => void toggleRecording(line.id)}><Text style={styles.recordText}>{activeLine === line.id ? `Kaydı bitir · ${(recorderState.durationMillis / 1000).toFixed(1)} sn` : recordings[line.id] ? '✓ Tekrar kaydet' : 'Kayda başla'}</Text></Pressable>
+          {countdown?.lineId === line.id ? <CoachCountdown value={countdown.value} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            disabled={Boolean((activeLine && activeLine !== line.id) || (countdown && countdown.lineId !== line.id))}
+            style={[styles.record, (activeLine === line.id || countdown?.lineId === line.id) && styles.recording]}
+            onPress={() => onRecordPress(line.id)}>
+            <Text style={styles.recordText}>{countdown?.lineId === line.id ? 'İptal' : activeLine === line.id ? `Kaydı bitir · ${(recorderState.durationMillis / 1000).toFixed(1)} sn` : recordings[line.id] ? '✓ Tekrar kaydet' : 'Kayda başla'}</Text>
+          </Pressable>
           {recordings[line.id] ? <Text style={[styles.durationText, recordingOverflows && styles.durationWarning]}>Kayıt: {recordingDuration.toFixed(1)} sn · Ayrılan aralık: {slotDuration.toFixed(1)} sn</Text> : null}
-          <DubbingCoach recordingDuration={recordingDuration} slotDuration={slotDuration} onFit={canFitRecording ? () => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) }) : undefined} />
+          {activeLine === line.id ? <LiveCoachMeter elapsedSeconds={recorderState.durationMillis / 1000} slotSeconds={slotDuration} levelDb={typeof recorderState.metering === 'number' ? recorderState.metering : null} /> : null}
+          {coachResult ? <CoachResultCard result={coachResult} /> : null}
+          {canFitRecording ? <Pressable accessibilityRole="button" style={styles.fitButton} onPress={() => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) })}><Text style={styles.fitButtonText}>Aralığı konuşmama göre uzat ({formatTime(fittedEnd)})</Text></Pressable> : null}
         </> : null}
       </View>;})}
       <Pressable style={styles.add} onPress={addLine}><Text style={styles.addText}>+ Replik ekle</Text></Pressable>

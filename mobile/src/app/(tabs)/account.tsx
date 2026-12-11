@@ -458,6 +458,7 @@ export default function AccountScreen() {
         <View style={styles.panel}>
           <Text style={styles.sectionTitle}>Diğer bölümler</Text>
           <Pressable onPress={() => router.navigate('/daily')} style={styles.navRow}><Text style={styles.navText}>Günün Dublajı, görevler ve başarımlar</Text><Text style={styles.chevron}>›</Text></Pressable>
+          <Pressable onPress={() => router.push('/coach-history' as Href)} style={styles.navRow}><Text style={styles.navText}>Dublaj Koçu · denemelerim ve gelişimim</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push('/help')} style={styles.navRow}><Text style={styles.navText}>Nasıl kullanılır? · Yardım</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/preview/[feature]', params: { feature: 'favorites' } })} style={styles.navRow}><Text style={styles.navText}>Favoriler · yakında</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/preview/[feature]', params: { feature: 'scenes' } })} style={styles.navRow}><Text style={styles.navText}>Kullanıcı sahneleri · yakında</Text><Text style={styles.chevron}>›</Text></Pressable>
@@ -474,16 +475,16 @@ export default function AccountScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="DublajLab stüdyo konumunu haritada göster"
-          onPress={() => router.push('/studio-location' as Href)}
+          accessibilityLabel="Kayıt haritamı aç"
+          onPress={() => router.push('/recording-map' as Href)}
           style={({ pressed }) => [styles.locationCard, pressed && styles.locationCardPressed]}>
           <View style={styles.locationIcon}>
-            <Ionicons name="location" color={theme.green} size={25} />
+            <Ionicons name="map" color={theme.green} size={25} />
           </View>
           <View style={styles.locationCopy}>
-            <Text style={styles.locationEyebrow}>İLETİŞİM VE KONUM</Text>
-            <Text style={styles.locationTitle}>DublajLab Stüdyo</Text>
-            <Text style={styles.locationText}>Temsili konumu haritada gör ve yol tarifi al.</Text>
+            <Text style={styles.locationEyebrow}>KAYIT HARİTASI</Text>
+            <Text style={styles.locationTitle}>Nerede kaydettin?</Text>
+            <Text style={styles.locationText}>Dublaj Koçu denemelerini haritada, puanlarıyla gör.</Text>
           </View>
           <Ionicons name="chevron-forward" color={theme.muted} size={22} />
         </Pressable>

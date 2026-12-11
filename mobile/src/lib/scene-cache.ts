@@ -1,28 +1,12 @@
-import * as SQLite from 'expo-sqlite';
-
 import type { VideoTemplate } from '@/types';
 
-const DATABASE_NAME = 'dublajlab-mobile.db';
+import { getDatabase } from './database';
+
 const CACHE_ROW_ID = 1;
-
-let databasePromise: ReturnType<typeof SQLite.openDatabaseAsync> | null = null;
-
-async function database() {
-  if (!databasePromise) databasePromise = SQLite.openDatabaseAsync(DATABASE_NAME);
-  const db = await databasePromise;
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS scene_cache (
-      id INTEGER PRIMARY KEY NOT NULL,
-      payload TEXT NOT NULL,
-      cached_at TEXT NOT NULL
-    );
-  `);
-  return db;
-}
 
 /** Stores the latest valid scene response for fast startup and offline fallback. */
 export async function cacheScenes(scenes: VideoTemplate[]) {
-  const db = await database();
+  const db = await getDatabase();
   await db.runAsync(
     `INSERT INTO scene_cache (id, payload, cached_at)
      VALUES (?, ?, ?)
@@ -36,7 +20,7 @@ export async function cacheScenes(scenes: VideoTemplate[]) {
 }
 
 export async function readCachedScenes(): Promise<VideoTemplate[]> {
-  const db = await database();
+  const db = await getDatabase();
   const row = await db.getFirstAsync<{ payload: string }>(
     'SELECT payload FROM scene_cache WHERE id = ?',
     CACHE_ROW_ID,
