@@ -6,7 +6,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { AudioModule, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
-import { ActionButton, BrandHeader, Screen } from '@/components/ui';
+import { ActionButton, BackBar, BrandHeader, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
 import { CoachCountdown, CoachResultCard, DubbingCoachIntro, LiveCoachMeter } from '@/components/DubbingCoach';
 import { analyzeTake, type CoachResult, type LevelSample } from '@/lib/coach/analysis';
@@ -258,8 +258,7 @@ export default function UploadStudioScreen() {
     } catch (reason) { setBusy(''); setError(reason instanceof Error ? reason.message : 'Dublaj oluşturulamadı.'); }
   }, [currentSignature, isOnline, lines, mode, options, ready, recordings, token, upload, voiceStyle]);
 
-  return <Screen><ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-    <Pressable onPress={() => router.back()}><Text style={styles.back}>← Sahneler</Text></Pressable>
+  return <Screen><BackBar label="Sahneler" /><ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <BrandHeader eyebrow="Özel proje" title="Kendi videonu dublajla" />
     {!localUri ? <View style={styles.picker}>
       <Text style={styles.pickerCopy}>MP4, MOV veya WebM videonu seç. Dosya boyutu ve süre sınırları sunucu kurallarına göre doğrulanır. Yüklediğin video işlenmek üzere sunucuya gönderilir; saklama süresini Kütüphanem’de görebilirsin.</Text>
@@ -352,7 +351,7 @@ export default function UploadStudioScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 45 }, back: { color: theme.green, fontWeight: '900', paddingVertical: 8 }, picker: { padding: 20, gap: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border }, pickerCopy: { color: theme.muted, lineHeight: 22 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' }, change: { color: theme.purple, textAlign: 'center', fontWeight: '800', padding: 12 },
+  content: { padding: 20, paddingBottom: 45 }, picker: { padding: 20, gap: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border }, pickerCopy: { color: theme.muted, lineHeight: 22 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' }, change: { color: theme.purple, textAlign: 'center', fontWeight: '800', padding: 12 },
   heading: { color: theme.text, fontSize: 19, fontWeight: '900', marginTop: 20, marginBottom: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, choice: { flex: 1, padding: 13, borderRadius: 13, alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, active: { borderColor: theme.green, backgroundColor: theme.greenDark }, choiceText: { color: theme.text, fontWeight: '900' },
   ethics: { padding: 15, gap: 10, borderRadius: 16, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, ethicsTitle: { color: theme.purple, fontWeight: '900' }, confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 5 }, checkbox: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: theme.muted }, checkboxChecked: { backgroundColor: theme.green, borderColor: theme.green }, checkboxText: { color: theme.background, fontWeight: '900' }, confirmText: { flex: 1, color: theme.text, lineHeight: 19, fontSize: 13 }, legalLink: { color: theme.green, textAlign: 'center', fontWeight: '800', padding: 10 },
   line: { padding: 15, borderRadius: 17, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, lineHead: { flexDirection: 'row', justifyContent: 'space-between' }, lineLabel: { color: theme.purple, fontSize: 11, fontWeight: '900' }, remove: { color: '#fda4af', fontWeight: '800' }, input: { minHeight: 65, color: theme.text, textAlignVertical: 'top', marginVertical: 10, padding: 11, borderRadius: 12, backgroundColor: theme.background }, timingLabel: { color: theme.text, fontSize: 13, fontWeight: '800', marginTop: 4, marginBottom: 8 }, timeField: { gap: 5 }, timeLabel: { color: theme.muted, fontSize: 11, fontWeight: '700' }, time: { width: 100, color: theme.text, textAlign: 'center', padding: 10, borderRadius: 10, backgroundColor: theme.background }, to: { color: theme.muted, marginTop: 17 }, record: { alignItems: 'center', marginTop: 11, padding: 12, borderRadius: 12, backgroundColor: theme.surfaceRaised }, recording: { backgroundColor: '#4c101d' }, recordText: { color: theme.text, fontWeight: '900' }, add: { alignItems: 'center', padding: 13, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, borderColor: theme.green }, addText: { color: theme.green, fontWeight: '900' },

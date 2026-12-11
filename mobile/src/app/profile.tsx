@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
+import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 
@@ -24,10 +24,8 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
+      <BackBar label="Hesabım" fallback="/(tabs)/account" />
       <View style={styles.content}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button">
-          <Text style={styles.back}>← Hesabıma dön</Text>
-        </Pressable>
         <BrandHeader eyebrow="Profilim" title="Herkese açık görünüm" />
         <View style={styles.profile}>
           {user.avatar_url ? (
@@ -56,7 +54,6 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   content: { flex: 1, paddingBottom: 28 },
-  back: { color: theme.green, fontWeight: '900', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   profile: { alignItems: 'center', paddingHorizontal: 20, paddingVertical: 28, borderBottomWidth: 1, borderBottomColor: theme.border },
   avatar: { width: 80, height: 80, borderRadius: 22 },
   avatarFallback: { width: 80, height: 80, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: theme.greenDark },

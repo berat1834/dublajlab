@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
 import { CoachScoreBars, CoachWaveform, scoreColor } from '@/components/DubbingCoach';
-import { EmptyState, Screen } from '@/components/ui';
+import { BackBar, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { MAX_STORED_ATTEMPTS, type CoachAttempt } from '@/lib/coach/history';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -133,10 +133,6 @@ export default function CoachHistoryScreen() {
 
   const header = (
     <View>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={8}><Text style={styles.back}>← Geri</Text></Pressable>
-        {history.items.length ? <Pressable onPress={confirmClear} hitSlop={8}><Text style={styles.clear}>Temizle</Text></Pressable> : null}
-      </View>
       <Text style={styles.eyebrow}>DUBLAJ KOÇU</Text>
       <Text style={styles.heading}>Koç geçmişim</Text>
       <Text style={styles.description}>
@@ -150,6 +146,10 @@ export default function CoachHistoryScreen() {
 
   return (
     <Screen>
+      <BackBar
+        fallback="/(tabs)/account"
+        right={history.items.length ? <Pressable onPress={confirmClear} hitSlop={8}><Text style={styles.clear}>Temizle</Text></Pressable> : null}
+      />
       <FlatList
         data={history.items}
         keyExtractor={(item) => String(item.id)}
@@ -176,8 +176,6 @@ export default function CoachHistoryScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 45, gap: 11 },
-  topBar: { minHeight: 42, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  back: { color: theme.green, fontWeight: '900', paddingVertical: 8 },
   clear: { color: theme.danger, fontWeight: '900', paddingVertical: 8 },
   eyebrow: { color: theme.purple, fontSize: 11, fontWeight: '900', letterSpacing: 1.4, marginTop: 10 },
   heading: { color: theme.text, fontSize: 30, fontWeight: '900', letterSpacing: -0.8, marginTop: 5 },

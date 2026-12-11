@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
+import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 
 const previews = {
@@ -44,8 +44,8 @@ export default function PreviewScreen() {
 
   return (
     <Screen>
+      <BackBar />
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => router.back()}><Text style={styles.back}>← Geri</Text></Pressable>
         <BrandHeader eyebrow="Tasarım önizlemesi · Yakında" title={preview.title} />
         <View style={styles.card}>
           <Text style={styles.description}>{preview.description}</Text>
@@ -59,7 +59,6 @@ export default function PreviewScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 36 },
-  back: { color: theme.green, fontWeight: '900', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   card: { marginHorizontal: 20, padding: 20, gap: 16, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.border },
   description: { color: theme.muted, lineHeight: 22 },
   note: { color: '#fbbf24', fontSize: 12, lineHeight: 19 },

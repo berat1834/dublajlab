@@ -1,4 +1,6 @@
-import type { PropsWithChildren } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, type Href } from 'expo-router';
+import { useCallback, type PropsWithChildren, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,6 +9,32 @@ import { useNetwork } from '@/context/NetworkContext';
 
 export function Screen({ children }: PropsWithChildren) {
   return <SafeAreaView style={styles.screen}>{children}</SafeAreaView>;
+}
+
+/**
+ * Ekranın üstünde sabit duran geri çubuğu. Kaydırılan içeriğin dışına (ScrollView/FlatList'ten
+ * önce) yerleştirilir; sayfa aşağı kaysa da görünür kalır. Geride sayfa yoksa (bildirim ya da
+ * doğrudan bağlantıyla açıldıysa) `fallback` ekranına gider.
+ */
+export function BackBar({ label = 'Geri', fallback = '/(tabs)', right }: { label?: string; fallback?: Href; right?: ReactNode }) {
+  const goBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace(fallback);
+  }, [fallback]);
+  return (
+    <View style={styles.backBar}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label} sayfasına dön`}
+        onPress={goBack}
+        hitSlop={10}
+        style={({ pressed }) => [styles.backBarButton, pressed && styles.backBarPressed]}>
+        <Ionicons name="arrow-back" color={theme.green} size={20} />
+        <Text style={styles.backBarText}>{label}</Text>
+      </Pressable>
+      {right ? <View style={styles.backBarRight}>{right}</View> : null}
+    </View>
+  );
 }
 
 export function BrandHeader({ eyebrow, title }: { eyebrow: string; title: string }) {
@@ -78,6 +106,11 @@ export function ActionButton({ label, onPress, disabled, requiresOnline = false 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.background },
+  backBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: theme.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
+  backBarButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 4 },
+  backBarPressed: { opacity: 0.6 },
+  backBarText: { color: theme.green, fontWeight: '900', fontSize: 15 },
+  backBarRight: { flexShrink: 1, alignItems: 'flex-end' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
   logo: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border },
   logoText: { color: theme.green, fontSize: 25, fontWeight: '900' },

@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { ActionButton, BrandHeader, Screen } from '@/components/ui';
+import { ActionButton, BackBar, BrandHeader, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 
 const steps = [
@@ -13,8 +13,8 @@ const steps = [
 export default function HelpScreen() {
   return (
     <Screen>
+      <BackBar fallback="/(tabs)/account" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => router.back()}><Text style={styles.back}>← Geri</Text></Pressable>
         <BrandHeader eyebrow="Yardım" title="Nasıl kullanılır?" />
         {steps.map((step) => (
           <View key={step.title} style={styles.step}>
@@ -37,7 +37,6 @@ export default function HelpScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 36 },
-  back: { color: theme.green, fontWeight: '900', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   step: { marginHorizontal: 20, marginBottom: 10, padding: 18, gap: 7, borderRadius: 18, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   stepTitle: { color: theme.text, fontSize: 17, fontWeight: '900' },
   copy: { color: theme.muted, lineHeight: 21 },

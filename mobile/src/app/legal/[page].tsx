@@ -1,7 +1,7 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { BrandHeader, EmptyState, Screen } from '@/components/ui';
+import { BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 
 const legalPages = {
@@ -79,8 +79,8 @@ export default function LegalScreen() {
 
   return (
     <Screen>
+      <BackBar fallback="/(tabs)/account" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => router.back()}><Text style={styles.back}>← Geri</Text></Pressable>
         <BrandHeader eyebrow="DublajLab · Bilgilendirme" title={content.title} />
         <View style={styles.card}>
           {content.paragraphs.map((paragraph) => <Text key={paragraph} style={styles.paragraph}>{paragraph}</Text>)}
@@ -99,7 +99,6 @@ export default function LegalScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 36 },
-  back: { color: theme.green, fontWeight: '900', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   card: { marginHorizontal: 20, padding: 20, gap: 15, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   paragraph: { color: theme.text, lineHeight: 22 },
   bullet: { color: theme.muted, lineHeight: 22, paddingLeft: 3 },

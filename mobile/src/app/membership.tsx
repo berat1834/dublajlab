@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
+import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
@@ -77,10 +77,8 @@ export default function MembershipScreen() {
 
   return (
     <Screen>
+      <BackBar label="Hesabım" fallback="/(tabs)/account" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button">
-          <Text style={styles.back}>← Hesabıma dön</Text>
-        </Pressable>
         <BrandHeader eyebrow="DublajLab üyeliği" title="Stüdyo VIP" />
         {error ? (
           <EmptyState loading={false} title="Üyelik bilgileri alınamadı" message={error} actionLabel="Tekrar dene" onAction={() => void loadPlans()} />
@@ -137,7 +135,6 @@ export default function MembershipScreen() {
 const styles = StyleSheet.create({
   content: { paddingBottom: 36 },
   loader: { flex: 1 },
-  back: { color: theme.green, fontWeight: '900', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
   description: { color: theme.muted, lineHeight: 22, marginHorizontal: 20, marginBottom: 16 },
   card: { marginHorizontal: 20, marginBottom: 14, padding: 20, gap: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 20, backgroundColor: theme.surface },
   vipCard: { borderColor: '#fbbf24', backgroundColor: '#20190c' },

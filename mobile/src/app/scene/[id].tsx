@@ -12,7 +12,7 @@ import {
 } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
-import { ActionButton, EmptyState, Screen } from '@/components/ui';
+import { ActionButton, BackBar, EmptyState, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
 import { CoachCountdown, CoachResultCard, DubbingCoachIntro, LiveCoachMeter } from '@/components/DubbingCoach';
 import { ResultVideoPlayer } from '@/components/ResultVideoPlayer';
@@ -306,7 +306,7 @@ export default function SceneStudioScreen() {
   if (loading || !template) {
     return (
       <Screen>
-        <View style={styles.topBar}><Pressable onPress={() => router.back()}><Text style={styles.back}>← Geri</Text></Pressable></View>
+        <BackBar label="Sahneler" />
         <EmptyState loading={loading} message={error || 'Sahne bulunamadı.'} />
       </Screen>
     );
@@ -317,11 +317,8 @@ export default function SceneStudioScreen() {
 
   return (
     <Screen>
+      <BackBar label="Sahneler" right={<Text style={styles.counter}>{recordedCount}/{template.lines.length} kayıt</Text>} />
       <ScrollView ref={scrollViewRef} contentContainerStyle={styles.content}>
-        <View style={styles.topBar}>
-          <Pressable onPress={() => router.back()}><Text style={styles.back}>← Sahneler</Text></Pressable>
-          <Text style={styles.counter}>{recordedCount}/{template.lines.length} kayıt</Text>
-        </View>
 
         {resultUrl && resultPath ? (
           <View style={styles.resultPanel}>
@@ -437,8 +434,6 @@ export default function SceneStudioScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 45 },
-  topBar: { minHeight: 42, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  back: { color: theme.green, fontWeight: '900', paddingVertical: 8 },
   counter: { color: theme.muted, fontWeight: '700' },
   eyebrow: { color: theme.green, fontSize: 11, fontWeight: '900', letterSpacing: 1.4, textTransform: 'uppercase', marginTop: 10 },
   heading: { color: theme.text, fontSize: 30, fontWeight: '900', letterSpacing: -0.8, marginTop: 5 },
