@@ -48,7 +48,7 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 
 ## Düşük öncelik / iyileştirme
 
-> **Durum (15-25):** Yerelde düzeltildi ve testleri eklendi, henüz commit edilmedi. Not: hazır sahne videoları gerçek sahne değil, renkli test desenleri; ürün açısından değiştirilmeleri gerekiyor.
+> **Durum (15-25):** Düzeltildi ve canlıya çıktı (commit e893ca4). İstisna: 24. madde yalnızca `dublajlab-sigma.vercel.app` için çalışıyor. `dublajlab.vercel.app` bu depodan deploy edilmeyen ayrı ve eski bir Vercel projesi (eski "çok oyunculu" sürümü gösteriyor). Vercel panelinden silinmesi ya da www adresine yönlendirilmesi gerekiyor. Not: hazır sahne videoları gerçek sahne değil, renkli test desenleri; ürün açısından değiştirilmeleri gerekiyor.
 
 | # | Sorun | Doğrulama |
 |---|---|---|
