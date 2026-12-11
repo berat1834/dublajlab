@@ -64,7 +64,7 @@ export default function DubDetailScreen() {
     }
   }, [dub, reportDetails, reportReason, reporting, token]);
 
-  if (loading || !dub) return <Screen><BackBar label="Dublajlar" fallback="/(tabs)/community" /><EmptyState loading={loading} title={error ? 'Dublaj açılamadı' : undefined} message={error} actionLabel={error ? 'Tekrar dene' : undefined} onAction={error ? () => void load() : undefined} /></Screen>;
+  if (loading || !dub) return <Screen><BackBar label="Dublajlar" fallback="/(tabs)/community" /><EmptyState loading={loading} icon={error ? 'cloud-offline-outline' : 'mic-outline'} title={error ? 'Dublaj açılamadı' : undefined} message={error} actionLabel={error ? 'Tekrar dene' : undefined} onAction={error ? () => void load() : undefined} /></Screen>;
 
   return <Screen><BackBar label="Dublajlar" fallback="/(tabs)/community" /><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Text style={styles.title}>{dub.title}</Text><Text style={styles.author}>@{dub.display_name}</Text>

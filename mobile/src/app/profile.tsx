@@ -11,8 +11,10 @@ export default function ProfileScreen() {
   if (!user) {
     return (
       <Screen>
+        <BackBar label="Hesabım" fallback="/(tabs)/account" />
         <EmptyState
           loading={loading}
+          icon="person-circle-outline"
           title="Profilin için giriş yap"
           message="Herkese açık profil görünümünü görmek için hesabına giriş yap."
           actionLabel="Hesabıma git"

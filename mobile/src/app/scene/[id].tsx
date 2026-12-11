@@ -307,7 +307,7 @@ export default function SceneStudioScreen() {
     return (
       <Screen>
         <BackBar label="Sahneler" />
-        <EmptyState loading={loading} message={error || 'Sahne bulunamadı.'} />
+        <EmptyState loading={loading} icon={error ? 'cloud-offline-outline' : 'compass-outline'} message={error || 'Sahne bulunamadı.'} />
       </Screen>
     );
   }

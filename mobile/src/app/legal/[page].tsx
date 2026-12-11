@@ -1,5 +1,5 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
@@ -74,7 +74,7 @@ export default function LegalScreen() {
   const content = legalPages[pageKey];
 
   if (!content) {
-    return <Screen><EmptyState loading={false} title="Sayfa bulunamadı" message="İstenen bilgilendirme sayfası mevcut değil." actionLabel="Geri dön" onAction={() => router.back()} /></Screen>;
+    return <Screen><BackBar fallback="/(tabs)/account" /><EmptyState loading={false} icon="compass-outline" title="Sayfa bulunamadı" message="İstenen bilgilendirme sayfası mevcut değil." /></Screen>;
   }
 
   return (

@@ -39,7 +39,7 @@ export default function PreviewScreen() {
   const preview = previews[feature as PreviewFeature];
 
   if (!preview) {
-    return <Screen><EmptyState loading={false} title="Bölüm bulunamadı" message="İstenen özellik mevcut değil." actionLabel="Geri dön" onAction={() => router.back()} /></Screen>;
+    return <Screen><BackBar /><EmptyState loading={false} icon="compass-outline" title="Bölüm bulunamadı" message="İstenen özellik mevcut değil." /></Screen>;
   }
 
   return (

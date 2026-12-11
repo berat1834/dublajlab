@@ -72,7 +72,7 @@ export default function MembershipScreen() {
   }, [token]);
 
   if (loading) {
-    return <Screen><ActivityIndicator style={styles.loader} color={theme.green} /></Screen>;
+    return <Screen><BackBar label="Hesabım" fallback="/(tabs)/account" /><ActivityIndicator style={styles.loader} color={theme.green} /></Screen>;
   }
 
   return (
@@ -81,7 +81,7 @@ export default function MembershipScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <BrandHeader eyebrow="DublajLab üyeliği" title="Stüdyo VIP" />
         {error ? (
-          <EmptyState loading={false} title="Üyelik bilgileri alınamadı" message={error} actionLabel="Tekrar dene" onAction={() => void loadPlans()} />
+          <EmptyState loading={false} icon="cloud-offline-outline" title="Üyelik bilgileri alınamadı" message={error} actionLabel="Tekrar dene" onAction={() => void loadPlans()} />
         ) : (
           <>
             <Text style={styles.description}>

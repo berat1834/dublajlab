@@ -100,7 +100,7 @@ export default function ScenesScreen() {
         ListEmptyComponent={
           <EmptyState
             loading={loading}
-            icon="⌕"
+            icon="search-outline"
             title={error ? 'Sahneler yüklenemedi' : 'Sonuç bulunamadı'}
             message={error || 'Aramana uygun sahne bulunamadı. Farklı bir kelime deneyebilirsin.'}
             actionLabel={error ? 'Tekrar dene' : query ? 'Aramayı temizle' : undefined}

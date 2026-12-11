@@ -89,7 +89,7 @@ export default function LibraryScreen() {
     }
   }, [token]);
 
-  if (!user) return <Screen><EmptyState loading={false} icon="🔒" title="Kütüphane için giriş yap" message="Kaydedilen videoların, yayın ayarların ve indirmelerin hesabına bağlıdır." actionLabel="Hesabıma git" onAction={() => router.navigate('/account')} /></Screen>;
+  if (!user) return <Screen><EmptyState loading={false} icon="lock-closed-outline" title="Kütüphane için giriş yap" message="Kaydedilen videoların, yayın ayarların ve indirmelerin hesabına bağlıdır." actionLabel="Hesabıma git" onAction={() => router.navigate('/account')} /></Screen>;
 
   return (
     <Screen>
@@ -99,7 +99,7 @@ export default function LibraryScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={theme.green} />}
         contentContainerStyle={styles.content}
         ListHeaderComponent={<><BrandHeader eyebrow="Projelerim" title="Dublaj kütüphanem" /><Text style={styles.retentionNotice}>Dışa aktarılan videolar kalıcı olmayabilir. Her projenin kesin saklama sonu aşağıda gösterilir.</Text></>}
-        ListEmptyComponent={<EmptyState loading={loading} title={error ? 'Kütüphane açılamadı' : 'Henüz projen yok'} message={error || 'Bir sahne seçip ilk dublajını oluştur.'} actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'} onAction={error ? () => void load() : () => router.navigate('/')} />}
+        ListEmptyComponent={<EmptyState loading={loading} icon={error ? 'cloud-offline-outline' : 'film-outline'} title={error ? 'Kütüphane açılamadı' : 'Henüz projen yok'} message={error || 'Bir sahne seçip ilk dublajını oluştur.'} actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'} onAction={error ? () => void load() : () => router.navigate('/')} />}
         renderItem={({ item }) => {
           const output = exportsByProject.get(item.id);
           const playable = output?.download_url || null;

@@ -1,12 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Location from 'expo-location';
-import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref, type RefAttributes } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 
 import { scoreColor } from '@/components/DubbingCoach';
-import { Screen } from '@/components/ui';
+import { BackBar, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { isAttemptLocationEnabled, setAttemptLocationEnabled } from '@/lib/coach/attempt-location';
 import { useAppDispatch, useAppSelector } from '@/store';
@@ -206,20 +205,12 @@ export default function RecordingMapScreen() {
     );
   }, [dispatch]);
 
-  // Ekran bildirimden ya da doğrudan bağlantıdan açıldıysa geride sayfa olmaz; Hesabım'a dönülür.
-  const goBack = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/account' as Href);
-  }, []);
-
   const attemptCount = history.items.length;
 
   return (
     <Screen>
+      <BackBar label="Hesabım" fallback="/(tabs)/account" />
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Geri dön" onPress={goBack} hitSlop={8} style={styles.backButton}>
-          <Ionicons name="arrow-back" color={theme.text} size={23} />
-        </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.eyebrow}>KAYIT HARİTASI</Text>
           <Text style={styles.title}>Nerede kaydettin?</Text>
@@ -318,7 +309,6 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 10 },
-  backButton: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border },
   headerCopy: { flex: 1 },
   eyebrow: { color: theme.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },
   title: { color: theme.text, fontSize: 25, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },

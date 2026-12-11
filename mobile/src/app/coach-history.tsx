@@ -159,7 +159,7 @@ export default function CoachHistoryScreen() {
         ListEmptyComponent={
           <EmptyState
             loading={history.status === 'loading' || history.status === 'idle'}
-            icon="🎙"
+            icon="mic-outline"
             title="Henüz deneme yok"
             message="Bir sahnede replik kaydettiğinde koçun analizi burada birikir."
             actionLabel={history.status === 'error' ? 'Tekrar dene' : 'Sahnelere git'}

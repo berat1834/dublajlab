@@ -58,7 +58,7 @@ export default function CommunityScreen() {
         ListEmptyComponent={
           <EmptyState
             loading={loading}
-            icon="♫"
+            icon="musical-notes-outline"
             title={error ? 'Dublajlar yüklenemedi' : 'İlk dublajı sen yayınla'}
             message={error || 'Toplulukta henüz yayınlanmış bir dublaj yok. Bir sahne seçip kayda başlayabilirsin.'}
             actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'}
