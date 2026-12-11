@@ -22,7 +22,11 @@ from pydantic import TypeAdapter, ValidationError
 
 from backend.models import DubbingLine, JobResponse, ProcessRequest, SubtitleProcessRequest
 from backend.services.ffmpeg_service import MediaProcessingError
-from backend.services.job_service import dubbing_job_service, job_registry
+from backend.services.job_service import (
+    dubbing_job_service,
+    ensure_export_capacity,
+    job_registry,
+)
 from backend.services.rate_limit_service import enforce_public_demo_export_limit
 from backend.services.membership_service import has_active_vip, require_active_vip
 from backend.services.public_demo_service import resolve_media_request_policy
@@ -60,28 +64,53 @@ def get_retention_date(membership_tier: str) -> datetime:
         return datetime.now(timezone.utc) + timedelta(days=30)
     return datetime.now(timezone.utc) + timedelta(hours=24)
 
+def _finalize_project(
+    project_id: str,
+    job: JobResponse | None,
+    membership_tier: str,
+) -> None:
+    """Export bitince projeyi tamamlandı ya da başarısız olarak işaretler.
+
+    İş bulunamazsa ya da hâlâ bitmemiş görünüyorsa proje başarısız sayılır; proje
+    hiçbir koşulda "processing" durumunda bırakılmaz.
+    """
+    db = SessionLocal()
+    try:
+        project = db.query(models_db.DubbingProject).filter(models_db.DubbingProject.id == project_id).first()
+        if project is None:
+            return
+        if job and job.status == "completed" and job.output_video_id:
+            project.status = "completed"
+            db.add(models_db.DubbingExport(
+                project_id=project_id,
+                output_video_id=job.output_video_id,
+                download_url=job.download_url,
+                retention_expires_at=get_retention_date(membership_tier),
+            ))
+        else:
+            project.status = "failed"
+        db.commit()
+    finally:
+        db.close()
+
+
+async def _run_and_finalize(job_id: str, project_id: str | None, membership_tier: str, run) -> None:
+    try:
+        await run()
+    finally:
+        # İş beklenmedik biçimde çökse bile proje kaydı kapatılır.
+        if project_id:
+            _finalize_project(project_id, await job_registry.get(job_id), membership_tier)
+
+
 async def run_ai_job_with_db(job_id: str, payload: ProcessRequest, project_id: str | None = None, membership_tier: str = "vip"):
-    await dubbing_job_service.run_ai_job(job_id, payload, membership_tier)
-    if project_id:
-        db = SessionLocal()
-        try:
-            job = await job_registry.get(job_id)
-            project = db.query(models_db.DubbingProject).filter(models_db.DubbingProject.id == project_id).first()
-            if project and job:
-                if job.status == "completed" and job.output_video_id:
-                    project.status = "completed"
-                    export = models_db.DubbingExport(
-                        project_id=project_id,
-                        output_video_id=job.output_video_id,
-                        download_url=job.download_url,
-                        retention_expires_at=get_retention_date(membership_tier)
-                    )
-                    db.add(export)
-                elif job.status == "failed":
-                    project.status = "failed"
-                db.commit()
-        finally:
-            db.close()
+    await _run_and_finalize(
+        job_id,
+        project_id,
+        membership_tier,
+        lambda: dubbing_job_service.run_ai_job(job_id, payload, membership_tier),
+    )
+
 
 async def run_recording_job_with_db(
     job_id: str,
@@ -97,39 +126,43 @@ async def run_recording_job_with_db(
     apply_lip_sync: bool = False,
     subtitles_only: bool = False,
 ):
-    await dubbing_job_service.run_recording_job(
+    await _run_and_finalize(
         job_id,
-        video_id,
-        lines,
-        recording_paths,
-        mute_original,
-        burn_subtitles,
-        max_video_width,
-        max_video_height,
+        project_id,
         membership_tier,
-        apply_lip_sync,
-        subtitles_only,
+        lambda: dubbing_job_service.run_recording_job(
+            job_id,
+            video_id,
+            lines,
+            recording_paths,
+            mute_original,
+            burn_subtitles,
+            max_video_width,
+            max_video_height,
+            membership_tier,
+            apply_lip_sync,
+            subtitles_only,
+        ),
     )
-    if project_id:
-        db = SessionLocal()
-        try:
-            job = await job_registry.get(job_id)
-            project = db.query(models_db.DubbingProject).filter(models_db.DubbingProject.id == project_id).first()
-            if project and job:
-                if job.status == "completed" and job.output_video_id:
-                    project.status = "completed"
-                    export = models_db.DubbingExport(
-                        project_id=project_id,
-                        output_video_id=job.output_video_id,
-                        download_url=job.download_url,
-                        retention_expires_at=get_retention_date(membership_tier)
-                    )
-                    db.add(export)
-                elif job.status == "failed":
-                    project.status = "failed"
-                db.commit()
-        finally:
-            db.close()
+
+
+def fail_interrupted_projects() -> int:
+    """Süreç yeniden başladığında yarım kalan export projelerini başarısız işaretler.
+
+    Backend tek worker ile çalışır; açılış anında "processing" durumundaki her proje
+    önceki süreçte kesilmiştir ve bir daha tamamlanmayacaktır.
+    """
+    db = SessionLocal()
+    try:
+        count = (
+            db.query(models_db.DubbingProject)
+            .filter(models_db.DubbingProject.status == "processing")
+            .update({models_db.DubbingProject.status: "failed"}, synchronize_session=False)
+        )
+        db.commit()
+        return count
+    finally:
+        db.close()
 
 
 def ensure_media_tools() -> None:
@@ -233,6 +266,7 @@ async def create_ai_job(
     ensure_media_tools()
     dubbing_job_service.storage_service.get_video_path(payload.video_id)
     metadata = dubbing_job_service.storage_service.get_video_metadata(payload.video_id)
+    ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
     job = await job_registry.create("AI dublaj export sırasına alındı.")
 
@@ -278,6 +312,7 @@ async def create_subtitle_job(
     if any(line.end > duration + TIMELINE_DURATION_EPSILON_SECONDS for line in payload.timeline):
         raise HTTPException(status_code=422, detail=TIMELINE_DURATION_ERROR)
     lines = [line.model_copy(update={"end": min(line.end, duration)}) for line in payload.timeline]
+    ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
     job = await job_registry.create("Altyazı export sırasına alındı.")
 
@@ -350,6 +385,7 @@ async def create_recording_job(
         float(metadata["duration_seconds"]),
         burn_subtitles,
     )
+    ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
     job = await job_registry.create("Mikrofon kayıtları export sırasına alındı.")
 

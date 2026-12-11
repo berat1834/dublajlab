@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Github, Mail, MailCheck, Mic2, PlayCircle, RefreshCw, X } from 'lucide-react'
 import type { Tab, User } from '../types'
 import { login, register, getMe, getMeFromSessionCookie, resendVerification, forgotPassword, resetPassword } from '../lib/api'
-import { cacheSessionUser, setSessionExpiry } from '../lib/session'
+import { cacheSessionUser, markOAuthStarted, setSessionExpiry } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { evaluatePassword } from '../lib/passwordPolicy'
 
@@ -162,6 +162,7 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
   const handleSocial = (provider: 'Google' | 'Discord') => {
     const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
     const returnTo = encodeURIComponent(window.location.origin)
+    markOAuthStarted()
     window.location.href = `${baseUrl}/api/auth/${provider.toLowerCase()}/login?return_to=${returnTo}`
   }
 

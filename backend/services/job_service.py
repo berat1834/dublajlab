@@ -2,10 +2,15 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
+from fastapi import HTTPException, status
+
+from backend.config import max_concurrent_exports, max_pending_exports
 from backend.models import DubbingLine, JobResponse, JobStatus, ProcessRequest
 from backend.services.ffmpeg_service import FFmpegService
 from backend.services.file_storage import FileStorageService
@@ -20,6 +25,65 @@ logger = logging.getLogger(__name__)
 from backend.config import get_redis_url
 import redis.asyncio as redis
 import json
+
+EXPORT_WAITING_MESSAGE = "Sunucu yoğun; export sırada bekliyor."
+EXPORT_CAPACITY_ERROR = (
+    "Sunucu şu anda çok yoğun. Lütfen birkaç dakika sonra tekrar deneyin."
+)
+
+
+class ExportSlots:
+    """Caps concurrent FFmpeg exports in this process; extra jobs wait in FIFO order.
+
+    Exports run as BackgroundTasks inside the single API worker, so without a cap
+    a burst of exports would saturate the CPU and slow down every API request.
+    """
+
+    def __init__(self) -> None:
+        self._semaphore: asyncio.Semaphore | None = None
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._running = 0
+        self._waiting = 0
+
+    def _current_semaphore(self) -> asyncio.Semaphore:
+        # asyncio primitives bind to one event loop; tests may run several loops.
+        loop = asyncio.get_running_loop()
+        if self._semaphore is None or self._loop is not loop:
+            self._semaphore = asyncio.Semaphore(max_concurrent_exports())
+            self._loop = loop
+        return self._semaphore
+
+    @property
+    def running(self) -> int:
+        return self._running
+
+    @property
+    def waiting(self) -> int:
+        return self._waiting
+
+    def has_capacity(self) -> bool:
+        return self._running + self._waiting < max_pending_exports()
+
+    @asynccontextmanager
+    async def slot(
+        self,
+        on_wait: Callable[[], Awaitable[None]] | None = None,
+    ) -> AsyncIterator[None]:
+        semaphore = self._current_semaphore()
+        self._waiting += 1
+        try:
+            if semaphore.locked() and on_wait is not None:
+                await on_wait()
+            await semaphore.acquire()
+        finally:
+            self._waiting -= 1
+        self._running += 1
+        try:
+            yield
+        finally:
+            self._running -= 1
+            semaphore.release()
+
 
 class JobRegistry:
     """Thread-safe in-memory registry replaceable by a persistent queue later."""
@@ -174,8 +238,22 @@ class DubbingJobService:
         self.tts_service = tts_service or TTSService()
         self.subtitle_service = subtitle_service or SubtitleService()
         self.lip_sync_service = lip_sync_service or LipSyncService()
+        self.export_slots = ExportSlots()
+
+    def has_export_capacity(self) -> bool:
+        return self.export_slots.has_capacity()
+
+    async def _mark_waiting(self, job_id: str) -> None:
+        try:
+            await self.registry.update(job_id, message=EXPORT_WAITING_MESSAGE)
+        except Exception:
+            logger.exception("Could not mark export job %s as waiting.", job_id)
 
     async def run_ai_job(self, job_id: str, payload: ProcessRequest, membership_tier: str = "free") -> None:
+        async with self.export_slots.slot(lambda: self._mark_waiting(job_id)):
+            await self._run_ai_job(job_id, payload, membership_tier)
+
+    async def _run_ai_job(self, job_id: str, payload: ProcessRequest, membership_tier: str = "free") -> None:
         output_path: Path | None = None
         audio_path = self.storage_service.audio_path(job_id)
         subtitle_path = self.storage_service.subtitle_path(job_id)
@@ -265,6 +343,35 @@ class DubbingJobService:
             lip_sync_video_path.unlink(missing_ok=True)
 
     async def run_recording_job(
+        self,
+        job_id: str,
+        video_id: str,
+        lines: list[DubbingLine],
+        recording_paths: list[Path],
+        mute_original_audio: bool,
+        burn_subtitles: bool,
+        max_video_width: int = 1280,
+        max_video_height: int = 720,
+        membership_tier: str = "free",
+        apply_lip_sync: bool = False,
+        subtitles_only: bool = False,
+    ) -> None:
+        async with self.export_slots.slot(lambda: self._mark_waiting(job_id)):
+            await self._run_recording_job(
+                job_id,
+                video_id,
+                lines,
+                recording_paths,
+                mute_original_audio,
+                burn_subtitles,
+                max_video_width,
+                max_video_height,
+                membership_tier,
+                apply_lip_sync,
+                subtitles_only,
+            )
+
+    async def _run_recording_job(
         self,
         job_id: str,
         video_id: str,
@@ -378,3 +485,14 @@ class DubbingJobService:
 
 job_registry = JobRegistry()
 dubbing_job_service = DubbingJobService(job_registry)
+
+
+def ensure_export_capacity() -> None:
+    """Reject new exports while the export queue is full, before quotas are consumed."""
+
+    if not dubbing_job_service.has_export_capacity():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=EXPORT_CAPACITY_ERROR,
+            headers={"Retry-After": "60"},
+        )

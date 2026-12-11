@@ -8,7 +8,8 @@ from threading import RLock
 from typing import Callable
 
 from fastapi import HTTPException, Request, status
-from backend.config import public_demo_policy, get_redis_url
+from backend.config import public_demo_policy, get_redis_url, user_daily_export_limit
+from backend.services.membership_service import has_active_vip
 import redis.asyncio as redis
 
 
@@ -128,13 +129,44 @@ def resolve_client_ip(request: Request, trust_proxy_headers: bool = False) -> st
 export_rate_limiter = DailyExportRateLimiter()
 
 
+async def enforce_user_export_limit(current_user: object) -> None:
+    """Applies the daily export quota of signed-in accounts without VIP."""
+
+    # has_active_vip also covers admin accounts.
+    if has_active_vip(current_user):
+        return
+    user_id = getattr(current_user, "id", None)
+    if not user_id:
+        return
+
+    limit = user_daily_export_limit()
+    result = await export_rate_limiter.consume(
+        str(user_id),
+        limit,
+        namespace="userexport",
+    )
+    if result.allowed:
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=(
+            f"Bugünlük export hakkınızı doldurdunuz ({limit} export/gün). "
+            "Yarın tekrar deneyebilirsiniz."
+        ),
+        headers={"Retry-After": str(result.retry_after_seconds)},
+    )
+
+
 async def enforce_public_demo_export_limit(
     request: Request,
     current_user: object | None = None,
 ) -> None:
     # The daily IP quota protects the anonymous public demo. Authenticated
-    # accounts use their membership limits instead.
+    # accounts use a per-account quota instead, so people sharing one network
+    # (office, campus) are not blocked by each other.
     if current_user is not None:
+        await enforce_user_export_limit(current_user)
         return
 
     policy = public_demo_policy()

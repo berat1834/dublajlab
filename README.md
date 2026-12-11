@@ -92,7 +92,11 @@ Gelecekteki ürün özeti: “Şarkı dosyanı yükle; tempo/ton değiştir, vok
 
 - Export istekleri arka plan job'ına alınır. Redis yapılandırılırsa job durumu Redis'te tutulur;
   Redis yoksa process belleği fallback'i kullanıldığı için restart sırasında durum kaybolabilir.
-- BackgroundTasks tabanlı worker aynı uygulama sürecinde çalışır; yoğun production kullanımı için Celery/RQ, retry politikası ve concurrency limiti gerekir.
+- BackgroundTasks tabanlı worker aynı uygulama sürecinde çalışır. Süreç içinde aynı anda en
+  fazla `MAX_CONCURRENT_EXPORTS` (varsayılan 1) export çalışır, fazlası sırada bekler; sıra
+  `MAX_PENDING_EXPORTS` (varsayılan 10) değerine ulaşınca yeni export'lar `503` alır. Giriş
+  yapmış VIP olmayan hesaplar günde `USER_DAILY_EXPORT_LIMIT` (varsayılan 15) export yapabilir.
+  Yoğun production kullanımı için ayrı worker'lı Celery/RQ ve retry politikası hâlâ gerekir.
 - Kaynak ve çıktı videolarının otomatik temizliği TTL policy'li cleanup endpoint'inin
   cron/zamanlanmış görevle çağrılmasına bağlıdır. Aktif veya kalıcı export'lar silinmez;
   retention sorgusu başarısız olursa cleanup güvenli biçimde durur.

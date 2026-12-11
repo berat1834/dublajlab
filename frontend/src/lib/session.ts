@@ -55,3 +55,31 @@ export function clearCachedSessionUser(): void {
 export function emitUnauthorized(): void {
   window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT))
 }
+
+const OAUTH_PENDING_KEY = 'dublajlab_oauth_pending'
+const OAUTH_PENDING_MAX_AGE_MS = 10 * 60 * 1000
+const OAUTH_CALLBACK_PATH = '/oauth-callback'
+
+/** Bu sekmenin Google/Discord girişini kendisinin başlattığını işaretler. */
+export function markOAuthStarted(): void {
+  sessionStorage.setItem(OAUTH_PENDING_KEY, String(Date.now()))
+}
+
+export function isOAuthCallbackPath(pathname: string): boolean {
+  return (pathname.replace(/\/+$/, '') || '/') === OAUTH_CALLBACK_PATH
+}
+
+/**
+ * OAuth dönüşündeki `#token` değerini yalnızca bu sekme girişi kendisi başlattıysa kabul eder.
+ * Dışarıdan gönderilen `/oauth-callback#token=...` bağlantısı ziyaretçiyi başkasının hesabına
+ * sokamaz (login CSRF). Adres çubuğundaki `?token=` hiçbir koşulda kabul edilmez.
+ */
+export function consumeOAuthRedirectToken(location: Pick<Location, 'pathname' | 'hash'>): string | null {
+  if (!isOAuthCallbackPath(location.pathname)) return null
+  const startedAt = Number(sessionStorage.getItem(OAUTH_PENDING_KEY) || 0)
+  sessionStorage.removeItem(OAUTH_PENDING_KEY)
+  const token = new URLSearchParams(location.hash.replace(/^#/, '')).get('token')
+  if (!token || !startedAt) return null
+  if (Date.now() - startedAt > OAUTH_PENDING_MAX_AGE_MS) return null
+  return token
+}

@@ -125,6 +125,31 @@ def public_demo_policy() -> PublicDemoPolicy:
     )
 
 
+def max_concurrent_exports() -> int:
+    """FFmpeg exports allowed to run at the same time inside the API process."""
+
+    return _positive_int_setting("MAX_CONCURRENT_EXPORTS", 1)
+
+
+def max_pending_exports() -> int:
+    """Running plus waiting exports accepted before new requests get a 503.
+
+    Clients stop polling after about five minutes, so the queue must stay short
+    enough for a waiting job to finish within that window.
+    """
+
+    return max(
+        _positive_int_setting("MAX_PENDING_EXPORTS", 10),
+        max_concurrent_exports(),
+    )
+
+
+def user_daily_export_limit() -> int:
+    """Daily export quota for signed-in accounts without active VIP."""
+
+    return _positive_int_setting("USER_DAILY_EXPORT_LIMIT", 15)
+
+
 def active_max_file_size_bytes() -> int:
     policy = public_demo_policy()
     return policy.max_file_size_bytes if policy.enabled else MAX_FILE_SIZE

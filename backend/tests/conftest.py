@@ -39,6 +39,29 @@ def setup_test_db():
     app.dependency_overrides.pop(get_db, None)
 
 
+@pytest.fixture(autouse=True)
+def reset_auth_limiters():
+    """Kayıt ve e-posta sınırları süreç içinde tutulur; testler birbirini etkilemesin."""
+    from backend.services.auth_rate_limit_service import (
+        auth_attempt_limiter,
+        password_reset_request_limiter,
+        registration_limiter,
+        verification_email_limiter,
+    )
+
+    limiters = (
+        auth_attempt_limiter,
+        password_reset_request_limiter,
+        registration_limiter,
+        verification_email_limiter,
+    )
+    for limiter in limiters:
+        limiter.reset()
+    yield
+    for limiter in limiters:
+        limiter.reset()
+
+
 @pytest.fixture()
 def db_session():
     """Provide a transactional DB session that rolls back after each test."""

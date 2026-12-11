@@ -65,3 +65,17 @@ password_reset_request_limiter = AuthAttemptLimiter(
     window_seconds=900,
     detail="Çok fazla parola sıfırlama isteği gönderildi. Lütfen biraz sonra tekrar deneyin.",
 )
+
+# Kayıt ve doğrulama e-postası istekleri de e-posta gönderir; her istek sayılır ki
+# bu uç noktalar birinin gelen kutusunu doldurmak veya Resend kotasını bitirmek için
+# kullanılamasın.
+verification_email_limiter = AuthAttemptLimiter(
+    max_attempts=3,
+    window_seconds=900,
+    detail="Çok fazla doğrulama e-postası istendi. Lütfen biraz sonra tekrar deneyin.",
+)
+registration_limiter = AuthAttemptLimiter(
+    max_attempts=10,
+    window_seconds=3600,
+    detail="Bu ağdan çok fazla kayıt denemesi yapıldı. Lütfen daha sonra tekrar deneyin.",
+)

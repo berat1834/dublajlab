@@ -79,6 +79,15 @@ DEMO_MAX_VIDEO_DURATION_SECONDS=30
 DEMO_MAX_RECORDING_SIZE_MB=5
 DEMO_MAX_EXPORTS_PER_IP_PER_DAY=5
 DEMO_MEDIA_TTL_HOURS=6
+
+# Export kapasitesi (opsiyonel; değerler varsayılandır)
+# Aynı anda çalışan FFmpeg export sayısı; fazlası FIFO sırada bekler.
+MAX_CONCURRENT_EXPORTS=1
+# Çalışan + bekleyen export üst sınırı; dolunca yeni istek 503 + Retry-After alır.
+# İstemciler ~5 dk bekler, bu yüzden sıra kısa tutulmalıdır.
+MAX_PENDING_EXPORTS=10
+# Giriş yapmış, VIP olmayan hesapların UTC günü başına export hakkı (VIP/admin muaf).
+USER_DAILY_EXPORT_LIMIT=15
 TRUST_PROXY_HEADERS=false
 
 # Lip-sync release güvenliği

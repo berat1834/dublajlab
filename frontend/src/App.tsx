@@ -77,7 +77,9 @@ import {
   cacheSessionUser,
   clearCachedSessionUser,
   clearSessionExpiry,
+  consumeOAuthRedirectToken,
   getSessionExpiry,
+  isOAuthCallbackPath,
   readCachedSessionUser,
   setSessionExpiry,
   setSessionExpiryFromToken,
@@ -136,6 +138,22 @@ function templateFilename(template: VideoTemplate) {
 
 function explainError(message: string, t: (key: string) => string): ErrorDetails {
   const normalized = message.toLocaleLowerCase('tr-TR')
+  if (normalized.includes('sunucu şu anda çok yoğun') || message === t('error.busy_message')) {
+    return {
+      title: t('error.busy_title'),
+      message,
+      hint: t('error.busy_hint'),
+      icon: ServerCrash,
+    }
+  }
+  if (normalized.includes('export hakkınızı doldurdunuz') || message === t('error.account_daily_message')) {
+    return {
+      title: t('error.account_daily_title'),
+      message,
+      hint: t('error.account_daily_hint'),
+      icon: ShieldCheck,
+    }
+  }
   if (normalized.includes('günlük export sınırı') || normalized.includes('çok fazla istek')) {
     return {
       title: t('error.daily_title'),
@@ -206,6 +224,7 @@ function localizeJobMessage(
     ['video, ses ve altyazı birleştiriliyor', 'studio.job.mixing'],
     ['kayıtlar zaman çizelgesine yerleştiriliyor', 'studio.job.timeline'],
     ['mp4 çıktısı kaydediliyor', 'studio.job.saving'],
+    ['sırada bekliyor', 'studio.job.waiting'],
     ['sıraya alındı', 'studio.job.queued'],
   ]
   const matched = knownStages.find(([needle]) => normalized.includes(needle))
@@ -223,6 +242,12 @@ function localizeServerMessage(
 ) {
   if (language === 'TR') return message
   const normalized = message.toLocaleLowerCase('tr-TR')
+  if (normalized.includes('sunucu şu anda çok yoğun')) {
+    return t('error.busy_message')
+  }
+  if (normalized.includes('export hakkınızı doldurdunuz')) {
+    return t('error.account_daily_message')
+  }
   if (normalized.includes('replik bitiş zamanı') || normalized.includes('video süresini aşıyor')) {
     return t('timeline.duration_error')
   }
@@ -338,14 +363,15 @@ function App() {
   }, [currentUser, refreshCurrentMembership])
 
   useEffect(() => {
-    const queryParams = new URLSearchParams(window.location.search)
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    const urlToken = hashParams.get('token') || queryParams.get('token')
+    // Token yalnızca bu sekmenin başlattığı OAuth dönüşünden alınır; dış bağlantılar oturum açtıramaz.
+    const urlToken = consumeOAuthRedirectToken(window.location)
+    if (isOAuthCallbackPath(window.location.pathname)) {
+      window.history.replaceState({}, document.title, '/')
+    }
     if (urlToken) {
       clearAdminMfaSession()
       localStorage.setItem('token', urlToken)
       setSessionExpiryFromToken(urlToken)
-      window.history.replaceState({}, document.title, '/')
     }
 
     if (!navigator.onLine) {

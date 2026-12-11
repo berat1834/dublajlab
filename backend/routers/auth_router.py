@@ -24,6 +24,8 @@ from backend.services.admin_mfa_service import (
 from backend.services.auth_rate_limit_service import (
     auth_attempt_limiter,
     password_reset_request_limiter,
+    registration_limiter,
+    verification_email_limiter,
 )
 from backend.services.rate_limit_service import resolve_client_ip
 from backend.services.email_verification_service import (
@@ -135,6 +137,9 @@ def _send_account_verification(
 @router.post("/register", response_model=schemas.UserResponse)
 def register(request: Request, user: schemas.UserCreate, db: Session = Depends(get_db)):
     email_lower = user.email.lower()
+    registration_key = f"register-ip:{resolve_client_ip(request, config.public_demo_policy().trust_proxy_headers)}"
+    registration_limiter.enforce(registration_key)
+    registration_limiter.record_failure(registration_key)
     try:
         validate_new_password(
             user.password,
@@ -210,6 +215,15 @@ def resend_verification(
     generic_message = (
         "Adres kayıtlı ve henüz doğrulanmamışsa yeni bağlantı gönderildi."
     )
+    # Adres kayıtlı olmasa da sayılır; yanıt süresi ve sınır hesabın varlığını ele vermez.
+    limiter_keys = (
+        f"verify-ip:{resolve_client_ip(request, config.public_demo_policy().trust_proxy_headers)}",
+        f"verify-email:{payload.email.lower()}",
+    )
+    for limiter_key in limiter_keys:
+        verification_email_limiter.enforce(limiter_key)
+    for limiter_key in limiter_keys:
+        verification_email_limiter.record_failure(limiter_key)
     user = (
         db.query(models_db.User)
         .filter(models_db.User.email == payload.email.lower())

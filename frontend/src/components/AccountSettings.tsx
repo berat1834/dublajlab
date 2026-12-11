@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { User, Shield, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond, Fingerprint } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
 import { deleteAccount, updateProfile } from '../lib/api'
+import { markOAuthStarted } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { AdminMfaSettings } from './AdminMfaSettings'
 import { StudioLocationCard } from './StudioLocationCard'
@@ -66,6 +67,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
 
   const handleDiscordConnect = () => {
     const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+    markOAuthStarted()
     window.location.href = `${baseUrl}/api/auth/discord/login`
   }
 

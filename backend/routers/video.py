@@ -15,6 +15,7 @@ from backend.config import AUDIO_DIR
 from backend.models import DubbingLine, ProcessRequest, ProcessResponse, UploadResponse, VoiceStyle
 from backend.services.ffmpeg_service import FFmpegService, MediaProcessingError
 from backend.services.file_storage import FileStorageService
+from backend.services.job_service import dubbing_job_service, ensure_export_capacity
 from backend.services.rate_limit_service import enforce_public_demo_export_limit
 from backend.services.subtitle_service import SubtitleService
 from backend.services.tts_service import TTSService
@@ -136,6 +137,7 @@ async def process_video(
     ensure_media_tools()
     video_path = storage_service.get_video_path(payload.video_id)
     metadata = storage_service.get_video_metadata(payload.video_id)
+    ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
     job_id = str(uuid4())
     audio_path = storage_service.audio_path(job_id)
@@ -154,18 +156,19 @@ async def process_video(
             output_path=subtitle_path,
             burn_subtitles=payload.burn_subtitles,
         )
-        await asyncio.to_thread(
-            ffmpeg_service.process_video,
-            video_path,
-            audio_path,
-            subtitle_path,
-            output_path,
-            float(metadata["duration_seconds"]),
-            payload.mute_original_audio,
-            bool(metadata.get("has_audio", False)),
-            1920,
-            1080,
-        )
+        async with dubbing_job_service.export_slots.slot():
+            await asyncio.to_thread(
+                ffmpeg_service.process_video,
+                video_path,
+                audio_path,
+                subtitle_path,
+                output_path,
+                float(metadata["duration_seconds"]),
+                payload.mute_original_audio,
+                bool(metadata.get("has_audio", False)),
+                1920,
+                1080,
+            )
         download_url = _publish_output(output_path, output_id)
         storage_service.register_output(
             output_id,
@@ -256,6 +259,7 @@ async def process_recordings(
         line.model_copy(update={"end": min(line.end, duration)}) for line in lines
     ]
 
+    ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
     job_id = str(uuid4())
     subtitle_path = storage_service.subtitle_path(job_id)
@@ -274,19 +278,20 @@ async def process_recordings(
             output_path=subtitle_path,
             burn_subtitles=burn_subtitles,
         )
-        await asyncio.to_thread(
-            ffmpeg_service.process_recordings,
-            video_path,
-            recording_paths,
-            [(line.start, line.end) for line in lines],
-            subtitle_path,
-            output_path,
-            duration,
-            mute_original_audio,
-            bool(metadata.get("has_audio", False)),
-            1280,
-            720,
-        )
+        async with dubbing_job_service.export_slots.slot():
+            await asyncio.to_thread(
+                ffmpeg_service.process_recordings,
+                video_path,
+                recording_paths,
+                [(line.start, line.end) for line in lines],
+                subtitle_path,
+                output_path,
+                duration,
+                mute_original_audio,
+                bool(metadata.get("has_audio", False)),
+                1280,
+                720,
+            )
         download_url = _publish_output(output_path, output_id)
         storage_service.register_output(
             output_id,

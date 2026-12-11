@@ -73,7 +73,12 @@ async def test_authenticated_user_bypasses_public_demo_export_limit(monkeypatch)
     monkeypatch.setenv("DEMO_MAX_EXPORTS_PER_IP_PER_DAY", "1")
     await export_rate_limiter.reset()
     request = _request("203.0.113.40")
-    user = SimpleNamespace(role="user")
+    user = SimpleNamespace(
+        id="free-user-1",
+        role="user",
+        membership_tier="free",
+        membership_expires_at=None,
+    )
 
     await enforce_public_demo_export_limit(request, user)
     await enforce_public_demo_export_limit(request, user)

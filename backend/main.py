@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from backend.config import allowed_origins, ensure_media_directories, public_demo_policy
 from backend.middleware.security_headers import SecurityHeadersMiddleware
 from backend.models import DemoPolicyResponse, HealthResponse
-from backend.routers.jobs import job_registry, router as jobs_router
+from backend.routers.jobs import fail_interrupted_projects, job_registry, router as jobs_router
 from backend.routers.maintenance import router as maintenance_router
 from backend.routers.templates import router as templates_router
 from backend.routers.video import ffmpeg_service, router as video_router
@@ -34,6 +34,12 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         logger.warning(
             "Marked %s interrupted export job(s) as failed after process restart.",
             interrupted_jobs,
+        )
+    interrupted_projects = await asyncio.to_thread(fail_interrupted_projects)
+    if interrupted_projects:
+        logger.warning(
+            "Marked %s interrupted project(s) as failed after process restart.",
+            interrupted_projects,
         )
     demo_policy = public_demo_policy()
     application.state.demo_policy = demo_policy
