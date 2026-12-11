@@ -175,6 +175,16 @@ def ensure_media_tools() -> None:
         ) from exc
 
 
+def ensure_video_owner(metadata: dict, current_user: models_db.User | None) -> None:
+    """Giriş yapmış bir hesabın yüklediği video yalnızca o hesapla export edilebilir.
+
+    Anonim yüklemeler (sahibi olmayan) kimlikle (UUID) erişilebilir kalır.
+    """
+    owner_id = metadata.get("owner_user_id")
+    if owner_id and (current_user is None or current_user.id != owner_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video bulunamadı.")
+
+
 def enforce_lip_sync_vip(
     apply_lip_sync: bool,
     current_user: models_db.User | None,
@@ -266,6 +276,7 @@ async def create_ai_job(
     ensure_media_tools()
     dubbing_job_service.storage_service.get_video_path(payload.video_id)
     metadata = dubbing_job_service.storage_service.get_video_metadata(payload.video_id)
+    ensure_video_owner(metadata, current_user)
     ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
     job = await job_registry.create("AI dublaj export sırasına alındı.")
@@ -306,6 +317,7 @@ async def create_subtitle_job(
     storage = dubbing_job_service.storage_service
     storage.get_video_path(payload.video_id)
     metadata = storage.get_video_metadata(payload.video_id)
+    ensure_video_owner(metadata, current_user)
     duration = float(metadata["duration_seconds"])
     if timeline_has_overlaps(payload.timeline):
         raise HTTPException(status_code=422, detail=TIMELINE_OVERLAP_ERROR)
@@ -379,6 +391,7 @@ async def create_recording_job(
     storage = dubbing_job_service.storage_service
     storage.get_video_path(video_id)
     metadata = storage.get_video_metadata(video_id)
+    ensure_video_owner(metadata, current_user)
     lines, parsed_recording_ids = validate_recording_timeline(
         timeline,
         recording_ids,

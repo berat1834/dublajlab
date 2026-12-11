@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -10,10 +11,21 @@ from backend.routers.auth_router import get_current_user, get_current_user_optio
 from backend.services.storage_provider import get_storage_provider
 from backend.services.media_access import retention_has_expired
 from backend.config import public_demo_policy
+from backend.services.auth_rate_limit_service import comment_burst_limiter
 from backend.services.rate_limit_service import export_rate_limiter, resolve_client_ip
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 storage = FileStorageService()
+
+PUBLIC_DUBS_DEFAULT_LIMIT = 24
+PUBLIC_DUBS_MAX_LIMIT = 50
+DAILY_COMMENT_LIMIT = 100
+
+
+def _viewer_key(request: Request, current_user: models_db.User | None) -> str:
+    if current_user:
+        return f"user:{current_user.id}"
+    return f"ip:{resolve_client_ip(request, public_demo_policy().trust_proxy_headers)}"
 
 def get_optional_user(request: Request, db: Session = Depends(get_db)):
     try:
@@ -22,59 +34,73 @@ def get_optional_user(request: Request, db: Session = Depends(get_db)):
         return None
 
 @router.get("/dubs", response_model=List[schemas.PublicDubResponse])
-def get_public_dubs(db: Session = Depends(get_db), current_user: models_db.User | None = Depends(get_optional_user)):
+def get_public_dubs(
+    limit: int = Query(PUBLIC_DUBS_DEFAULT_LIMIT, ge=1, le=PUBLIC_DUBS_MAX_LIMIT),
+    offset: int = Query(0, ge=0, le=10_000),
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_optional_user),
+):
+    """En yeni herkese açık dublajlar; sayfalı ve sayfa başına sabit sayıda sorguyla."""
     projects = db.query(models_db.DubbingProject, models_db.User).join(
         models_db.User, models_db.DubbingProject.user_id == models_db.User.id
     ).filter(
         models_db.DubbingProject.visibility == "public",
         models_db.DubbingProject.status == "completed",
         models_db.DubbingProject.moderation_status == "visible"
-    ).order_by(models_db.DubbingProject.created_at.desc()).all()
-    
+    ).order_by(models_db.DubbingProject.created_at.desc()).offset(offset).limit(limit).all()
+    if not projects:
+        return []
+
+    project_ids = [project.id for project, _ in projects]
+    latest_exports: dict[str, models_db.DubbingExport] = {}
+    for export in db.query(models_db.DubbingExport).filter(
+        models_db.DubbingExport.project_id.in_(project_ids)
+    ).order_by(models_db.DubbingExport.created_at.desc()):
+        latest_exports.setdefault(export.project_id, export)
+    like_counts = dict(
+        db.query(models_db.DubbingLike.project_id, func.count(models_db.DubbingLike.id))
+        .filter(models_db.DubbingLike.project_id.in_(project_ids))
+        .group_by(models_db.DubbingLike.project_id)
+        .all()
+    )
+    liked_ids: set[str] = set()
+    if current_user:
+        liked_ids = {
+            project_id for (project_id,) in db.query(models_db.DubbingLike.project_id).filter(
+                models_db.DubbingLike.project_id.in_(project_ids),
+                models_db.DubbingLike.user_id == current_user.id,
+            )
+        }
+
+    provider = get_storage_provider()
     result = []
     for project, user in projects:
-        export = db.query(models_db.DubbingExport).filter(
-            models_db.DubbingExport.project_id == project.id
-        ).order_by(models_db.DubbingExport.created_at.desc()).first()
-        
-        if export and export.output_video_id and not retention_has_expired(export.retention_expires_at):
-            provider = get_storage_provider()
-            filename = f"{export.output_video_id}.mp4"
-            try:
-                meta = storage.get_output_metadata(export.output_video_id)
-                filename = str(meta.get("stored_filename") or filename)
-            except HTTPException:
-                if provider.provider_name != "s3":
-                    continue
-
-            if provider.file_exists(filename):
-                download_url = provider.get_public_url(filename)
-                if not download_url:
-                    continue
-                
-                # Check like count and my like
-                like_count = db.query(models_db.DubbingLike).filter(models_db.DubbingLike.project_id == project.id).count()
-                liked_by_me = False
-                if current_user:
-                    liked_by_me = db.query(models_db.DubbingLike).filter(
-                        models_db.DubbingLike.project_id == project.id,
-                        models_db.DubbingLike.user_id == current_user.id
-                    ).count() > 0
-                
-                result.append(schemas.PublicDubResponse(
-                    project_id=project.id,
-                    title=project.title,
-                    display_name=user.display_name,
-                    created_at=project.created_at,
-                    duration_seconds=project.duration_seconds,
-                    download_url=download_url,
-                    view_count=project.view_count,
-                    like_count=like_count,
-                    liked_by_me=liked_by_me
-                ))
-            else:
+        export = latest_exports.get(project.id)
+        if not export or not export.output_video_id or retention_has_expired(export.retention_expires_at):
+            continue
+        filename = f"{export.output_video_id}.mp4"
+        try:
+            meta = storage.get_output_metadata(export.output_video_id)
+            filename = str(meta.get("stored_filename") or filename)
+        except HTTPException:
+            if provider.provider_name != "s3":
                 continue
-                
+        if not provider.file_exists(filename):
+            continue
+        download_url = provider.get_public_url(filename)
+        if not download_url:
+            continue
+        result.append(schemas.PublicDubResponse(
+            project_id=project.id,
+            title=project.title,
+            display_name=user.display_name,
+            created_at=project.created_at,
+            duration_seconds=project.duration_seconds,
+            download_url=download_url,
+            view_count=project.view_count,
+            like_count=like_counts.get(project.id, 0),
+            liked_by_me=project.id in liked_ids,
+        ))
     return result
 
 @router.get("/dubs/{project_id}", response_model=schemas.PublicDubResponse)
@@ -239,9 +265,11 @@ def unlike_public_dub(
     return {"message": "Beğeni kaldırıldı."}
 
 @router.post("/dubs/{project_id}/view")
-def view_public_dub(
+async def view_public_dub(
     project_id: str,
-    db: Session = Depends(get_db)
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_optional_user),
 ):
     project = db.query(models_db.DubbingProject).filter(
         models_db.DubbingProject.id == project_id,
@@ -253,6 +281,14 @@ def view_public_dub(
     if not project:
         raise HTTPException(status_code=404, detail="Proje bulunamadı veya gizli.")
         
+    # Aynı izleyici (hesap ya da IP) bir dublajı günde bir kez sayar; döngüyle şişirilemez.
+    first_view_today = await export_rate_limiter.consume(
+        f"{project_id}:{_viewer_key(request, current_user)}",
+        1,
+        namespace="dubview",
+    )
+    if not first_view_today.allowed:
+        return {"message": "Görüntüleme kaydedildi."}
     project.view_count += 1
     db.commit()
     
@@ -295,7 +331,7 @@ def get_public_dub_comments(
     return result
 
 @router.post("/dubs/{project_id}/comments", response_model=schemas.CommentResponse, status_code=201)
-def add_public_dub_comment(
+async def add_public_dub_comment(
     project_id: str,
     payload: schemas.CommentCreate,
     db: Session = Depends(get_db),
@@ -314,6 +350,20 @@ def add_public_dub_comment(
     body = payload.body.strip()
     if len(body) < 1 or len(body) > 500:
         raise HTTPException(status_code=400, detail="Yorum 1 ile 500 karakter arasında olmalıdır.")
+
+    # Kısa aralıkta seri yorum ve günlük toplam sınırlanır; spam moderasyonu boğmasın.
+    burst_key = f"comment:{current_user.id}"
+    comment_burst_limiter.enforce(burst_key)
+    daily = await export_rate_limiter.consume(
+        str(current_user.id), DAILY_COMMENT_LIMIT, namespace="comment"
+    )
+    if not daily.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Bugünlük yorum sınırına ulaştın. Yarın tekrar yorum yapabilirsin.",
+            headers={"Retry-After": str(daily.retry_after_seconds)},
+        )
+    comment_burst_limiter.record_failure(burst_key)
         
     comment = models_db.DubbingComment(
         project_id=project_id,

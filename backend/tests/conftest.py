@@ -44,12 +44,14 @@ def reset_auth_limiters():
     """Kayıt ve e-posta sınırları süreç içinde tutulur; testler birbirini etkilemesin."""
     from backend.services.auth_rate_limit_service import (
         auth_attempt_limiter,
+        comment_burst_limiter,
         password_reset_request_limiter,
         registration_limiter,
         verification_email_limiter,
     )
 
     limiters = (
+        comment_burst_limiter,
         auth_attempt_limiter,
         password_reset_request_limiter,
         registration_limiter,

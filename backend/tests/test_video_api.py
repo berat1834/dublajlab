@@ -205,7 +205,7 @@ def test_ffmpeg_timeout_returns_turkish_error(
 @pytest.mark.parametrize("text", ["", "   "])
 def test_blank_text_is_rejected(text: str, auth_headers_factory) -> None:
     response = client.post(
-        "/api/video/process",
+        "/api/jobs/dubbing-ai",
         headers=auth_headers_factory(membership_tier="vip"),
         json={
             "video_id": str(uuid4()),
@@ -220,7 +220,7 @@ def test_blank_text_is_rejected(text: str, auth_headers_factory) -> None:
 
 def test_text_longer_than_500_characters_is_rejected(auth_headers_factory) -> None:
     response = client.post(
-        "/api/video/process",
+        "/api/jobs/dubbing-ai",
         headers=auth_headers_factory(membership_tier="vip"),
         json={
             "video_id": str(uuid4()),
@@ -235,7 +235,7 @@ def test_text_longer_than_500_characters_is_rejected(auth_headers_factory) -> No
 
 def test_invalid_voice_style_is_rejected(auth_headers_factory) -> None:
     response = client.post(
-        "/api/video/process",
+        "/api/jobs/dubbing-ai",
         headers=auth_headers_factory(membership_tier="vip"),
         json={
             "video_id": str(uuid4()),
@@ -250,7 +250,7 @@ def test_invalid_voice_style_is_rejected(auth_headers_factory) -> None:
 
 def test_invalid_video_id_returns_not_found(auth_headers_factory) -> None:
     response = client.post(
-        "/api/video/process",
+        "/api/jobs/dubbing-ai",
         headers=auth_headers_factory(membership_tier="vip"),
         json={
             "video_id": str(uuid4()),
@@ -381,100 +381,3 @@ def test_ffmpeg_signal_failure_returns_resource_message() -> None:
     )
 
     assert "sunucu kaynak sınırı" in FFmpegService._failure_detail(error)
-
-
-def test_recordings_endpoint_processes_timeline(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    video_id = str(uuid4())
-    output_id = str(uuid4())
-    video_path = tmp_path / "input.mp4"
-    output_path = tmp_path / "output.mp4"
-    subtitle_path = tmp_path / "timeline.ass"
-    recording_path = tmp_path / "line-1.webm"
-    video_path.write_bytes(b"video")
-
-    monkeypatch.setattr(video_router.storage_service, "get_video_path", lambda _: video_path)
-    monkeypatch.setattr(
-        video_router.storage_service,
-        "get_video_metadata",
-        lambda _: {
-            "duration_seconds": 5.0,
-            "has_audio": True,
-            "original_filename": "ornek.mp4",
-        },
-    )
-    monkeypatch.setattr(video_router.storage_service, "subtitle_path", lambda _: subtitle_path)
-    monkeypatch.setattr(
-        video_router.storage_service,
-        "new_output_path",
-        lambda: (output_id, output_path),
-    )
-
-    async def fake_save_recordings(_uploads, _ids, _job_id, _max_recording_size):
-        recording_path.write_bytes(b"voice")
-        return [recording_path]
-
-    monkeypatch.setattr(
-        video_router.storage_service,
-        "save_recordings",
-        fake_save_recordings,
-    )
-    monkeypatch.setattr(video_router.storage_service, "register_output", lambda *_: None)
-
-    def fake_process(*_args, **kwargs):
-        output_path.write_bytes(b"mp4")
-        return output_path
-
-    monkeypatch.setattr(video_router.ffmpeg_service, "process_recordings", fake_process)
-
-    response = client.post(
-        "/api/video/process-recordings",
-        data={
-            "video_id": video_id,
-            "timeline": '[{"id":"line-1","start":0.5,"end":2.0,"text":"Merhaba"}]',
-            "recording_ids": '["line-1"]',
-            "mute_original_audio": "true",
-            "burn_subtitles": "true",
-        },
-        files={"recordings": ("line-1.webm", b"voice", "audio/webm")},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["status"] == "completed"
-    assert response.json()["output_video_id"] == output_id
-
-
-def test_recording_timeline_cannot_exceed_video(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-) -> None:
-    video_path = tmp_path / "input.mp4"
-    video_path.write_bytes(b"video")
-    monkeypatch.setattr(video_router.storage_service, "get_video_path", lambda _: video_path)
-    monkeypatch.setattr(
-        video_router.storage_service,
-        "get_video_metadata",
-        lambda _: {
-            "duration_seconds": 2.0,
-            "has_audio": False,
-            "original_filename": "ornek.mp4",
-        },
-    )
-
-    response = client.post(
-        "/api/video/process-recordings",
-        data={
-            "video_id": str(uuid4()),
-            "timeline": '[{"id":"line-1","start":1.0,"end":3.0,"text":"Uzun"}]',
-            "recording_ids": '["line-1"]',
-        },
-        files={"recordings": ("line-1.webm", b"voice", "audio/webm")},
-    )
-
-    assert response.status_code == 422
-    assert response.json()["detail"] == (
-        "Replik bitiş zamanı video süresini aşıyor. "
-        "Lütfen son repliği video bitişinden önce tamamlayın."
-    )

@@ -28,7 +28,9 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 
 ## Orta öncelik
 
-> **Durum:** 4-8 numaralı bulgular yerelde düzeltildi ve testleri eklendi. Henüz commit edilmedi.
+> **Durum:** 4-8 numaralı bulgular düzeltildi ve canlıya çıktı (commit f030ff8).
+>
+> **Durum (9-14):** Yerelde düzeltildi ve testleri eklendi, henüz commit edilmedi. 13. maddede yalnızca export sahipliği zorunlu hale getirildi. Önizleme (`/api/video/preview/{id}`) bilerek açık bırakıldı: web bu adresi `<video>` etiketiyle açıyor, oturum kontrolü bazı tarayıcılarda önizlemeyi bozabilir. Kimlik UUID olduğu için risk düşük. Herkese açık dublaj listesi artık 24'erli sayfalanıyor; web ve mobilde "daha fazla yükle" düğmesi henüz yok.
 
 | # | Sorun | Senaryo | Doğrulama |
 |---|---|---|---|

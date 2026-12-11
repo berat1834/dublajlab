@@ -357,6 +357,7 @@ const translations: Record<string, Record<Language, string>> = {
   'dubs.empty_desc': { TR: 'Topluluk akışında henüz yayınlanmış bir video yok. Kendi videonu seslendirip görünürlüğünü herkese açık yapabilirsin.', EN: 'There are no published videos in the community feed yet. Dub your own video and make it public when it is ready.' },
   'dubs.empty_cta': { TR: 'Dublaj oluşturmaya başla', EN: 'Create a dub' },
   'dubs.load_error_title': { TR: 'Dublajlar yüklenemedi', EN: 'Dubs could not be loaded' },
+  'dubs.shared_not_found': { TR: 'Paylaşılan dublaj bulunamadı veya artık yayında değil.', EN: 'The shared dub could not be found or is no longer public.' },
   'dubs.load_error_desc': { TR: 'Sunucuya şu anda ulaşılamıyor. Biraz sonra tekrar deneyebilir veya stüdyoda çalışmaya devam edebilirsin.', EN: 'The server is currently unavailable. Try again shortly or continue working in the studio.' },
   'comments.load_error': { TR: 'Yorumlar yüklenirken hata oluştu.', EN: 'Comments could not be loaded.' },
   'comments.added': { TR: 'Yorumunuz eklendi.', EN: 'Your comment was added.' },

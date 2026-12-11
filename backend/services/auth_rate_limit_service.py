@@ -79,3 +79,8 @@ registration_limiter = AuthAttemptLimiter(
     window_seconds=3600,
     detail="Bu ağdan çok fazla kayıt denemesi yapıldı. Lütfen daha sonra tekrar deneyin.",
 )
+comment_burst_limiter = AuthAttemptLimiter(
+    max_attempts=5,
+    window_seconds=60,
+    detail="Çok hızlı yorum gönderiyorsun. Lütfen bir dakika sonra tekrar dene.",
+)

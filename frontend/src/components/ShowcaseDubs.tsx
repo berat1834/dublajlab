@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, CheckCircle2, MessageSquare, Download, Flag } from 'lucide-react'
-import { getPublicDubs, toggleLikePublicDub, recordViewPublicDub, type PublicDub, absoluteApiUrl } from '../lib/api'
+import { getPublicDub, getPublicDubs, toggleLikePublicDub, recordViewPublicDub, type PublicDub, absoluteApiUrl } from '../lib/api'
 import { ReportModal } from './ReportModal'
 import { PublicDubComments } from './PublicDubComments'
 import type { Tab, User } from '../types'
@@ -32,15 +32,24 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
   }, [])
 
   useEffect(() => {
-    if (openedSharedDub.current || dubs.length === 0) return
+    if (openedSharedDub.current || loading) return
     const sharedProjectId = new URLSearchParams(window.location.search).get('dub')
     if (!sharedProjectId) return
-    const sharedDub = dubs.find((dub) => dub.project_id === sharedProjectId)
-    if (!sharedDub) return
     openedSharedDub.current = true
-    setPreviewDub(sharedDub)
-    recordViewPublicDub(sharedDub.project_id).catch(() => {})
-  }, [dubs])
+    const openShared = (sharedDub: PublicDub) => {
+      setPreviewDub(sharedDub)
+      recordViewPublicDub(sharedDub.project_id).catch(() => {})
+    }
+    // Liste yalnızca en yeni dublajları içerir; eski paylaşım bağlantıları tekil olarak açılır.
+    const listed = dubs.find((dub) => dub.project_id === sharedProjectId)
+    if (listed) {
+      openShared(listed)
+      return
+    }
+    getPublicDub(sharedProjectId)
+      .then(openShared)
+      .catch(() => onToast(t('dubs.shared_not_found')))
+  }, [dubs, loading, onToast, t])
 
   const handleLikeToggle = async (dub: PublicDub) => {
     if (!currentUser) {

@@ -128,9 +128,12 @@ class PublicDubResponse(BaseModel):
     like_count: int = 0
     liked_by_me: bool = False
 
+ReportReason = Literal["copyright", "inappropriate", "misleading", "personal_data", "other"]
+
+
 class ContentReportCreate(BaseModel):
-    reason: str
-    details: Optional[str] = None
+    reason: ReportReason
+    details: Optional[str] = Field(default=None, max_length=1000)
 
 class ContentReportResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

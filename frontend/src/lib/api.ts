@@ -516,6 +516,13 @@ export async function getPublicDubs(): Promise<PublicDub[]> {
   return parseResponse<PublicDub[]>(response)
 }
 
+export async function getPublicDub(projectId: string): Promise<PublicDub> {
+  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${encodeURIComponent(projectId)}`, {
+    method: 'GET'
+  })
+  return parseResponse<PublicDub>(response)
+}
+
 export async function reportPublicDub(projectId: string, reason: string, details?: string): Promise<void> {
   const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/report`, {
     method: 'POST',
