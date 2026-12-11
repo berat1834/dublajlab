@@ -136,8 +136,7 @@ export default function CoachHistoryScreen() {
       <Text style={styles.eyebrow}>DUBLAJ KOÇU</Text>
       <Text style={styles.heading}>Koç geçmişim</Text>
       <Text style={styles.description}>
-        Her deneme puanlarıyla birlikte telefonundaki SQLite veritabanına, ses kaydı da uygulama klasörüne yazılır.
-        Sunucuya gönderilmez. En yeni {MAX_STORED_ATTEMPTS} deneme saklanır.
+        Denemelerin ve ses kayıtların yalnızca bu telefonda saklanır. En yeni {MAX_STORED_ATTEMPTS} deneme tutulur.
       </Text>
       {history.status === 'error' ? <Text style={styles.error}>{history.error}</Text> : null}
       {summary.attempts ? <SummaryPanel summary={summary} /> : null}

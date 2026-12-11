@@ -26,7 +26,7 @@ const previews = {
   },
   room: {
     title: 'Çok oyunculu odalar henüz aktif değil',
-    description: 'Oda kodu, oyuncu eşleştirme ve kredi sistemi için üretim ortamında güvenli bir backend akışı yok.',
+    description: 'Arkadaşlarınla aynı sahneyi birlikte seslendirme özelliği henüz hazır değil.',
     action: 'Tek kişilik stüdyoyu kullan',
     route: '/upload',
   },

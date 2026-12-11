@@ -47,12 +47,14 @@ export default function CommunityScreen() {
         ListHeaderComponent={
           <>
             <BrandHeader eyebrow="Topluluk" title="Yeni dublajlar" />
-            <View style={styles.summary}>
-              <Text style={styles.summaryNumber}>{dubs.length}</Text>
-              <Text style={styles.summaryLabel}>yayınlanan dublaj</Text>
-              <Text style={styles.summaryNumber}>{totalReactions}</Text>
-              <Text style={styles.summaryLabel}>toplam beğeni</Text>
-            </View>
+            {dubs.length ? (
+              <View style={styles.summary}>
+                <Text style={styles.summaryNumber}>{dubs.length}</Text>
+                <Text style={styles.summaryLabel}>yayınlanan dublaj</Text>
+                <Text style={styles.summaryNumber}>{totalReactions}</Text>
+                <Text style={styles.summaryLabel}>toplam beğeni</Text>
+              </View>
+            ) : null}
           </>
         }
         ListEmptyComponent={

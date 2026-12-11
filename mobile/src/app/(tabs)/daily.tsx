@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
@@ -106,22 +106,6 @@ export default function DailyScreen() {
           </View>
         )}
 
-        <View style={styles.demo}>
-          <Text style={styles.demoBadge}>DEMO İÇERİK</Text>
-          <Text style={styles.demoTitle}>Toplantı faciası (Demo)</Text>
-          <Text style={styles.quote}>“Tüm gün süren o toplantı beş dakika sürecek dediler... Sonra herkes kahve molasına çıktı ama mikrofonum açık kalmış!”</Text>
-          <Text style={styles.attribution}>Seslendiren: EfsaneKral · Bu örnek gerçek bir yarışma sonucu değildir.</Text>
-          <View style={styles.actions}>
-            <ActionButton label="Sen de seslendir" onPress={() => router.push('/upload')} />
-            <Pressable onPress={() => router.navigate('/community')} style={styles.secondary}>
-              <Text style={styles.secondaryText}>Tüm dublajlar</Text>
-            </Pressable>
-            <Pressable onPress={() => router.navigate('/')} style={styles.secondary}>
-              <Text style={styles.secondaryText}>Sahnelere git</Text>
-            </Pressable>
-          </View>
-        </View>
-        <Text style={styles.notice}>Günün Dublajı alanındaki örnek içerik tasarım demosudur; topluluk yarışması veya gerçek kazanan göstermez.</Text>
       </ScrollView>
     </Screen>
   );
@@ -147,13 +131,4 @@ const styles = StyleSheet.create({
   bonusXp: { color: theme.green, fontSize: 16, fontWeight: '900', marginTop: 3 },
   unlocked: { color: theme.green, fontSize: 11, fontWeight: '900' },
   locked: { color: theme.muted, fontSize: 11, fontWeight: '800' },
-  demo: { marginHorizontal: 20, marginTop: 8, padding: 20, borderRadius: 20, backgroundColor: '#15151d', borderWidth: 1, borderColor: '#393044', gap: 12 },
-  demoBadge: { color: '#c4b5fd', fontSize: 11, fontWeight: '900', letterSpacing: 1.4 },
-  demoTitle: { color: theme.text, fontSize: 22, fontWeight: '900' },
-  quote: { color: '#d4d4d8', lineHeight: 22 },
-  attribution: { color: theme.muted, fontSize: 12, lineHeight: 18 },
-  actions: { gap: 9, marginTop: 5 },
-  secondary: { alignItems: 'center', minHeight: 48, justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceRaised },
-  secondaryText: { color: theme.text, fontWeight: '800' },
-  notice: { color: theme.muted, fontSize: 12, lineHeight: 18, marginHorizontal: 20, marginTop: 7 },
 });

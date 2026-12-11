@@ -151,7 +151,7 @@ export default function AccountScreen() {
     if (!token || !user) return;
     setDeleting(true);
     try {
-      await api.deleteAccount(deleteName, deletePassword || null, token);
+      await api.deleteAccount(deleteName.trim(), deletePassword || null, token);
       await logout();
       setShowDeleteConfirm(false);
       Alert.alert('Hesap silindi', 'Hesap erişimin kapatıldı. Topluluk paylaşımları ile yasal olarak saklanması gereken işlem kayıtları korunabilir.');
@@ -442,7 +442,7 @@ export default function AccountScreen() {
                   <Text style={styles.dangerCopy}>OAuth hesabıysa parola istenmez. Hesap silindiğinde açık oturum da kapatılır.</Text>
                   <ActionButton
                     label={deleting ? 'Hesap siliniyor…' : 'Silme işlemini onayla'}
-                    disabled={deleting || deleteName !== user.display_name || (Boolean(user.has_password) && !deletePassword)}
+                    disabled={deleting || deleteName.trim() !== user.display_name.trim() || (Boolean(user.has_password) && !deletePassword)}
                     requiresOnline
                     onPress={() => void deleteAccount()}
                   />
@@ -460,10 +460,6 @@ export default function AccountScreen() {
           <Pressable onPress={() => router.navigate('/daily')} style={styles.navRow}><Text style={styles.navText}>Günün Dublajı, görevler ve başarımlar</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push('/coach-history' as Href)} style={styles.navRow}><Text style={styles.navText}>Dublaj Koçu · denemelerim ve gelişimim</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push('/help')} style={styles.navRow}><Text style={styles.navText}>Nasıl kullanılır? · Yardım</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push({ pathname: '/preview/[feature]', params: { feature: 'favorites' } })} style={styles.navRow}><Text style={styles.navText}>Favoriler · yakında</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push({ pathname: '/preview/[feature]', params: { feature: 'scenes' } })} style={styles.navRow}><Text style={styles.navText}>Kullanıcı sahneleri · yakında</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push({ pathname: '/preview/[feature]', params: { feature: 'credits' } })} style={styles.navRow}><Text style={styles.navText}>Krediler · yakında</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push({ pathname: '/preview/[feature]', params: { feature: 'room' } })} style={styles.navRow}><Text style={styles.navText}>Çok oyunculu oda · yakında</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Text style={styles.legalLabel}>Bilgi ve yasal metinler · taslak</Text>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'about' } })} style={styles.navRow}><Text style={styles.navText}>Hakkımızda</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'contact' } })} style={styles.navRow}><Text style={styles.navText}>İletişim ve destek</Text><Text style={styles.chevron}>›</Text></Pressable>

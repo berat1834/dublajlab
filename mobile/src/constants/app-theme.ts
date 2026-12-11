@@ -2,7 +2,8 @@ export const theme = {
   background: '#080a0e',
   surface: '#11141b',
   surfaceRaised: '#191d26',
-  border: '#2b313d',
+  // Kart çerçeveleri yüzeye yakın tutulur; çok sayıda kart ekranı çizgi kalabalığına çevirmesin.
+  border: '#222731',
   text: '#f7f8fa',
   muted: '#9ca3af',
   green: '#a6ff3f',
