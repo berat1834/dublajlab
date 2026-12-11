@@ -59,22 +59,6 @@ export function templatePosterUrl(template: Pick<VideoTemplate, 'video_url'>): s
   return url.replace(/\.mp4$/, '.jpg')
 }
 
-/** Kartın kapak görseli; yüklenemezse altta kategori degradesi görünmeye devam eder. */
-export function TemplatePoster({ template }: { template: Pick<VideoTemplate, 'video_url' | 'title'> }) {
-  const poster = templatePosterUrl(template)
-  if (!poster) return null
-  return (
-    <img
-      src={poster}
-      alt=""
-      aria-hidden="true"
-      loading="lazy"
-      className="absolute inset-0 h-full w-full object-cover"
-      onError={(event) => { event.currentTarget.style.display = 'none' }}
-    />
-  )
-}
-
 /** Map category names to a CSS class for the placeholder thumbnail gradient. */
 export function thumbClass(category: string): string {
   const lower = category.toLocaleLowerCase('tr-TR')
