@@ -179,21 +179,25 @@ def ensure_media_directories() -> None:
         directory.mkdir(parents=True, exist_ok=True)
 
 
+# Bu depodan deploy edilmeyen, sahibi doğrulanamayan bir alan adı. CORS ve OAuth dönüşü
+# bu listeye güvendiği için, ortam değişkeninde yazsa bile her zaman çıkarılır.
+UNTRUSTED_ORIGINS = frozenset({"https://dublajlab.vercel.app"})
+
+
 def allowed_origins() -> list[str]:
     raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
-    origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
-    
+    origins = [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
+
     # Canlı ortam CORS blokajlarını çözmek için bilinen frontend originleri.
     for frontend_origin in (
         "https://www.dublajlab.com.tr",
         "https://dublajlab.com.tr",
-        "https://dublajlab.vercel.app",
         "https://dublajlab-sigma.vercel.app",
     ):
         if frontend_origin not in origins:
             origins.append(frontend_origin)
-        
-    return origins
+
+    return [origin for origin in origins if origin.lower() not in UNTRUSTED_ORIGINS]
 
 
 def app_environment() -> str:

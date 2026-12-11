@@ -37,7 +37,7 @@ Uygulamanın prodüksiyona çıkabilmesi için aşağıdaki güçlü sırlar tan
 APP_ENV=production
 
 # Frontend Adresi (CORS)
-ALLOWED_ORIGINS=https://dublajlab.vercel.app
+ALLOWED_ORIGINS=https://www.dublajlab.com.tr
 
 # Railway PostgreSQL referansı; gerçek URL dashboard dışında paylaşılmaz
 DATABASE_URL=${{Postgres.DATABASE_URL}}
