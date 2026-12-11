@@ -23,6 +23,7 @@ from backend.services.admin_mfa_service import (
 )
 from backend.services.auth_rate_limit_service import (
     auth_attempt_limiter,
+    login_ip_limiter,
     password_reset_request_limiter,
     registration_limiter,
     verification_email_limiter,
@@ -65,7 +66,7 @@ def get_current_user(
 ):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Bölgeye giriş yapılamadı, kimlik doğrulama başarısız.",
+        detail="Oturumun geçersiz veya süresi dolmuş. Lütfen yeniden giriş yap.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     token = resolve_session_token(request, bearer_token)
@@ -425,14 +426,15 @@ def _authenticate_password_user(
         request, config.public_demo_policy().trust_proxy_headers
     )
     limiter_key = f"{client_ip}:{email_lower}"
+    ip_key = f"login-ip:{client_ip}"
     auth_attempt_limiter.enforce(limiter_key)
+    login_ip_limiter.enforce(ip_key)
     user = db.query(models_db.User).filter(models_db.User.email == email_lower).first()
-    if not user:
+    if not user or not user.password_hash or not auth.verify_password(
+        user_credentials.password, user.password_hash
+    ):
         auth_attempt_limiter.record_failure(limiter_key)
-        raise HTTPException(status_code=400, detail="E-posta veya şifre hatalı.")
-        
-    if not user.password_hash or not auth.verify_password(user_credentials.password, user.password_hash):
-        auth_attempt_limiter.record_failure(limiter_key)
+        login_ip_limiter.record_failure(ip_key)
         raise HTTPException(status_code=400, detail="E-posta veya şifre hatalı.")
 
     if not user.is_active:

@@ -45,6 +45,7 @@ def reset_auth_limiters():
     from backend.services.auth_rate_limit_service import (
         auth_attempt_limiter,
         comment_burst_limiter,
+        login_ip_limiter,
         password_reset_request_limiter,
         registration_limiter,
         verification_email_limiter,
@@ -52,6 +53,7 @@ def reset_auth_limiters():
 
     limiters = (
         comment_burst_limiter,
+        login_ip_limiter,
         auth_attempt_limiter,
         password_reset_request_limiter,
         registration_limiter,

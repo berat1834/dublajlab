@@ -30,7 +30,7 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 
 > **Durum:** 4-8 numaralı bulgular düzeltildi ve canlıya çıktı (commit f030ff8).
 >
-> **Durum (9-14):** Yerelde düzeltildi ve testleri eklendi, henüz commit edilmedi. 13. maddede yalnızca export sahipliği zorunlu hale getirildi. Önizleme (`/api/video/preview/{id}`) bilerek açık bırakıldı: web bu adresi `<video>` etiketiyle açıyor, oturum kontrolü bazı tarayıcılarda önizlemeyi bozabilir. Kimlik UUID olduğu için risk düşük. Herkese açık dublaj listesi artık 24'erli sayfalanıyor; web ve mobilde "daha fazla yükle" düğmesi henüz yok.
+> **Durum (9-14):** Düzeltildi ve canlıya çıktı (commit edd4772). 13. maddede yalnızca export sahipliği zorunlu hale getirildi. Önizleme (`/api/video/preview/{id}`) bilerek açık bırakıldı: web bu adresi `<video>` etiketiyle açıyor, oturum kontrolü bazı tarayıcılarda önizlemeyi bozabilir. Kimlik UUID olduğu için risk düşük. Herkese açık dublaj listesi artık 24'erli sayfalanıyor; web ve mobilde "daha fazla yükle" düğmesi henüz yok.
 
 | # | Sorun | Senaryo | Doğrulama |
 |---|---|---|---|
@@ -47,6 +47,8 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 | 14 | **Şikayet formu alanlarında uzunluk sınırı yok.** `reason` ve `details` serbest metin. | Megabaytlarca metin veritabanına yazılabilir. `reason` alanının sabit seçeneklerle sınırlanması gerekir. | Kod: `schemas.ContentReportCreate` |
 
 ## Düşük öncelik / iyileştirme
+
+> **Durum (15-25):** Yerelde düzeltildi ve testleri eklendi, henüz commit edilmedi. Not: hazır sahne videoları gerçek sahne değil, renkli test desenleri; ürün açısından değiştirilmeleri gerekiyor.
 
 | # | Sorun | Doğrulama |
 |---|---|---|

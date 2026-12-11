@@ -12,17 +12,17 @@ const ENGLISH_TEMPLATES: Record<string, { title: string; category: string; descr
   'ofis-surprizi': {
     title: 'An Unexpected Office Moment', category: 'Comedy',
     description: 'A three-line sample timeline for a short, fast-paced office scene.',
-    lines: ['Is the meeting really starting now?', 'Who was supposed to prepare the presentation?', 'I am going to get coffee.'],
+    lines: ['Is the meeting starting now?', 'Who was supposed to prepare the presentation?', 'I am going to get coffee.'],
   },
   'uzay-gorevi': {
     title: 'Mini Space Mission', category: 'Science Fiction',
     description: 'Sample lines for a short two-character space adventure.',
-    lines: ['Captain, there is a strange signal on our route.', 'Relax, we only forgot to turn on navigation.'],
+    lines: ['Captain, a strange signal on our route.', 'Relax, we only forgot to turn on navigation.'],
   },
   'comedy-reaction': {
     title: 'Funny Reaction', category: 'Comedy',
     description: 'A short scene outline for voicing quick reactions to a surprising moment.',
-    lines: ['Wait, did you really do that?', 'I am going to pretend I saw nothing.', 'Okay, tell me again from the beginning.'],
+    lines: ['Wait, did you do that?', 'I saw nothing.', 'Okay, tell me again from the beginning.'],
   },
   'dramatic-line': {
     title: 'Dramatic Decision', category: 'Drama',
@@ -32,7 +32,7 @@ const ENGLISH_TEMPLATES: Record<string, { title: string; category: string; descr
   'product-demo': {
     title: 'Product Introduction', category: 'Presentation',
     description: 'A neutral demo flow for presenting your own product or portfolio project.',
-    lines: ['Dub your video in a few steps with DublajLab.', 'Edit the lines and record them with your own voice.', 'Download the result as a subtitled MP4.'],
+    lines: ['Dub your video with DublajLab.', 'Edit the lines and record them with your own voice.', 'Download the result as a subtitled MP4.'],
   },
 }
 

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -243,7 +244,11 @@ def like_public_dub(
     if not existing_like:
         new_like = models_db.DubbingLike(project_id=project_id, user_id=current_user.id)
         db.add(new_like)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # Çift tıklamada iki istek yarışırsa ikincisi zaten beğenilmiş demektir.
+            db.rollback()
         
     return {"message": "Beğenildi."}
 

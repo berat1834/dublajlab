@@ -14,7 +14,7 @@
         "id": "ofis-1",
         "start": 0.4,
         "end": 2.7,
-        "text": "Toplantı gerçekten şimdi mi başlıyor?"
+        "text": "Toplantı şimdi mi başlıyor?"
       },
       {
         "id": "ofis-2",
@@ -45,7 +45,7 @@
         "id": "uzay-1",
         "start": 0.5,
         "end": 3.2,
-        "text": "Kaptan, rotamızda garip bir sinyal var."
+        "text": "Kaptan, rotada garip bir sinyal var."
       },
       {
         "id": "uzay-2",
@@ -70,13 +70,13 @@
         "id": "comedy-reaction-1",
         "start": 0.3,
         "end": 2.2,
-        "text": "Bir dakika, gerçekten bunu mu yaptın?"
+        "text": "Dur, bunu sen mi yaptın?"
       },
       {
         "id": "comedy-reaction-2",
         "start": 2.6,
         "end": 5.0,
-        "text": "Ben hiçbir şey görmedim sayıyorum."
+        "text": "Ben hiçbir şey görmedim."
       },
       {
         "id": "comedy-reaction-3",
@@ -126,7 +126,7 @@
         "id": "product-demo-1",
         "start": 0.4,
         "end": 3.5,
-        "text": "DublajLab ile videonu birkaç adımda seslendir."
+        "text": "Videonu DublajLab ile seslendir."
       },
       {
         "id": "product-demo-2",

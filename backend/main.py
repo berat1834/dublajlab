@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.config import allowed_origins, ensure_media_directories, public_demo_policy
+from backend.config import allowed_origins, app_environment, ensure_media_directories, public_demo_policy
 from backend.middleware.security_headers import SecurityHeadersMiddleware
 from backend.models import DemoPolicyResponse, HealthResponse
 from backend.routers.jobs import fail_interrupted_projects, job_registry, router as jobs_router
@@ -58,11 +58,16 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+# Canlıda API dokümantasyonu kapalıdır; tüm uç noktaların (admin dahil) listesi herkese açık olmaz.
+_docs_enabled = app_environment() != "production"
 app = FastAPI(
     title="DublajLab API",
     version="0.2.0",
     description="Kendi sesinle Türkçe dublaj videosu üretme API'si.",
     lifespan=lifespan,
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
 )
 app.add_middleware(
     CORSMiddleware,
@@ -127,37 +132,43 @@ async def validation_error_handler(
     )
 
 
-@app.get("/api/health", response_model=HealthResponse, tags=["health"])
+_health_redis = None
+
+
+async def _redis_connected(redis_url: str) -> bool:
+    """Tek bir Redis istemcisini yeniden kullanır; her sağlık kontrolünde yeni bağlantı açmaz."""
+    global _health_redis
+    import redis.asyncio as redis
+
+    try:
+        if _health_redis is None:
+            _health_redis = redis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2)
+        await _health_redis.ping()
+        return True
+    except Exception:
+        return False
+
+
+# HEAD de desteklenir; bazı uptime izleyicileri yalnızca HEAD isteği gönderir.
+@app.api_route("/api/health", methods=["GET", "HEAD"], response_model=HealthResponse, tags=["health"])
 async def health() -> HealthResponse:
     from backend.config import get_redis_url
-    import redis.asyncio as redis
-    
+
     redis_url = get_redis_url()
-    redis_configured = bool(redis_url)
-    redis_connected = False
-    
-    if redis_configured:
-        try:
-            client = redis.from_url(redis_url)
-            await client.ping()
-            redis_connected = True
-            await client.aclose()
-        except Exception:
-            pass
-            
     return HealthResponse(
-        status="ok", 
-        app="DublajLab", 
+        status="ok",
+        app="DublajLab",
         version="0.2.0",
-        redis_configured=redis_configured,
-        redis_connected=redis_connected
+        redis_configured=bool(redis_url),
+        redis_connected=await _redis_connected(redis_url) if redis_url else False,
     )
 
 
 @app.get("/api/system/ffmpeg", tags=["system"])
 async def ffmpeg_status() -> dict[str, str | bool | None]:
+    # Sunucudaki dosya yolu ve sürüm bilgisi dışarıya verilmez.
     status_result = await asyncio.to_thread(ffmpeg_service.check_availability)
-    return status_result.as_dict()
+    return {"available": status_result.available, "message": status_result.message}
 
 
 @app.get(

@@ -22,12 +22,21 @@ export function pathForTab(tab: Tab, templateId?: string | null): string {
   return TAB_PATHS[tab] || '/'
 }
 
+// Sekmesi olmayan ama tanınan adresler: OAuth dönüşü ve Shopier'in ödeme dönüş adresleri.
+const PATH_ALIASES: Record<string, Tab> = {
+  '/oauth-callback': 'play',
+  '/membership': 'membership',
+  '/membership/success': 'membership',
+}
+
 export function routeFromPath(pathname: string): { tab: Tab; templateId: string | null } {
   const normalized = pathname.replace(/\/+$/, '') || '/'
+  const alias = PATH_ALIASES[normalized]
+  if (alias) return { tab: alias, templateId: null }
   const sceneMatch = normalized.match(/^\/sahneler\/([^/]+)$/)
   if (sceneMatch) {
     return { tab: 'scene_detail', templateId: decodeURIComponent(sceneMatch[1]) }
   }
   const entry = Object.entries(TAB_PATHS).find(([, path]) => path === normalized)
-  return { tab: (entry?.[0] as Tab | undefined) || 'play', templateId: null }
+  return { tab: (entry?.[0] as Tab | undefined) || 'not_found', templateId: null }
 }

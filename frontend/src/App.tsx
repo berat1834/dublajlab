@@ -84,6 +84,7 @@ import {
   setSessionExpiry,
   setSessionExpiryFromToken,
 } from './lib/session'
+import { NotFound } from './components/NotFound'
 import { pathForTab, routeFromPath } from './lib/navigation'
 import { localizeTemplate } from './lib/templateUtils'
 import { useLanguage } from './LanguageContext'
@@ -401,6 +402,8 @@ function App() {
   }, [])
 
   useEffect(() => {
+    // Bulunamayan adres olduğu gibi kalır; ziyaretçi hangi bağlantının bozuk olduğunu görebilir.
+    if (activeTab === 'not_found') return
     const path = pathForTab(activeTab, detailTemplateId)
     if (window.location.pathname !== path) {
       window.history.pushState({}, document.title, path)
@@ -1568,6 +1571,8 @@ function App() {
             <UserFavorites setActiveTab={setActiveTab} />
           ) : activeTab === 'user_credits' ? (
             <UserCredits setActiveTab={setActiveTab} />
+          ) : activeTab === 'not_found' ? (
+            <NotFound setActiveTab={setActiveTab} />
           ) : activeTab === 'login' || activeTab === 'register' || activeTab === 'forgot_password' || activeTab === 'reset_password' ? (
             <AuthPage mode={activeTab} setActiveTab={setActiveTab} onToast={showToast} setCurrentUser={setCurrentUser} />
           ) : (

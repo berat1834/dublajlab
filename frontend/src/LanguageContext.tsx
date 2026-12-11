@@ -966,6 +966,12 @@ const translations: Record<string, Record<Language, string>> = {
   'category.Dram': { TR: 'Dram', EN: 'Drama' },
   'category.Tanıtım': { TR: 'Tanıtım', EN: 'Promo' },
 
+  // Bulunamayan sayfa
+  'not_found.title': { TR: 'Sayfa bulunamadı', EN: 'Page not found' },
+  'not_found.desc': { TR: 'Açmaya çalıştığın bağlantı hatalı ya da sayfa artık yok.', EN: 'The link you opened is broken or the page no longer exists.' },
+  'not_found.home': { TR: 'Ana sayfaya dön', EN: 'Back to home' },
+  'not_found.scenes': { TR: 'Sahnelere göz at', EN: 'Browse scenes' },
+
   // Genel hata mesajları (API istemcisi ve kısa işlemler)
   'action.failed': { TR: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.', EN: 'The action could not be completed. Please try again.' },
   'api.network_error': { TR: 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.', EN: 'Could not reach the server. Check your internet connection and try again.' },

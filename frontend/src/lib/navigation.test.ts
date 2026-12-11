@@ -18,4 +18,16 @@ describe('navigation mapping', () => {
       templateId: 'comedy-reaction',
     })
   })
+
+  it('shows a not-found page for unknown paths instead of the home page', () => {
+    expect(routeFromPath('/olmayan-sayfa')).toEqual({ tab: 'not_found', templateId: null })
+    expect(routeFromPath('/sahneler/a/b')).toEqual({ tab: 'not_found', templateId: null })
+  })
+
+  it('keeps known non-tab paths working', () => {
+    expect(routeFromPath('/')).toEqual({ tab: 'play', templateId: null })
+    expect(routeFromPath('/oauth-callback')).toEqual({ tab: 'play', templateId: null })
+    expect(routeFromPath('/membership/success')).toEqual({ tab: 'membership', templateId: null })
+    expect(routeFromPath('/membership/')).toEqual({ tab: 'membership', templateId: null })
+  })
 })
