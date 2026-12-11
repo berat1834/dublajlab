@@ -20,7 +20,7 @@ export function DemoTeaser({ onSelect, selectingId }: DemoTeaserProps) {
     void fetchTemplates()
       .then((items) => {
         if (active) {
-          const demos = items.filter(t => t.is_demo).slice(0, 3).map((item) => localizeTemplate(item, language))
+          const demos = items.slice(0, 3).map((item) => localizeTemplate(item, language))
           setTemplates(demos)
         }
       })

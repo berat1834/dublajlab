@@ -12,10 +12,10 @@ describe('navigation mapping', () => {
   })
 
   it('preserves a scene id in a shareable path', () => {
-    expect(pathForTab('scene_detail', 'comedy-reaction')).toBe('/sahneler/comedy-reaction')
-    expect(routeFromPath('/sahneler/comedy-reaction')).toEqual({
+    expect(pathForTab('scene_detail', 'tos-itiraf-ani')).toBe('/sahneler/tos-itiraf-ani')
+    expect(routeFromPath('/sahneler/tos-itiraf-ani')).toEqual({
       tab: 'scene_detail',
-      templateId: 'comedy-reaction',
+      templateId: 'tos-itiraf-ani',
     })
   })
 

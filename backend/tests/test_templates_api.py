@@ -43,12 +43,12 @@ def test_template_list_endpoint() -> None:
 
 
 def test_template_detail_endpoint() -> None:
-    response = client.get("/api/templates/ofis-surprizi")
+    response = client.get("/api/templates/tos-kopruda-ayrilik")
 
     assert response.status_code == 200
-    assert response.json()["id"] == "ofis-surprizi"
-    assert response.json()["video_url"] == "/templates/ofis-surprizi.mp4"
-    assert response.json()["is_demo"] is True
+    assert response.json()["id"] == "tos-kopruda-ayrilik"
+    assert response.json()["video_url"] == "/templates/tos-kopruda-ayrilik.mp4"
+    assert response.json()["is_demo"] is False
 
 
 def test_missing_template_returns_turkish_404() -> None:
@@ -90,3 +90,19 @@ def test_invalid_template_metadata_is_rejected(mutate) -> None:
 
     with pytest.raises(ValidationError):
         VideoTemplate.model_validate(data)
+
+
+def test_every_template_has_its_video_and_speakable_lines() -> None:
+    """Her sahnenin videosu web'de durur; replikler aralığına doğal hızla sığar (QA 25)."""
+    import re
+    from pathlib import Path
+
+    public_dir = Path(__file__).resolve().parents[2] / "frontend" / "public"
+    for template in client.get("/api/templates").json():
+        video = public_dir / template["video_url"].lstrip("/")
+        assert video.is_file(), f"{template['id']} videosu eksik: {video}"
+        assert "CC BY" in template["license"] or "CC0" in template["license"]
+        for line in template["lines"]:
+            assert line["end"] <= template["duration_seconds"] + 0.05
+            letters = len(re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9]", line["text"]))
+            assert letters / (line["end"] - line["start"]) <= 11, line

@@ -154,13 +154,13 @@ def test_template_job_records_catalog_source(
             "video_id": str(uuid4()),
             "text": "Merhaba dünya",
             "voice_style": "dramatic",
-            "template_id": "ofis-surprizi",
+            "template_id": "tos-kopruda-ayrilik",
         },
     )
 
     assert response.status_code == 202
     project = db_session.query(jobs_router.models_db.DubbingProject).filter(
-        jobs_router.models_db.DubbingProject.template_id == "ofis-surprizi"
+        jobs_router.models_db.DubbingProject.template_id == "tos-kopruda-ayrilik"
     ).one()
     assert project.source_type == "template"
 

@@ -337,6 +337,8 @@ export default function SceneStudioScreen() {
         <Text style={styles.eyebrow}>{template.category}</Text>
         <Text style={styles.heading}>{template.title}</Text>
         <Text style={styles.description}>{template.description}</Text>
+        {/* CC BY lisanslı kliplerde atıf zorunludur. */}
+        <Text style={styles.attribution}>{template.source} · {template.license}</Text>
 
         {videoUrl && !resultUrl ? (
           <VideoView
@@ -437,7 +439,8 @@ const styles = StyleSheet.create({
   counter: { color: theme.muted, fontWeight: '700' },
   eyebrow: { color: theme.green, fontSize: 11, fontWeight: '900', letterSpacing: 1.4, textTransform: 'uppercase', marginTop: 10 },
   heading: { color: theme.text, fontSize: 30, fontWeight: '900', letterSpacing: -0.8, marginTop: 5 },
-  description: { color: theme.muted, fontSize: 15, lineHeight: 22, marginTop: 8, marginBottom: 18 },
+  description: { color: theme.muted, fontSize: 15, lineHeight: 22, marginTop: 8, marginBottom: 6 },
+  attribution: { color: theme.muted, fontSize: 11, lineHeight: 16, opacity: 0.8, marginBottom: 16 },
   video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 20, backgroundColor: '#000', overflow: 'hidden' },
   tip: { padding: 16, borderRadius: 17, backgroundColor: theme.greenDark, borderWidth: 1, borderColor: '#426715', marginTop: 16 },
   tipTitle: { color: theme.green, fontWeight: '900', marginBottom: 5 },

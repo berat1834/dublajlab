@@ -1,144 +1,168 @@
 [
   {
-    "id": "ofis-surprizi",
-    "title": "Ofiste Beklenmedik An",
-    "category": "Komedi",
-    "description": "Kısa ve tempolu bir ofis sahnesi için üç repliklik örnek zaman çizelgesi.",
-    "duration_seconds": 9.0,
-    "video_url": "/templates/ofis-surprizi.mp4",
-    "is_demo": true,
-    "license": "CC0 / Generated synthetic demo",
-    "source": "DublajLab generated demo media",
-    "lines": [
-      {
-        "id": "ofis-1",
-        "start": 0.4,
-        "end": 2.7,
-        "text": "Toplantı şimdi mi başlıyor?"
-      },
-      {
-        "id": "ofis-2",
-        "start": 3.0,
-        "end": 5.8,
-        "text": "Sunumu kim hazırlayacaktı?"
-      },
-      {
-        "id": "ofis-3",
-        "start": 6.1,
-        "end": 8.6,
-        "text": "Ben kahve almaya gidiyorum."
-      }
-    ]
-  },
-  {
-    "id": "uzay-gorevi",
-    "title": "Mini Uzay Görevi",
-    "category": "Bilim Kurgu",
-    "description": "İki karakterlik kısa bir uzay macerası için örnek replikler.",
-    "duration_seconds": 7.5,
-    "video_url": "/templates/uzay-gorevi.mp4",
-    "is_demo": true,
-    "license": "CC0 / Generated synthetic demo",
-    "source": "DublajLab generated demo media",
-    "lines": [
-      {
-        "id": "uzay-1",
-        "start": 0.5,
-        "end": 3.2,
-        "text": "Kaptan, rotada garip bir sinyal var."
-      },
-      {
-        "id": "uzay-2",
-        "start": 3.6,
-        "end": 7.0,
-        "text": "Sakin ol, sadece navigasyonu açmayı unuttuk."
-      }
-    ]
-  },
-  {
-    "id": "comedy-reaction",
-    "title": "Komik Tepki",
-    "category": "Komedi",
-    "description": "Şaşırtıcı bir ana verilen hızlı tepkileri seslendirmek için kısa bir sahne taslağı.",
-    "duration_seconds": 8.0,
-    "video_url": "/templates/comedy-reaction.mp4",
-    "is_demo": true,
-    "license": "CC0 / Generated synthetic demo",
-    "source": "DublajLab generated demo media",
-    "lines": [
-      {
-        "id": "comedy-reaction-1",
-        "start": 0.3,
-        "end": 2.2,
-        "text": "Dur, bunu sen mi yaptın?"
-      },
-      {
-        "id": "comedy-reaction-2",
-        "start": 2.6,
-        "end": 5.0,
-        "text": "Ben hiçbir şey görmedim."
-      },
-      {
-        "id": "comedy-reaction-3",
-        "start": 5.4,
-        "end": 7.7,
-        "text": "Tamam, şimdi baştan anlat."
-      }
-    ]
-  },
-  {
-    "id": "dramatic-line",
-    "title": "Dramatik Karar",
+    "id": "tos-kopruda-ayrilik",
+    "title": "Köprüde Ayrılık",
     "category": "Dram",
-    "description": "Duygulu tonlama ve kısa duraklamalarla çalışmak için iki repliklik sahne taslağı.",
-    "duration_seconds": 10.0,
-    "video_url": "/templates/dramatic-line.mp4",
-    "is_demo": true,
-    "license": "CC0 / Generated synthetic demo",
-    "source": "DublajLab generated demo media",
+    "description": "Köprüde tartışan iki eski sevgili: hızlı ve duygusal bir atışma.",
+    "duration_seconds": 10.5,
+    "video_url": "/templates/tos-kopruda-ayrilik.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
+    "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
     "lines": [
       {
-        "id": "dramatic-line-1",
-        "start": 0.8,
-        "end": 4.5,
-        "text": "Bazen doğru yolu bulmak için kaybolmak gerekir."
+        "id": "kopru-1",
+        "start": 0.5,
+        "end": 2.5,
+        "text": "Bak Celia, dinle beni."
       },
       {
-        "id": "dramatic-line-2",
-        "start": 5.1,
-        "end": 9.4,
-        "text": "Ama bu kez geri dönmeyeceğim."
+        "id": "kopru-2",
+        "start": 2.5,
+        "end": 6.0,
+        "text": "Sen robotlarınla uğraş, ben uzaya gideyim."
+      },
+      {
+        "id": "kopru-3",
+        "start": 6.3,
+        "end": 9.5,
+        "text": "Asıl korktuğun şey robot elim, değil mi?"
       }
     ]
   },
   {
-    "id": "product-demo",
-    "title": "Ürün Tanıtımı",
-    "category": "Tanıtım",
-    "description": "Kendi ürününüzü veya portföy projenizi anlatabileceğiniz nötr bir demo akışı.",
-    "duration_seconds": 12.0,
-    "video_url": "/templates/product-demo.mp4",
-    "is_demo": true,
-    "license": "CC0 / Generated synthetic demo",
-    "source": "DublajLab generated demo media",
+    "id": "tos-yayin-basliyor",
+    "title": "Yayın Başlıyor",
+    "category": "Komedi",
+    "description": "Ekip son hazırlıkları yaparken herkesi coşturan hızlı bir sahne.",
+    "duration_seconds": 14.3,
+    "video_url": "/templates/tos-yayin-basliyor.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
+    "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
     "lines": [
       {
-        "id": "product-demo-1",
-        "start": 0.4,
-        "end": 3.5,
-        "text": "Videonu DublajLab ile seslendir."
+        "id": "yayin-1",
+        "start": 0.5,
+        "end": 2.5,
+        "text": "Sen bir yıldızsın!"
       },
       {
-        "id": "product-demo-2",
-        "start": 4.0,
-        "end": 7.8,
-        "text": "Replikleri düzenle ve kendi sesinle kaydet."
+        "id": "yayin-2",
+        "start": 6.5,
+        "end": 8.5,
+        "text": "On dakikamız var."
       },
       {
-        "id": "product-demo-3",
-        "start": 8.2,
-        "end": 11.6,
-        "text": "Sonucu altyazılı MP4 olarak indir."
+        "id": "yayin-3",
+        "start": 11.0,
+        "end": 14.0,
+        "text": "Bir dakikaya yayındayız, haydi!"
+      }
+    ]
+  },
+  {
+    "id": "tos-itiraf-ani",
+    "title": "İtiraf Anı",
+    "category": "Komedi",
+    "description": "Yaşlı bir yönetmen, genç adama duygularını nasıl anlatacağını öğretiyor.",
+    "duration_seconds": 12.0,
+    "video_url": "/templates/tos-itiraf-ani.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
+    "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "itiraf-1",
+        "start": 0.5,
+        "end": 2.0,
+        "text": "O senin tutkun!"
+      },
+      {
+        "id": "itiraf-2",
+        "start": 5.0,
+        "end": 8.0,
+        "text": "Dürüst ol, ama nazik ol."
+      },
+      {
+        "id": "itiraf-3",
+        "start": 8.5,
+        "end": 11.5,
+        "text": "Ona aşkı yeniden hatırlat."
+      }
+    ]
+  },
+  {
+    "id": "tos-kalbimi-kirdin",
+    "title": "Kalbimi Kırdın",
+    "category": "Dram",
+    "description": "Robot elli bir kadın ile eski sevgilisi arasında kısa bir hesaplaşma.",
+    "duration_seconds": 11.0,
+    "video_url": "/templates/tos-kalbimi-kirdin.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
+    "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kalp-1",
+        "start": 0.5,
+        "end": 2.5,
+        "text": "Kalbimi kırdın."
+      },
+      {
+        "id": "kalp-2",
+        "start": 3.5,
+        "end": 4.5,
+        "text": "Biliyorum."
+      },
+      {
+        "id": "kalp-3",
+        "start": 4.5,
+        "end": 6.5,
+        "text": "Beni dünyada unuttun."
+      },
+      {
+        "id": "kalp-4",
+        "start": 6.5,
+        "end": 7.5,
+        "text": "Biliyorum."
+      },
+      {
+        "id": "kalp-5",
+        "start": 8.0,
+        "end": 10.5,
+        "text": "Seni ezip geçmeliyim."
+      }
+    ]
+  },
+  {
+    "id": "tos-cikarilacak-ders",
+    "title": "Çıkarılacak Ders",
+    "category": "Bilim Kurgu",
+    "description": "Kaos dolu bir çekimin ardından gelen kısa ve komik bir değerlendirme.",
+    "duration_seconds": 10.3,
+    "video_url": "/templates/tos-cikarilacak-ders.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
+    "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "ders-1",
+        "start": 0.5,
+        "end": 2.0,
+        "text": "Biliyor musun?"
+      },
+      {
+        "id": "ders-2",
+        "start": 3.5,
+        "end": 6.0,
+        "text": "Bundan bir ders çıkar."
+      },
+      {
+        "id": "ders-3",
+        "start": 7.5,
+        "end": 9.5,
+        "text": "Daha kötü olabilirdi."
       }
     ]
   }

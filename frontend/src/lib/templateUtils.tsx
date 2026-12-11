@@ -9,30 +9,30 @@ import {
 import type { VideoTemplate } from '../types'
 
 const ENGLISH_TEMPLATES: Record<string, { title: string; category: string; description: string; lines: string[] }> = {
-  'ofis-surprizi': {
-    title: 'An Unexpected Office Moment', category: 'Comedy',
-    description: 'A three-line sample timeline for a short, fast-paced office scene.',
-    lines: ['Is the meeting starting now?', 'Who was supposed to prepare the presentation?', 'I am going to get coffee.'],
+  'tos-kopruda-ayrilik': {
+    title: 'Breakup on the Bridge', category: 'Drama',
+    description: 'Two former lovers argue on a bridge: a quick, emotional exchange.',
+    lines: ['Look Celia, listen to me.', 'You do your robots, I go to space.', 'You are scared of my robot hand, right?'],
   },
-  'uzay-gorevi': {
-    title: 'Mini Space Mission', category: 'Science Fiction',
-    description: 'Sample lines for a short two-character space adventure.',
-    lines: ['Captain, a strange signal on our route.', 'Relax, we only forgot to turn on navigation.'],
+  'tos-yayin-basliyor': {
+    title: 'We Are Going Live', category: 'Comedy',
+    description: 'A fast scene of the crew hyping everyone up before the shoot.',
+    lines: ['You are a rockstar!', 'We have ten minutes.', 'Live in one minute, go!'],
   },
-  'comedy-reaction': {
-    title: 'Funny Reaction', category: 'Comedy',
-    description: 'A short scene outline for voicing quick reactions to a surprising moment.',
-    lines: ['Wait, did you do that?', 'I saw nothing.', 'Okay, tell me again from the beginning.'],
+  'tos-itiraf-ani': {
+    title: 'The Confession', category: 'Comedy',
+    description: 'An old director teaches a young man how to speak from the heart.',
+    lines: ['She is your passion!', 'Be honest, but be tender.', 'Remind her what love is.'],
   },
-  'dramatic-line': {
-    title: 'Dramatic Decision', category: 'Drama',
-    description: 'A two-line scene outline for practicing emotional delivery and short pauses.',
-    lines: ['Sometimes you have to get lost to find the right path.', 'But this time I will not return.'],
+  'tos-kalbimi-kirdin': {
+    title: 'You Broke My Heart', category: 'Drama',
+    description: 'A short showdown between a woman with a robot hand and her ex.',
+    lines: ['You broke my heart.', 'I know.', 'You forgot me on earth.', 'I know.', 'I should crush you.'],
   },
-  'product-demo': {
-    title: 'Product Introduction', category: 'Presentation',
-    description: 'A neutral demo flow for presenting your own product or portfolio project.',
-    lines: ['Dub your video with DublajLab.', 'Edit the lines and record them with your own voice.', 'Download the result as a subtitled MP4.'],
+  'tos-cikarilacak-ders': {
+    title: 'A Lesson Learned', category: 'Science Fiction',
+    description: 'A short, funny debrief after a chaotic shoot.',
+    lines: ['You know what?', 'There is a lesson here.', 'Could have gone worse.'],
   },
 }
 
