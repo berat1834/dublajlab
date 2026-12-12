@@ -1370,6 +1370,7 @@ function App() {
               <div>
                 <div className="mb-4 rounded-xl border border-violet/20 bg-violet/5 p-3 text-xs leading-5 text-zinc-400">
                   {t('studio.ai.notice')}
+                  <span className="mt-1.5 block text-zinc-300">{t('studio.ai.tips')}</span>
                 </div>
                 <label htmlFor="script" className="text-sm font-semibold text-zinc-200">
                   {t('studio.ai.script')}

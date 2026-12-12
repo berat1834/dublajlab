@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import httpx
+import pytest
+
+from backend.models import VoiceStyle
+from backend.services import tts_service as tts_module
+from backend.services.tts_service import TTSService, elevenlabs_voice
+from backend.services.voice_script import parse_line
+
+
+class FakeResponse:
+    def __init__(self, status_code: int, content: bytes = b"", text: str = "") -> None:
+        self.status_code = status_code
+        self.content = content
+        self.text = text
+
+
+def fake_client(responses: list[FakeResponse], calls: list[dict]):
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args) -> None:
+            return None
+
+        async def post(self, url, params=None, headers=None, json=None):
+            calls.append({"url": url, "params": params, "headers": headers, "json": json})
+            return responses.pop(0)
+
+    return FakeAsyncClient
+
+
+@pytest.mark.asyncio
+async def test_elevenlabs_is_used_first_with_expressive_text(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: list[dict] = []
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setattr(httpx, "AsyncClient", fake_client([FakeResponse(200, b"mp3")], calls))
+    output = tmp_path / "line.mp3"
+
+    provider = await TTSService().synthesize_line(
+        parse_line("Tavşan: Ne yapıyorsunuz siz?!"), VoiceStyle.DRAMATIC, output, speaker_slot=1
+    )
+
+    assert provider == "elevenlabs"
+    assert output.read_bytes() == b"mp3"
+    assert calls[0]["json"]["text"] == "[shouting] Ne yapıyorsunuz siz?!"
+    assert calls[0]["json"]["model_id"] == "eleven_v3"
+    assert calls[0]["headers"]["xi-api-key"] == "test-key"
+    assert calls[0]["url"].endswith("/" + elevenlabs_voice(VoiceStyle.DRAMATIC, 1))
+
+
+@pytest.mark.asyncio
+async def test_elevenlabs_failure_falls_back_to_edge_with_plain_text(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: list[dict] = []
+    edge_texts: list[str] = []
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setattr(
+        httpx, "AsyncClient", fake_client([FakeResponse(401, text='{"detail":"quota_exceeded"}')], calls)
+    )
+
+    class Communicator:
+        def __init__(self, text: str, **_kwargs) -> None:
+            edge_texts.append(text)
+
+        async def save(self, destination: str) -> None:
+            Path(destination).write_bytes(b"edge")
+
+    monkeypatch.setattr(tts_module.edge_tts, "Communicate", Communicator)
+    output = tmp_path / "line.mp3"
+
+    service = TTSService()
+    provider = await service.synthesize_line(parse_line("[bağırarak] Defol!"), VoiceStyle.ROBOT, output)
+
+    assert provider == "edge"
+    assert service.provider_of(output) == "edge"
+    assert edge_texts == ["Defol!"]
+
+
+@pytest.mark.asyncio
+async def test_edge_is_retried_after_the_cooldown(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    attempts = 0
+
+    class FlakyCommunicator:
+        def __init__(self, **_kwargs) -> None:
+            nonlocal attempts
+            attempts += 1
+
+        async def save(self, destination: str) -> None:
+            if attempts == 1:
+                raise RuntimeError("websocket closed")
+            Path(destination).write_bytes(b"edge")
+
+    def fake_fallback(_text: str, _style: VoiceStyle, destination: Path) -> None:
+        destination.write_bytes(b"gtts")
+
+    clock = [1000.0]
+    monkeypatch.setattr(tts_module.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(tts_module.edge_tts, "Communicate", FlakyCommunicator)
+    monkeypatch.setattr(TTSService, "_generate_fallback", staticmethod(fake_fallback))
+    service = TTSService()
+
+    first = await service.synthesize_line(parse_line("Bir"), VoiceStyle.ANNOUNCER, tmp_path / "1.mp3")
+    second = await service.synthesize_line(parse_line("İki"), VoiceStyle.ANNOUNCER, tmp_path / "2.mp3")
+    clock[0] += tts_module.EDGE_RETRY_AFTER_SECONDS + 1
+    third = await service.synthesize_line(parse_line("Üç"), VoiceStyle.ANNOUNCER, tmp_path / "3.mp3")
+
+    assert (first, second, third) == ("gtts", "gtts", "edge")
+    assert attempts == 2
+
+
+@pytest.mark.asyncio
+async def test_multi_speaker_script_is_voiced_per_line(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    voiced: list[tuple[str | None, int]] = []
+    joined: list[list[Path]] = []
+
+    async def fake_line(self, line, _style, destination: Path, speaker_slot: int = 0) -> str:
+        voiced.append((line.speaker, speaker_slot))
+        destination.write_bytes(b"part")
+        return "elevenlabs"
+
+    def fake_concat(parts: list[Path], destination: Path) -> None:
+        joined.append(parts)
+        destination.write_bytes(b"joined")
+
+    monkeypatch.setattr(TTSService, "synthesize_line", fake_line)
+    monkeypatch.setattr(TTSService, "_concat_with_gaps", staticmethod(fake_concat))
+    output = tmp_path / "voice.mp3"
+
+    await TTSService().generate_voiceover(
+        "Sincap: Bugün bu kelebek benim!\nTavşan: Ne yapıyorsunuz siz?!", VoiceStyle.ENERGETIC, output
+    )
+
+    assert voiced == [("Sincap", 0), ("Tavşan", 1)]
+    assert output.read_bytes() == b"joined"
+    assert len(joined[0]) == 2
+    assert not any(part.exists() for part in joined[0])
+
+
+def test_character_voices_differ_from_the_style_voice() -> None:
+    for style in VoiceStyle:
+        voices = {elevenlabs_voice(style, slot) for slot in range(4)}
+        assert len(voices) == 4

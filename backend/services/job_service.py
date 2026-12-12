@@ -17,6 +17,7 @@ from backend.services.file_storage import FileStorageService
 from backend.services.lip_sync_service import LipSyncService
 from backend.services.subtitle_service import SubtitleService
 from backend.services.tts_service import TTSService
+from backend.services.voice_script import assign_speaker_slots, parse_line, parse_script
 
 
 logger = logging.getLogger(__name__)
@@ -253,11 +254,54 @@ class DubbingJobService:
         async with self.export_slots.slot(lambda: self._mark_waiting(job_id)):
             await self._run_ai_job(job_id, payload, membership_tier)
 
+    async def _voice_timeline(
+        self,
+        job_id: str,
+        payload: ProcessRequest,
+        duration: float,
+        temp_paths: list[Path],
+    ) -> tuple[list[Path], list[tuple[float, float]], list[DubbingLine]]:
+        """Voice every timeline line separately and place it at its own start time.
+
+        A line may run past its end into the silence before the next line; if it
+        is still too long it is sped up (FFmpegService.fit_audio).
+        Returns the fitted audio files, their (start, end) slots and the subtitle lines.
+        """
+
+        voiced = sorted((line for line in payload.timeline or [] if line.text), key=lambda line: line.start)
+        script = [parse_line(line.text) for line in voiced]
+        slots = assign_speaker_slots(script)
+        audio_paths: list[Path] = []
+        spans: list[tuple[float, float]] = []
+        subtitle_lines: list[DubbingLine] = []
+        for index, (line, script_line, slot) in enumerate(zip(voiced, script, slots)):
+            raw_path = self.storage_service.audio_path(f"{job_id}-line{index}")
+            fitted_path = raw_path.with_suffix(".wav")
+            temp_paths.extend([raw_path, fitted_path])
+            await self.tts_service.synthesize_line(script_line, payload.voice_style, raw_path, speaker_slot=slot)
+            next_start = voiced[index + 1].start if index + 1 < len(voiced) else duration
+            start = min(line.start, duration)
+            room = max(line.end, min(next_start, duration)) - start
+            voiced_seconds = await asyncio.to_thread(self.ffmpeg_service.fit_audio, raw_path, room, fitted_path)
+            end = min(start + max(voiced_seconds, line.end - line.start), start + room)
+            if end <= start:
+                continue
+            audio_paths.append(fitted_path)
+            spans.append((start, end))
+            subtitle_lines.append(
+                DubbingLine(id=line.id, start=start, end=end, text=script_line.spoken_text or line.text)
+            )
+        if not audio_paths:
+            raise RuntimeError("AI dublaj için seslendirilecek replik bulunamadı.")
+        return audio_paths, spans, subtitle_lines
+
     async def _run_ai_job(self, job_id: str, payload: ProcessRequest, membership_tier: str = "free") -> None:
         output_path: Path | None = None
         audio_path = self.storage_service.audio_path(job_id)
         subtitle_path = self.storage_service.subtitle_path(job_id)
         lip_sync_video_path = self.storage_service.lip_sync_video_path(job_id)
+        lip_sync_audio_path = self.storage_service.lip_sync_audio_path(job_id)
+        temp_paths: list[Path] = []
         try:
             await self.registry.update(
                 job_id,
@@ -267,12 +311,29 @@ class DubbingJobService:
             )
             video_path = self.storage_service.get_video_path(payload.video_id)
             metadata = self.storage_service.get_video_metadata(payload.video_id)
-            await self.tts_service.generate_voiceover(
-                payload.text,
-                payload.voice_style,
-                audio_path,
-            )
+            duration = float(metadata["duration_seconds"])
+            timeline_audio: list[Path] = []
+            timeline_spans: list[tuple[float, float]] = []
+            timeline_subtitles: list[DubbingLine] = []
+            if payload.timeline:
+                timeline_audio, timeline_spans, timeline_subtitles = await self._voice_timeline(
+                    job_id, payload, duration, temp_paths
+                )
+            else:
+                await self.tts_service.generate_voiceover(
+                    payload.text,
+                    payload.voice_style,
+                    audio_path,
+                )
             processing_video_path = video_path
+            if payload.apply_lip_sync and timeline_audio:
+                await asyncio.to_thread(
+                    self.ffmpeg_service.prepare_recording_audio,
+                    timeline_audio,
+                    timeline_spans,
+                    lip_sync_audio_path,
+                    duration,
+                )
             if payload.apply_lip_sync:
                 await self.registry.update(job_id, progress=35, message="Yüz analiz ediliyor...")
                 await self.registry.update(
@@ -282,35 +343,60 @@ class DubbingJobService:
                 )
                 processing_video_path = await self.lip_sync_service.apply_lip_sync(
                     video_path,
-                    audio_path,
+                    lip_sync_audio_path if timeline_audio else audio_path,
                     lip_sync_video_path,
                 )
             await self.registry.update(job_id, progress=60, message="Altyazı hazırlanıyor.")
-            self.subtitle_service.create_ass(
-                text=payload.text,
-                duration_seconds=float(metadata["duration_seconds"]),
-                output_path=subtitle_path,
-                burn_subtitles=payload.burn_subtitles,
-            )
+            if timeline_audio:
+                self.subtitle_service.create_timeline_ass(
+                    lines=timeline_subtitles,
+                    duration_seconds=duration,
+                    output_path=subtitle_path,
+                    burn_subtitles=payload.burn_subtitles,
+                )
+            else:
+                spoken = " ".join(line.spoken_text for line in parse_script(payload.text) if line.spoken_text)
+                self.subtitle_service.create_ass(
+                    text=spoken or payload.text,
+                    duration_seconds=duration,
+                    output_path=subtitle_path,
+                    burn_subtitles=payload.burn_subtitles,
+                )
             output_id, output_path = self.storage_service.new_output_path()
             await self.registry.update(
                 job_id,
                 progress=72,
                 message="Video, ses ve altyazı birleştiriliyor.",
             )
-            await asyncio.to_thread(
-                self.ffmpeg_service.process_video,
-                processing_video_path,
-                audio_path,
-                subtitle_path,
-                output_path,
-                float(metadata["duration_seconds"]),
-                payload.mute_original_audio if not payload.apply_lip_sync else True,
-                bool(metadata.get("has_audio", False)) if not payload.apply_lip_sync else False,
-                max_video_width=1920,
-                max_video_height=1080,
-                add_watermark=(membership_tier != "vip")
-            )
+            if timeline_audio:
+                await asyncio.to_thread(
+                    self.ffmpeg_service.process_recordings,
+                    processing_video_path,
+                    timeline_audio,
+                    timeline_spans,
+                    subtitle_path,
+                    output_path,
+                    duration,
+                    payload.mute_original_audio if not payload.apply_lip_sync else True,
+                    bool(metadata.get("has_audio", False)) if not payload.apply_lip_sync else False,
+                    1920,
+                    1080,
+                    add_watermark=(membership_tier != "vip"),
+                )
+            else:
+                await asyncio.to_thread(
+                    self.ffmpeg_service.process_video,
+                    processing_video_path,
+                    audio_path,
+                    subtitle_path,
+                    output_path,
+                    duration,
+                    payload.mute_original_audio if not payload.apply_lip_sync else True,
+                    bool(metadata.get("has_audio", False)) if not payload.apply_lip_sync else False,
+                    max_video_width=1920,
+                    max_video_height=1080,
+                    add_watermark=(membership_tier != "vip")
+                )
             await self.registry.update(job_id, progress=90, message="MP4 çıktısı kaydediliyor.")
             from backend.services.storage_provider import STORAGE_UPLOAD_ERROR, get_storage_provider
             object_storage = get_storage_provider()
@@ -341,6 +427,9 @@ class DubbingJobService:
             audio_path.unlink(missing_ok=True)
             subtitle_path.unlink(missing_ok=True)
             lip_sync_video_path.unlink(missing_ok=True)
+            lip_sync_audio_path.unlink(missing_ok=True)
+            for temp_path in temp_paths:
+                temp_path.unlink(missing_ok=True)
 
     async def run_recording_job(
         self,

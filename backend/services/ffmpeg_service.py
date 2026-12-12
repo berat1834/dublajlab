@@ -9,6 +9,10 @@ from pathlib import Path
 from backend.config import FFMPEG_BINARY, FFPROBE_BINARY
 
 
+# A TTS line longer than its timeline slot is sped up at most this much.
+MAX_FIT_TEMPO = 1.35
+
+
 @dataclass(frozen=True)
 class VideoInfo:
     duration_seconds: float
@@ -193,6 +197,39 @@ class FFmpegService:
             duration_seconds=duration,
             has_audio=any(stream.get("codec_type") == "audio" for stream in streams),
         )
+
+    def audio_duration(self, audio_path: Path) -> float:
+        result = self._run(
+            [self.ffprobe_binary, "-v", "error", "-show_entries", "format=duration",
+             "-of", "json", str(audio_path)],
+            "Ses dosyası okunamadı.",
+            timeout_seconds=self.probe_timeout_seconds,
+        )
+        try:
+            return float(json.loads(result.stdout)["format"]["duration"])
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise MediaProcessingError("Ses dosyası okunamadı.") from exc
+
+    def fit_audio(self, source_path: Path, max_seconds: float, output_path: Path) -> float:
+        """Speed a voice line up (at most MAX_FIT_TEMPO) so it fits `max_seconds`.
+
+        Returns the resulting duration. Lines that already fit are copied as WAV.
+        What still does not fit after the speed-up is cut later by the mixer.
+        """
+
+        duration = self.audio_duration(source_path)
+        tempo = 1.0
+        if max_seconds > 0 and duration > max_seconds:
+            tempo = min(duration / max_seconds, MAX_FIT_TEMPO)
+        audio_filter = f"atempo={tempo:.4f}" if tempo > 1.0 else "anull"
+        self._run(
+            [self.ffmpeg_binary, "-y", "-i", str(source_path), "-af", audio_filter,
+             "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_path)],
+            "AI sesi replik süresine sığdırılamadı.",
+        )
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise MediaProcessingError("AI sesi replik süresine sığdırılamadı.")
+        return duration / tempo
 
     @staticmethod
     def _filter_path(path: Path) -> str:

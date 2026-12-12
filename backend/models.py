@@ -7,6 +7,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from backend.services.timeline_validation import timeline_has_overlaps
 
 
+AI_TIMELINE_MAX_CHARS = 1000
+
+
 class VoiceStyle(str, Enum):
     ANNOUNCER = "announcer"
     ROBOT = "robot"
@@ -59,6 +62,8 @@ class ProcessRequest(BaseModel):
     burn_subtitles: bool = True
     apply_lip_sync: bool = False
     template_id: str | None = Field(default=None, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
+    timeline: list[DubbingLine] | None = Field(default=None, max_length=20)
+    """Optional: voice each line at its own start time instead of reading `text` from 0 s."""
 
     @field_validator("text")
     @classmethod
@@ -66,6 +71,22 @@ class ProcessRequest(BaseModel):
         if not value.strip():
             raise ValueError("Dublaj metni boş bırakılamaz.")
         return value.strip()
+
+    @model_validator(mode="after")
+    def validate_ai_timeline(self) -> "ProcessRequest":
+        if self.timeline is None:
+            return self
+        if not any(line.text for line in self.timeline):
+            raise ValueError("Dublaj metni boş bırakılamaz.")
+        if len({line.id for line in self.timeline}) != len(self.timeline):
+            raise ValueError("Replik kimlikleri benzersiz olmalıdır.")
+        if any(line.end <= line.start for line in self.timeline):
+            raise ValueError("Replik bitişi başlangıcından sonra olmalıdır.")
+        if timeline_has_overlaps(self.timeline):
+            raise ValueError("Repliklerin zaman aralıkları çakışamaz.")
+        if sum(len(line.text) for line in self.timeline) > AI_TIMELINE_MAX_CHARS:
+            raise ValueError("AI dublaj metni en fazla 1000 karakter olabilir.")
+        return self
 
 
 class ProcessResponse(BaseModel):
@@ -97,6 +118,10 @@ class DubbingLine(BaseModel):
     @classmethod
     def normalize_line_text(cls, value: str) -> str:
         return value.strip()
+
+
+# ProcessRequest refers to DubbingLine, which is defined after it.
+ProcessRequest.model_rebuild()
 
 
 class SubtitleProcessRequest(BaseModel):

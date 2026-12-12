@@ -652,3 +652,94 @@ def test_ai_worker_marks_job_failed(
     assert failed is not None
     assert failed.status == JobStatus.FAILED
     assert failed.error == "TTS servisi kullanılamıyor."
+
+
+def test_ai_worker_voices_each_timeline_line_at_its_start(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    service = jobs_router.dubbing_job_service
+    job = asyncio.run(jobs_router.job_registry.create())
+    output_path = tmp_path / "output.mp4"
+    output_id = str(uuid4())
+    voiced: list[tuple[str | None, str, int]] = []
+    fitted: list[tuple[str, float]] = []
+    mixed: dict = {}
+    subtitles: dict = {}
+
+    async def fake_line(line, _style, destination, speaker_slot=0):
+        voiced.append((line.speaker, line.expressive_text, speaker_slot))
+        destination.write_bytes(b"mp3")
+        return "elevenlabs"
+
+    def fake_fit(source, max_seconds, destination):
+        fitted.append((source.name, round(max_seconds, 2)))
+        destination.write_bytes(b"wav")
+        return 2.5
+
+    def fake_timeline_ass(**kwargs):
+        subtitles.update(kwargs)
+        kwargs["output_path"].write_text("subtitle", encoding="utf-8")
+
+    def fake_recordings(_video, audio_paths, spans, *_args, **_kwargs):
+        mixed["paths"] = [path.name for path in audio_paths]
+        mixed["spans"] = spans
+        output_path.write_bytes(b"mp4")
+        return output_path
+
+    monkeypatch.setattr(service.storage_service, "audio_path", lambda job_id: tmp_path / f"{job_id}.mp3")
+    monkeypatch.setattr(service.storage_service, "subtitle_path", lambda _id: tmp_path / "subtitle.ass")
+    monkeypatch.setattr(service.storage_service, "get_video_path", lambda _id: tmp_path / "source.mp4")
+    monkeypatch.setattr(
+        service.storage_service,
+        "get_video_metadata",
+        lambda _id: {"duration_seconds": 10.0, "has_audio": True, "original_filename": "bunny.mp4"},
+    )
+    monkeypatch.setattr(service.storage_service, "new_output_path", lambda: (output_id, output_path))
+    monkeypatch.setattr(service.storage_service, "register_output", lambda *_: None)
+    monkeypatch.setattr(service.tts_service, "synthesize_line", fake_line)
+    monkeypatch.setattr(service.ffmpeg_service, "fit_audio", fake_fit)
+    monkeypatch.setattr(service.subtitle_service, "create_timeline_ass", fake_timeline_ass)
+    monkeypatch.setattr(service.ffmpeg_service, "process_recordings", fake_recordings)
+
+    asyncio.run(
+        service.run_ai_job(
+            job.job_id,
+            ProcessRequest(
+                video_id=str(uuid4()),
+                text="Sincap: Bugün bu kelebek benim!\nTavşan: Ne yapıyorsunuz siz?!",
+                voice_style="energetic",
+                timeline=[
+                    {"id": "l2", "start": 5, "end": 7, "text": "Tavşan: Ne yapıyorsunuz siz?!"},
+                    {"id": "l1", "start": 1, "end": 3, "text": "Sincap: Bugün bu kelebek benim!"},
+                ],
+            ),
+            membership_tier="vip",
+        )
+    )
+
+    completed = asyncio.run(jobs_router.job_registry.get(job.job_id))
+    assert completed is not None
+    assert completed.status == JobStatus.COMPLETED
+    assert voiced == [
+        ("Sincap", "[excited] Bugün bu kelebek benim!", 0),
+        ("Tavşan", "[shouting] Ne yapıyorsunuz siz?!", 1),
+    ]
+    # Each line may use the silence before the next line (or the video end).
+    assert [room for _name, room in fitted] == [4.0, 5.0]
+    assert mixed["spans"] == [(1.0, 3.5), (5.0, 7.5)]
+    assert [line.text for line in subtitles["lines"]] == ["Bugün bu kelebek benim!", "Ne yapıyorsunuz siz?!"]
+    assert not any(tmp_path.glob(f"{job.job_id}-line*"))
+
+
+def test_ai_request_rejects_overlapping_timeline() -> None:
+    with pytest.raises(ValueError):
+        ProcessRequest(
+            video_id="v",
+            text="a",
+            voice_style="robot",
+            timeline=[
+                {"id": "a", "start": 0, "end": 3, "text": "Bir"},
+                {"id": "b", "start": 2, "end": 4, "text": "İki"},
+            ],
+        )
