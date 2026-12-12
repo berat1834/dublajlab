@@ -138,3 +138,104 @@ def test_other_users_video_is_hidden(monkeypatch: pytest.MonkeyPatch, auth_heade
 def test_empty_line_is_rejected() -> None:
     response = client.post("/api/video/auto-timeline", json={"video_id": str(uuid4()), "lines": ["Bir", "  "]})
     assert response.status_code == 422
+
+
+def test_normalize_vision_slots_fixes_overlap_and_range() -> None:
+    texts = ["Sincap: Bugün bu kelebek benim!", "Tavşan: Ne yapıyorsunuz siz?!"]
+    slots = auto_timeline.normalize_vision_slots(
+        [{"index": 2, "start": 14.0, "end": 19.5}, {"index": 1, "start": 4.0, "end": 14.5}], texts, 18.0
+    )
+    assert slots == [(4.0, 14.5), (14.55, 18.0)]
+
+
+def test_normalize_vision_slots_rejects_missing_lines() -> None:
+    assert auto_timeline.normalize_vision_slots([{"index": 1, "start": 1, "end": 2}], ["A", "B"], 10) is None
+    assert auto_timeline.normalize_vision_slots([{"index": "x"}], ["A"], 10) is None
+
+
+@pytest.mark.asyncio
+async def test_vision_slots_sends_inline_video_and_reads_json(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    import httpx
+
+    sent: list[dict] = []
+
+    class FakeResponse:
+        status_code = 200
+        text = ""
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": '{"lines": [{"index": 1, "start": 3.5, "end": 6}]}'}]}}]}
+
+    class FakeClient:
+        def __init__(self, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, url, headers=None, json=None):
+            sent.append({"url": url, "headers": headers, "json": json})
+            return FakeResponse()
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-test")
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"mp4")
+
+    slots = await auto_timeline.vision_slots(video, ["Tavşan: Hey?!"], 18.0, "g-key")
+
+    assert slots == [(3.5, 6.0)]
+    request = sent[0]
+    assert request["url"].endswith("/gemini-test:generateContent")
+    assert request["headers"] == {"x-goog-api-key": "g-key"}
+    video_part, text_part = request["json"]["contents"][0]["parts"]
+    assert video_part["inline_data"] == {"mime_type": "video/mp4", "data": "bXA0"}
+    assert video_part["video_metadata"] == {"fps": auto_timeline.VISION_FPS}
+    assert "Tavşan: Hey?!" in text_part["text"]
+    assert request["json"]["generationConfig"]["responseMimeType"] == "application/json"
+
+
+def test_vip_silent_clip_uses_vision_and_caches(monkeypatch: pytest.MonkeyPatch, auth_headers_factory) -> None:
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "g-key")
+    calls: list[list[str]] = []
+
+    async def fake_vision(_path, texts, _duration, api_key):
+        calls.append(texts)
+        return [(4.0, 7.0), (15.0, 17.5)]
+
+    monkeypatch.setattr(auto_timeline, "vision_slots", fake_vision)
+    monkeypatch.setattr(video_router.ffmpeg_service, "make_analysis_video", lambda _video, out: out)
+    metadata = {"duration_seconds": 18.0, "has_audio": True}
+    video_id = _video(monkeypatch, metadata)
+    headers = auth_headers_factory(membership_tier="vip")
+    body = {"video_id": video_id, "lines": ["Sincap: Selam!", "Tavşan: Hey?!"]}
+
+    first = client.post("/api/video/auto-timeline", headers=headers, json=body)
+    second = client.post("/api/video/auto-timeline", headers=headers, json=body)
+
+    assert first.json() == {"method": "vision", "slots": [{"start": 4.0, "end": 7.0}, {"start": 15.0, "end": 17.5}]}
+    assert second.json() == first.json()
+    assert len(calls) == 1
+
+
+def test_vision_failure_falls_back_to_estimate(monkeypatch: pytest.MonkeyPatch, auth_headers_factory) -> None:
+    monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "g-key")
+
+    async def failing_vision(*_args):
+        raise RuntimeError("Gemini HTTP 429")
+
+    monkeypatch.setattr(auto_timeline, "vision_slots", failing_vision)
+    monkeypatch.setattr(video_router.ffmpeg_service, "make_analysis_video", lambda _video, out: out)
+    video_id = _video(monkeypatch, {"duration_seconds": 18.0, "has_audio": False})
+
+    response = client.post(
+        "/api/video/auto-timeline",
+        headers=auth_headers_factory(membership_tier="vip"),
+        json={"video_id": video_id, "lines": ["Bir", "İki"]},
+    )
+    assert response.json()["method"] == "estimate"

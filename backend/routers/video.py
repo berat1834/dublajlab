@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -113,6 +115,43 @@ async def _speech_words(
     return words
 
 
+async def _vision_slots(
+    video_id: str,
+    metadata: dict,
+    lines: list[str],
+    duration: float,
+    current_user: models_db.User | None,
+) -> list[tuple[float, float]] | None:
+    """Gemini watches the clip and times the lines; VIP only, cached per lines + model."""
+
+    api_key = auto_timeline.gemini_api_key()
+    if not api_key or not has_active_vip(current_user):
+        return None
+    cache_key = hashlib.sha256(
+        json.dumps([auto_timeline.gemini_model(), duration, lines], ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:24]
+    cache = metadata.setdefault("vision_slots", {})
+    if cache_key in cache:
+        return [tuple(slot) for slot in cache[cache_key]]
+    analysis_path = TEMP_DIR / f"{video_id}-vision.mp4"
+    try:
+        video_path = storage_service.get_video_path(video_id)
+        await asyncio.to_thread(ffmpeg_service.make_analysis_video, video_path, analysis_path)
+        slots = await auto_timeline.vision_slots(analysis_path, lines, duration, api_key)
+    except Exception as exc:  # Vision is a best-effort hint; the estimate still works.
+        logger.warning("Vision timing failed for %s: %s", video_id, exc)
+        return None
+    finally:
+        analysis_path.unlink(missing_ok=True)
+    if slots is None:
+        return None
+    cache[cache_key] = [list(slot) for slot in slots]
+    if len(cache) > 20:
+        cache.pop(next(iter(cache)))
+    storage_service.save_video_metadata(video_id, metadata)
+    return slots
+
+
 @router.post("/auto-timeline", response_model=AutoTimelineResponse)
 async def suggest_timeline(
     payload: AutoTimelineRequest,
@@ -130,6 +169,9 @@ async def suggest_timeline(
     utterances = auto_timeline.group_utterances(words)
     slots = auto_timeline.place_on_utterances(payload.lines, utterances, duration)
     method = "speech"
+    if slots is None:
+        slots = await _vision_slots(payload.video_id, metadata, payload.lines, duration, current_user)
+        method = "vision"
     if slots is None:
         slots = auto_timeline.place_by_estimate(payload.lines, duration)
         method = "estimate"

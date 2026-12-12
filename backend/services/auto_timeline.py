@@ -173,3 +173,127 @@ async def transcribe_words(audio_path: Path, api_key: str) -> list[SpeechWord]:
         except (KeyError, TypeError, ValueError):
             continue
     return words
+
+
+# --- Vision (Gemini): where do the lines fit in a clip without speech? -----------------
+
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+VISION_FPS = 2.0
+VISION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "lines": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "index": {"type": "integer", "description": "1-based line number from the list."},
+                    "start": {"type": "number", "description": "Start time in seconds."},
+                    "end": {"type": "number", "description": "End time in seconds."},
+                },
+                "required": ["index", "start", "end"],
+            },
+        }
+    },
+    "required": ["lines"],
+}
+
+
+def gemini_api_key() -> str:
+    return os.getenv("GEMINI_API_KEY", "").strip()
+
+
+def gemini_model() -> str:
+    return os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip() or "gemini-3.6-flash"
+
+
+def build_vision_prompt(texts: list[str], duration: float) -> str:
+    numbered = "\n".join(
+        f'{index}. "{text}" (about {estimate_seconds(text):.1f} s when spoken)'
+        for index, text in enumerate(texts, start=1)
+    )
+    return (
+        "You are timing a fan dub of this video clip. The clip is "
+        f"{duration:.2f} seconds long. The user wrote these lines, in order:\n"
+        f"{numbered}\n\n"
+        "A line may start with a character name followed by a colon (for example \"Sincap:\" means "
+        "squirrel, \"Tavşan:\" means rabbit; names may be Turkish). Watch the clip and choose, for "
+        "every line, the time window where it fits best: when that character is on screen, acts, "
+        "or reacts in a way that matches the words. Keep the lines in the given order unless the "
+        "video clearly shows otherwise. Windows must not overlap, must lie between 0 and "
+        f"{duration:.2f}, and should be roughly as long as the spoken length given above. "
+        "Return start and end in seconds for every line."
+    )
+
+
+def normalize_vision_slots(raw_lines: list[dict], texts: list[str], duration: float) -> list[Slot] | None:
+    """Turn the model's answer into valid, non-overlapping slots, or None if unusable."""
+    by_index: dict[int, tuple[float, float]] = {}
+    for item in raw_lines:
+        try:
+            index, start, end = int(item["index"]), float(item["start"]), float(item["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if 1 <= index <= len(texts):
+            by_index[index] = (start, end)
+    if len(by_index) != len(texts):
+        return None
+    order = sorted(range(1, len(texts) + 1), key=lambda i: by_index[i][0])
+    slots: dict[int, Slot] = {}
+    previous_end = 0.0
+    for index in order:
+        start, end = by_index[index]
+        start = min(max(start, previous_end + (LINE_PADDING_SECONDS if slots else 0.0)), duration)
+        if end <= start:
+            end = start + estimate_seconds(texts[index - 1])
+        end = min(end, duration)
+        if end - start < 0.3:
+            return None
+        slots[index] = (_round(start), _round(end))
+        previous_end = end
+    return [slots[index] for index in range(1, len(texts) + 1)]
+
+
+def _response_text(payload: dict) -> str:
+    parts = (payload.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+    text = "".join(part.get("text", "") for part in parts).strip()
+    if text.startswith("```"):
+        text = text.strip("`")
+        text = text[text.find("{"):] if "{" in text else text
+    return text
+
+
+async def vision_slots(video_path: Path, texts: list[str], duration: float, api_key: str) -> list[Slot] | None:
+    """Ask Gemini where each line fits in the (small, low-resolution) analysis video."""
+    import base64
+    import json
+
+    video_part = {
+        "inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(video_path.read_bytes()).decode("ascii")},
+        "video_metadata": {"fps": VISION_FPS},
+    }
+    body = {
+        "contents": [{"parts": [video_part, {"text": build_vision_prompt(texts, duration)}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+            "responseJsonSchema": VISION_SCHEMA,
+        },
+    }
+    url = f"{GEMINI_API_URL}/{gemini_model()}:generateContent"
+    async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
+        response = await client.post(url, headers={"x-goog-api-key": api_key}, json=body)
+        if response.status_code == 400 and "responseJsonSchema" in response.text:
+            # Older API surface: keep JSON mode, describe the shape in the prompt only.
+            body["generationConfig"].pop("responseJsonSchema")
+            body["contents"][0]["parts"][1]["text"] += (
+                ' Answer only with JSON: {"lines": [{"index": 1, "start": 0.0, "end": 1.0}, ...]}.'
+            )
+            response = await client.post(url, headers={"x-goog-api-key": api_key}, json=body)
+    if response.status_code != 200:
+        raise RuntimeError(f"Gemini HTTP {response.status_code}: {response.text[:200]}")
+    try:
+        answer = json.loads(_response_text(response.json()))
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("Gemini returned no JSON.") from exc
+    return normalize_vision_slots(answer.get("lines", []) if isinstance(answer, dict) else [], texts, duration)

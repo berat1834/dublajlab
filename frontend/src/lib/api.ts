@@ -154,8 +154,8 @@ export async function fetchDemoPolicy(): Promise<DemoPolicy> {
 }
 
 export interface AutoTimelineResult {
-  /** "speech": laid on the video's detected speech; "estimate": spread by line length. */
-  method: 'speech' | 'estimate'
+  /** "speech": on the detected speech; "vision": Gemini watched the clip; "estimate": spread by length. */
+  method: 'speech' | 'vision' | 'estimate'
   slots: { start: number; end: number }[]
 }
 

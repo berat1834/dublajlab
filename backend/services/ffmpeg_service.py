@@ -221,6 +221,18 @@ class FFmpegService:
             raise MediaProcessingError("Videonun sesi analiz için hazırlanamadı.")
         return output_path
 
+    def make_analysis_video(self, video_path: Path, output_path: Path, max_seconds: float = 120.0) -> Path:
+        """Small 360p copy for video understanding (keeps a low-bitrate mono soundtrack)."""
+        self._run(
+            [self.ffmpeg_binary, "-y", "-i", str(video_path), "-t", f"{max_seconds:.0f}",
+             "-vf", "scale=-2:360", "-r", "10", "-c:v", "libx264", "-preset", "veryfast", "-crf", "32",
+             "-c:a", "aac", "-ac", "1", "-b:a", "32k", "-movflags", "+faststart", str(output_path)],
+            "Video analiz için hazırlanamadı.",
+        )
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise MediaProcessingError("Video analiz için hazırlanamadı.")
+        return output_path
+
     def fit_audio(self, source_path: Path, max_seconds: float, output_path: Path) -> float:
         """Speed a voice line up (at most MAX_FIT_TEMPO) so it fits `max_seconds`.
 

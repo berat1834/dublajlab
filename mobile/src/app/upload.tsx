@@ -165,7 +165,7 @@ export default function UploadStudioScreen() {
         return slot ? { ...line, start: slot.start, end: slot.end } : line;
       }));
       setRecordings({}); setTakes({});
-      Alert.alert('Replikler yerleştirildi', result.method === 'speech' ? 'Replikler videodaki konuşmalara yerleştirildi.' : 'Videoda konuşma bulunamadı; replikler uzunluklarına göre yayıldı. İstersen zamanlara ince ayar yapabilirsin.');
+      Alert.alert('Replikler yerleştirildi', result.method === 'speech' ? 'Replikler videodaki konuşmalara yerleştirildi.' : result.method === 'vision' ? 'Replikler yapay zekânın video analizine göre yerleştirildi. İstersen zamanlara ince ayar yapabilirsin.' : 'Replikler uzunluklarına göre videoya yayıldı. İstersen zamanlara ince ayar yapabilirsin.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Replikler otomatik yerleştirilemedi.');
     } finally {

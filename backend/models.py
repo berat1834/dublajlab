@@ -148,7 +148,7 @@ class TimelineSlot(BaseModel):
 
 class AutoTimelineResponse(BaseModel):
     method: str
-    """"speech" (laid on the detected speech) or "estimate" (spread by line length)."""
+    """"speech", "vision" (Gemini watched the clip) or "estimate" (spread by line length)."""
     slots: list[TimelineSlot]
 
 

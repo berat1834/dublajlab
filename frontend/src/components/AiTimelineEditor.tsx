@@ -71,7 +71,13 @@ export function AiTimelineEditor({
           return slot ? { ...line, start: slot.start, end: slot.end } : line
         }),
       )
-      onNotice?.(result.method === 'speech' ? t('studio.ai.auto_done_speech') : t('studio.ai.auto_done_estimate'))
+      onNotice?.(
+        result.method === 'speech'
+          ? t('studio.ai.auto_done_speech')
+          : result.method === 'vision'
+            ? t('studio.ai.auto_done_vision')
+            : t('studio.ai.auto_done_estimate'),
+      )
     } catch (error) {
       onError(error instanceof Error ? error.message : t('studio.ai.auto_failed'))
     } finally {
