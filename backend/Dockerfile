@@ -1,4 +1,6 @@
-FROM python:3.12-slim-bookworm
+# Docker's official python image, pulled from its AWS ECR Public mirror so a
+# Docker Hub outage or pull rate limit does not break the Railway build.
+FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
