@@ -48,7 +48,7 @@ export function videoSource(path: string, token?: string | null): VideoSource {
   return token && isApiUrl ? { uri, headers: { Authorization: `Bearer ${token}` } } : uri;
 }
 export function templateMediaUrl(path: string) { return /^https?:\/\//i.test(path) ? path : `${WEB_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`; }
-export function voicePreviewUrl(style: VoiceStyle) { return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(style)}`; }
+export function voicePreviewUrl(style: VoiceStyle) { return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(style)}?v=2`; }
 
 export type UploadProgressHandler = (fraction: number) => void;
 
@@ -111,8 +111,15 @@ async function submitRecordings(payload: { videoId: string; templateId?: string 
   return postMultipart<JobResponse>('/api/jobs/dubbing-recordings', formData, payload.token);
 }
 
-async function submitAi(payload: { videoId: string; templateId?: string | null; text: string; voiceStyle: VoiceStyle; token: string; options: ExportOptions }) {
-  return request<JobResponse>('/api/jobs/dubbing-ai', { method: 'POST', body: { video_id: payload.videoId, template_id: payload.templateId || null, text: payload.text, voice_style: payload.voiceStyle, mute_original_audio: payload.options.muteOriginalAudio, burn_subtitles: payload.options.burnSubtitles, apply_lip_sync: payload.options.applyLipSync }, token: payload.token });
+/** AI metni: her replik ayrı satırda ("Sincap: …"), sunucunun 500 karakter sınırına kırpılmış. */
+export function aiScriptText(timeline: Pick<TimelineLine, 'text'>[]) {
+  return timeline.map((line) => line.text.trim()).filter(Boolean).join('\n').slice(0, 500);
+}
+
+// Zaman çizelgesi gönderilince sunucu her repliği kendi başlangıcında, konuşan karaktere göre
+// ayrı bir sesle seslendirir; `text` eski sunucular ve altyazı yedeği içindir.
+async function submitAi(payload: { videoId: string; templateId?: string | null; timeline: TimelineLine[]; voiceStyle: VoiceStyle; token: string; options: ExportOptions }) {
+  return request<JobResponse>('/api/jobs/dubbing-ai', { method: 'POST', body: { video_id: payload.videoId, template_id: payload.templateId || null, text: aiScriptText(payload.timeline), timeline: payload.timeline.filter((line) => line.text.trim()).map(({ id, start, end, text }) => ({ id, start, end, text })), voice_style: payload.voiceStyle, mute_original_audio: payload.options.muteOriginalAudio, burn_subtitles: payload.options.burnSubtitles, apply_lip_sync: payload.options.applyLipSync }, token: payload.token });
 }
 
 async function submitSubtitles(payload: { videoId: string; templateId?: string | null; timeline: TimelineLine[]; token?: string | null; muteOriginalAudio?: boolean }) {

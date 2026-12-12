@@ -280,7 +280,7 @@ export default function SceneStudioScreen() {
       });
       setBusyMessage('Kayıtlar gönderiliyor…');
       let nextJob = mode === 'ai'
-        ? await api.submitAi({ videoId: upload.video_id, templateId: template.id, text: template.lines.map((line) => line.text).join(' '), voiceStyle, token: token!, options: { muteOriginalAudio, burnSubtitles, applyLipSync } })
+        ? await api.submitAi({ videoId: upload.video_id, templateId: template.id, timeline: template.lines, voiceStyle, token: token!, options: { muteOriginalAudio, burnSubtitles, applyLipSync } })
         : mode === 'subtitles'
           ? await api.submitSubtitles({ videoId: upload.video_id, templateId: template.id, timeline: template.lines, token, muteOriginalAudio })
           : await api.submitRecordings({ videoId: upload.video_id, templateId: template.id, timeline: template.lines, recordings, token, options: { muteOriginalAudio, burnSubtitles, applyLipSync } });
