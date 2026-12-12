@@ -16,6 +16,7 @@ import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { useNetwork } from '@/context/NetworkContext';
 import { api, voicePreviewUrl } from '@/lib/api';
+import { releaseExclusivePreview, toggleExclusivePreview } from '@/lib/exclusive-preview';
 import { notifyDubReady } from '@/lib/notifications';
 import { uploadProgressLabel } from '@/lib/upload-progress';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
@@ -27,9 +28,10 @@ const newLine = (index: number, duration: number): TimelineLine => ({ id: `line-
 
 function VoiceChoice({ styleId, label, selected, onSelect }: { styleId: VoiceStyle; label: string; selected: boolean; onSelect: () => void }) {
   const preview = useAudioPlayer(voicePreviewUrl(styleId));
+  useEffect(() => () => releaseExclusivePreview(preview), [preview]);
   return <View style={[styles.voiceCard, selected && styles.voiceCardSelected]}>
     <Pressable style={styles.voiceSelect} onPress={onSelect}><Text style={styles.voiceChoiceText}>{selected ? '✓ ' : ''}{label}</Text></Pressable>
-    <Pressable style={styles.voicePreview} onPress={() => { preview.seekTo(0); preview.play(); }}><Text style={styles.voicePreviewText}>▶ Dinle</Text></Pressable>
+    <Pressable style={styles.voicePreview} onPress={() => toggleExclusivePreview(preview)}><Text style={styles.voicePreviewText}>▶ Dinle</Text></Pressable>
   </View>;
 }
 

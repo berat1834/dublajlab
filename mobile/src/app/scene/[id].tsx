@@ -21,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { absoluteApiUrl, api, templateMediaUrl, voicePreviewUrl } from '@/lib/api';
 import { analyzeTake, type LevelSample } from '@/lib/coach/analysis';
 import { AUTO_STOP_TAIL_SECONDS, COACH_RECORDING_OPTIONS, COUNTDOWN_STEP_MS, METERING_INTERVAL_MS, VIBRATION_MS } from '@/lib/coach/recording';
+import { releaseExclusivePreview, toggleExclusivePreview } from '@/lib/exclusive-preview';
 import { notifyDubReady } from '@/lib/notifications';
 import { readCachedScenes } from '@/lib/scene-cache';
 import { uploadProgressLabel } from '@/lib/upload-progress';
@@ -54,9 +55,10 @@ const voiceStyles: { id: VoiceStyle; label: string }[] = [
 
 function VoiceChoice({ item, selected, onSelect }: { item: { id: VoiceStyle; label: string }; selected: boolean; onSelect: () => void }) {
   const player = useAudioPlayer(voicePreviewUrl(item.id));
+  useEffect(() => () => releaseExclusivePreview(player), [player]);
   return <View style={[styles.voiceCard, selected && styles.voiceCardSelected]}>
     <Pressable style={styles.voiceSelect} onPress={onSelect}><Text style={styles.voiceName}>{selected ? '✓ ' : ''}{item.label}</Text></Pressable>
-    <Pressable accessibilityLabel={`${item.label} sesini dinle`} onPress={() => { void player.seekTo(0); player.play(); }}><Text style={styles.listen}>▶ Dinle</Text></Pressable>
+    <Pressable accessibilityLabel={`${item.label} sesini dinle`} onPress={() => toggleExclusivePreview(player)}><Text style={styles.listen}>▶ Dinle</Text></Pressable>
   </View>;
 }
 
