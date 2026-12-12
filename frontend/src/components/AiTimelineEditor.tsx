@@ -1,0 +1,216 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Clock3, Crosshair, Play, Plus, Trash2 } from 'lucide-react'
+import type { RefObject } from 'react'
+import type { TimelineLine } from '../types'
+import { useLanguage } from '../LanguageContext'
+import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
+import { findOverlappingLineIds } from '../lib/timelineValidation'
+import { AI_TIMELINE_MAX_CHARS, findInvalidAiLines } from '../lib/aiTimeline'
+
+const MAX_LINES = 20
+
+interface AiTimelineEditorProps {
+  duration: number
+  videoRef: RefObject<HTMLVideoElement | null>
+  initialLines?: TimelineLine[]
+  videoAvailable?: boolean
+  disabled?: boolean
+  onChange: (lines: TimelineLine[], valid: boolean) => void
+  onError: (message: string) => void
+}
+
+/**
+ * AI mode script editor: one card per line with its own start and end time,
+ * so each line is voiced at that moment of the video ("Sincap: …" picks a voice per speaker).
+ */
+export function AiTimelineEditor({
+  duration,
+  videoRef,
+  initialLines,
+  videoAvailable = true,
+  disabled = false,
+  onChange,
+  onError,
+}: AiTimelineEditorProps) {
+  const { t } = useLanguage()
+  const [lines, setLines] = useState<TimelineLine[]>(() =>
+    initialLines?.length ? initialLines.map((line) => ({ ...line })) : createInitialTimelineLines(duration),
+  )
+  const overlappingLineIds = useMemo(() => findOverlappingLineIds(lines), [lines])
+  const invalidLineIds = useMemo(() => findInvalidAiLines(lines, duration), [duration, lines])
+  const totalChars = lines.reduce((sum, line) => sum + line.text.trim().length, 0)
+  const valid = invalidLineIds.size === 0 && totalChars > 0 && totalChars <= AI_TIMELINE_MAX_CHARS
+
+  useEffect(() => {
+    onChange(lines, valid)
+  }, [lines, onChange, valid])
+
+  const updateLine = (id: string, patch: Partial<TimelineLine>) =>
+    setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)))
+
+  const addLine = () => {
+    if (lines.length >= MAX_LINES) {
+      onError(t('timeline.max_lines'))
+      return
+    }
+    const lastEnd = Math.max(0, ...lines.map((line) => line.end))
+    const nextLine = createNextTimelineLine(duration, lastEnd, `line-${crypto.randomUUID()}`)
+    if (!nextLine) {
+      onError(t('timeline.no_space'))
+      return
+    }
+    setLines((current) => [...current, nextLine])
+  }
+
+  const removeLine = (id: string) => {
+    if (lines.length === 1) return
+    setLines((current) => current.filter((line) => line.id !== id))
+  }
+
+  const startAtVideoTime = (line: TimelineLine) => {
+    const video = videoRef.current
+    if (!video) return
+    const start = Number(Math.min(Math.max(0, video.currentTime), duration).toFixed(2))
+    const length = Math.max(0.5, line.end - line.start)
+    updateLine(line.id, { start, end: Number(Math.min(duration, start + length).toFixed(2)) })
+  }
+
+  const previewLine = (line: TimelineLine) => {
+    const video = videoRef.current
+    if (!video) return
+    video.currentTime = line.start
+    void video.play()
+    const stopAtEnd = () => {
+      if (video.currentTime >= line.end - 0.05) {
+        video.pause()
+        video.removeEventListener('timeupdate', stopAtEnd)
+      }
+    }
+    video.addEventListener('timeupdate', stopAtEnd)
+  }
+
+  return (
+    <div>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-zinc-200">{t('studio.ai.lines_title')}</p>
+          <p className="mt-1 text-[11px] tabular-nums text-zinc-600">
+            {t('timeline.video_duration').replace('{duration}', duration.toFixed(2))}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={addLine}
+          disabled={disabled}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/20 hover:bg-white/5 disabled:opacity-40"
+        >
+          <Plus className="h-3.5 w-3.5" /> {t('timeline.add')}
+        </button>
+      </div>
+
+      <div className="space-y-3 lg:max-h-[520px] lg:overflow-y-auto lg:pr-1">
+        {lines.map((line, index) => {
+          const isInvalid = invalidLineIds.has(line.id)
+          const number = String(index + 1)
+          return (
+            <article
+              key={line.id}
+              className={`rounded-xl border p-3 transition-all ${isInvalid ? 'border-amber-400/30 bg-amber-400/[0.035]' : 'border-violet/20 bg-violet/[0.04]'}`}
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-white/5 text-[11px] font-bold text-zinc-400">
+                  {number}
+                </span>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    title={t('timeline.preview')}
+                    aria-label={`${t('timeline.preview')} ${number}`}
+                    onClick={() => previewLine(line)}
+                    disabled={disabled || !videoAvailable}
+                    className="rounded-md p-1.5 text-zinc-500 transition hover:bg-white/5 hover:text-white disabled:opacity-40"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title={t('timeline.delete')}
+                    aria-label={`${t('timeline.delete')} ${number}`}
+                    onClick={() => removeLine(line.id)}
+                    disabled={disabled || lines.length === 1}
+                    className="rounded-md p-1.5 text-zinc-600 transition hover:bg-red-400/10 hover:text-red-300 disabled:opacity-30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <textarea
+                aria-label={t('timeline.text_aria').replace('{number}', number)}
+                value={line.text}
+                placeholder={index === 0 ? t('studio.ai.line_placeholder_1') : t('studio.ai.line_placeholder_2')}
+                maxLength={300}
+                rows={2}
+                disabled={disabled}
+                onChange={(event) => updateLine(line.id, { text: event.target.value })}
+                className={`w-full resize-none rounded-lg border bg-black/25 px-3 py-2 text-sm leading-5 text-zinc-100 outline-none placeholder:text-zinc-700 disabled:opacity-60 ${isInvalid ? 'border-amber-400/30 focus:border-amber-300/60' : 'border-white/8 focus:border-violet/50'}`}
+              />
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <label className="text-[11px] font-medium text-zinc-500">
+                  <span className="mb-1 flex items-center gap-1"><Clock3 className="h-3 w-3" /> {t('timeline.start')}</span>
+                  <input
+                    aria-label={`${t('timeline.text_aria').replace('{number}', number)} ${t('timeline.start')}`}
+                    type="number"
+                    min="0"
+                    max={duration}
+                    step="0.1"
+                    value={line.start}
+                    disabled={disabled}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => updateLine(line.id, { start: Number(event.target.value) })}
+                    className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm tabular-nums text-zinc-200 outline-none focus:border-violet/50"
+                  />
+                </label>
+                <label className="text-[11px] font-medium text-zinc-500">
+                  <span className="mb-1 block">{t('timeline.end')}</span>
+                  <input
+                    aria-label={`${t('timeline.text_aria').replace('{number}', number)} ${t('timeline.end')}`}
+                    type="number"
+                    min="0"
+                    max={duration}
+                    step="0.1"
+                    value={line.end}
+                    disabled={disabled}
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => updateLine(line.id, { end: Number(event.target.value) })}
+                    className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm tabular-nums text-zinc-200 outline-none focus:border-violet/50"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => startAtVideoTime(line)}
+                  disabled={disabled || !videoAvailable}
+                  title={t('studio.ai.start_here_hint')}
+                  className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-semibold text-zinc-300 transition hover:border-violet/40 hover:bg-violet/10 disabled:opacity-40 sm:col-span-1"
+                >
+                  <Crosshair className="h-3.5 w-3.5" /> {t('studio.ai.start_here')}
+                </button>
+              </div>
+              {isInvalid && (
+                <p className="mt-2 text-xs text-amber-300">
+                  {!line.text.trim()
+                    ? t('studio.ai.line_empty')
+                    : overlappingLineIds.has(line.id)
+                      ? t('timeline.overlap_line')
+                      : t('timeline.invalid')}
+                </p>
+              )}
+            </article>
+          )
+        })}
+      </div>
+      <p className={`mt-2 text-right text-xs tabular-nums ${totalChars > AI_TIMELINE_MAX_CHARS ? 'text-amber-300' : 'text-zinc-600'}`}>
+        {totalChars} / {AI_TIMELINE_MAX_CHARS}
+      </p>
+    </div>
+  )
+}

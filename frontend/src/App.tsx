@@ -31,6 +31,7 @@ import { OfflineBanner } from './components/OfflineBanner'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { DemoTeaser } from './components/DemoTeaser'
 import { TimelineRecorder } from './components/TimelineRecorder'
+import { AiTimelineEditor } from './components/AiTimelineEditor'
 import { JobFailurePanel } from './components/JobFailurePanel'
 import { TemplateGallery } from './components/TemplateGallery'
 import { Toggle } from './components/Toggle'
@@ -308,7 +309,15 @@ function App() {
   const [upload, setUpload] = useState<UploadResponse | null>(null)
   const [selectedTemplate, setSelectedTemplate] = useState<VideoTemplate | null>(null)
   const [selectingTemplateId, setSelectingTemplateId] = useState('')
-  const [text, setText] = useState('')
+  // AI mode script: one line per card, each voiced at its own start time.
+  const [aiLines, setAiLines] = useState<TimelineLine[]>([])
+  const [aiLinesValid, setAiLinesValid] = useState(false)
+  const handleAiLinesChange = useCallback((lines: TimelineLine[], valid: boolean) => {
+    setAiLines(lines)
+    setAiLinesValid(valid)
+  }, [])
+  const aiText = aiLines.map((line) => line.text.trim()).filter(Boolean).join('\n').slice(0, 500)
+  const jobStatusRef = useRef<HTMLDivElement | null>(null)
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyle>('dramatic')
   const [lastAiProcessSignature, setLastAiProcessSignature] = useState<string | null>(null)
   const [muteOriginal, setMuteOriginal] = useState(true)
@@ -331,12 +340,22 @@ function App() {
   const hasVip = Boolean(currentUser?.has_active_vip)
   const aiDraftSignature = JSON.stringify([
     upload?.video_id ?? '',
-    text.trim(),
+    aiLines.map(({ start, end, text: lineText }) => [start, end, lineText.trim()]),
     voiceStyle,
     muteOriginal,
     burnSubtitles,
     applyLipSync,
   ])
+
+  // After "Oluştur" the status card appears below the fold; bring it into view.
+  useEffect(() => {
+    if (stage !== 'processing') return
+    const frame = window.requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      jobStatusRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [stage])
 
   const refreshCurrentMembership = useCallback(async () => {
     const refreshedUser = await refreshMembershipUser(currentUser, getMeFromSessionCookie)
@@ -778,8 +797,8 @@ function App() {
       setError(t('action.upload_first'))
       return
     }
-    if (!text.trim()) {
-      setError(t('action.script_required'))
+    if (!aiLinesValid) {
+      setError(t('studio.ai.fix_lines'))
       return
     }
     const submittedSignature = aiDraftSignature
@@ -788,7 +807,10 @@ function App() {
     try {
       const createdJob = await processVideo({
         video_id: upload.video_id,
-        text: text.trim(),
+        text: aiText,
+        timeline: aiLines
+          .filter((line) => line.text.trim())
+          .map(({ id, start, end, text: lineText }) => ({ id, start, end, text: lineText.trim() })),
         voice_style: voiceStyle,
         mute_original_audio: muteOriginal,
         burn_subtitles: burnSubtitles,
@@ -837,7 +859,8 @@ function App() {
     setUpload(null)
     setSelectedTemplate(null)
     setSelectingTemplateId('')
-    setText('')
+    setAiLines([])
+    setAiLinesValid(false)
     setLastAiProcessSignature(null)
     setApplyLipSync(false)
     setOutputUrl('')
@@ -1372,24 +1395,16 @@ function App() {
                   {t('studio.ai.notice')}
                   <span className="mt-1.5 block text-zinc-300">{t('studio.ai.tips')}</span>
                 </div>
-                <label htmlFor="script" className="text-sm font-semibold text-zinc-200">
-                  {t('studio.ai.script')}
-                </label>
-                <div className="relative mt-3">
-                  <textarea
-                    id="script"
-                    rows={5}
-                    value={text}
-                    maxLength={500}
-                    disabled={busy}
-                    onChange={(event) => setText(event.target.value)}
-                    placeholder={t('studio.ai.placeholder')}
-                    className="w-full resize-none rounded-xl border border-white/10 bg-black/25 px-4 py-3.5 pb-9 text-sm leading-6 text-zinc-100 outline-none transition placeholder:text-zinc-700 focus:border-violet/50 focus:ring-2 focus:ring-violet/10 disabled:opacity-60"
-                  />
-                  <span className={`absolute bottom-3 right-3 text-xs tabular-nums ${text.length >= 450 ? 'text-amber-300' : 'text-zinc-600'}`}>
-                    {text.length} / 500
-                  </span>
-                </div>
+                <AiTimelineEditor
+                  key={upload?.video_id ?? selectedTemplate?.id}
+                  duration={upload?.duration_seconds ?? selectedTemplate?.duration_seconds ?? 0}
+                  videoRef={videoRef}
+                  initialLines={selectedTemplate?.lines}
+                  videoAvailable={Boolean(inputPreview)}
+                  disabled={busy}
+                  onChange={handleAiLinesChange}
+                  onError={showEditorError}
+                />
                 <div className="mt-5">
                   <VoiceCards value={voiceStyle} onChange={setVoiceStyle} disabled={busy} />
                 </div>
@@ -1411,13 +1426,13 @@ function App() {
                 </div>
                 <button
                   type="button"
-                  disabled={!isOnline || !text.trim() || busy || (stage === 'completed' && aiDraftSignature === lastAiProcessSignature)}
+                  disabled={!isOnline || !aiLinesValid || busy || (stage === 'completed' && aiDraftSignature === lastAiProcessSignature)}
                   onClick={() => void handleAiProcess()}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-violet/90 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600"
                 >
                   <WandSparkles className="h-5 w-5" /> {t('studio.ai.create')}
                 </button>
-                {!text.trim() && (
+                {!aiLinesValid && (
                   <p className="mt-2 text-center text-xs text-zinc-600">
                     {t('studio.ai.write_first')}
                   </p>
@@ -1426,7 +1441,7 @@ function App() {
             )}
 
             {stage === 'processing' && (
-              <div className="mt-4 rounded-xl border border-lime/20 bg-lime/5 p-4">
+              <div ref={jobStatusRef} className="mt-4 scroll-mt-28 rounded-xl border border-lime/20 bg-lime/5 p-4">
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-lime/60">
                     {t('studio.job.status')}

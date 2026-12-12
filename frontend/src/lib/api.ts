@@ -161,6 +161,8 @@ export async function processVideo(payload: {
   burn_subtitles: boolean
   apply_lip_sync: boolean
   template_id?: string
+  /** Optional: voice each line at its own start time (one voice per "Ad:" speaker). */
+  timeline?: TimelineLine[]
 }): Promise<JobResponse> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/jobs/dubbing-ai`, {
