@@ -23,6 +23,7 @@ import { analyzeTake, type LevelSample } from '@/lib/coach/analysis';
 import { AUTO_STOP_TAIL_SECONDS, COACH_RECORDING_OPTIONS, COUNTDOWN_STEP_MS, METERING_INTERVAL_MS, VIBRATION_MS } from '@/lib/coach/recording';
 import { notifyDubReady } from '@/lib/notifications';
 import { readCachedScenes } from '@/lib/scene-cache';
+import { uploadProgressLabel } from '@/lib/upload-progress';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
   coachLineKey,
@@ -272,7 +273,9 @@ export default function SceneStudioScreen() {
     setJob(null);
     try {
       setBusyMessage('Sahne hazırlanıyor…');
-      const upload = await api.uploadTemplateVideo(template, token);
+      const upload = await api.uploadTemplateVideo(template, token, (fraction) => {
+        if (mounted.current) setBusyMessage(uploadProgressLabel(fraction));
+      });
       setBusyMessage('Kayıtlar gönderiliyor…');
       let nextJob = mode === 'ai'
         ? await api.submitAi({ videoId: upload.video_id, templateId: template.id, text: template.lines.map((line) => line.text).join(' '), voiceStyle, token: token!, options: { muteOriginalAudio, burnSubtitles, applyLipSync } })

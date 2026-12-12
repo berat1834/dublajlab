@@ -1,9 +1,10 @@
 import { fetch as expoFetch } from 'expo/fetch';
-import { File, Paths } from 'expo-file-system';
+import { File, Paths, UploadType } from 'expo-file-system';
 import type { VideoSource } from 'expo-video';
 import type { DemoPolicy, DubComment, DubbingExport, DubbingProject, EngagementProgress, JobResponse, MembershipPlan, PublicDub, TimelineLine, UploadResponse, User, VideoTemplate, VoiceStyle } from '@/types';
 import { API_BASE_URL, ApiError, messageFromErrorBody, request } from './http';
 import { PUBLIC_DUBS_PAGE_SIZE } from './public-dubs';
+import { parseUploadResult, uploadFraction } from './upload-progress';
 
 export { API_BASE_URL, ApiError };
 export const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_BASE_URL || 'https://www.dublajlab.com.tr').replace(/\/$/, '');
@@ -49,18 +50,38 @@ export function videoSource(path: string, token?: string | null): VideoSource {
 export function templateMediaUrl(path: string) { return /^https?:\/\//i.test(path) ? path : `${WEB_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`; }
 export function voicePreviewUrl(style: VoiceStyle) { return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(style)}`; }
 
-async function uploadFile(uri: string, _name: string, _mimeType: string, token?: string | null) {
-  const formData = new FormData();
-  formData.append('file', new File(uri));
-  return postMultipart<UploadResponse>('/api/video/upload', formData, token);
+export type UploadProgressHandler = (fraction: number) => void;
+
+// Kaynak video expo-file-system'in yerel yükleme göreviyle gönderilir: expo/fetch yükleme
+// ilerlemesi bildiremiyor, birkaç MB'lık video yavaş bağlantıda donmuş gibi görünüyordu.
+async function uploadFile(uri: string, _name: string, mimeType: string, token?: string | null, onProgress?: UploadProgressHandler) {
+  let result: { status: number; body: string };
+  try {
+    result = await new File(uri).upload(`${API_BASE_URL}/api/video/upload`, {
+      uploadType: UploadType.MULTIPART,
+      fieldName: 'file',
+      mimeType,
+      headers: authHeaders(token),
+      sessionType: 'foreground',
+      onProgress: onProgress
+        ? ({ bytesSent, totalBytes }) => {
+          const fraction = uploadFraction(bytesSent, totalBytes);
+          if (fraction !== null) onProgress(fraction);
+        }
+        : undefined,
+    });
+  } catch {
+    throw new Error('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+  }
+  return parseUploadResult<UploadResponse>(result.status, result.body);
 }
 
-async function uploadTemplateVideo(template: VideoTemplate, token?: string | null) {
+async function uploadTemplateVideo(template: VideoTemplate, token?: string | null, onProgress?: UploadProgressHandler) {
   if (!template.video_url) throw new Error('Bu sahnenin video dosyası bulunamadı.');
   const extension = template.video_url.split(/[?#]/)[0].match(/\.(mp4|mov|webm)$/i)?.[0] ?? '.mp4';
   const destination = new File(Paths.cache, `${template.id}${extension}`);
   const file = await File.downloadFileAsync(templateMediaUrl(template.video_url), destination, { idempotent: true });
-  return uploadFile(file.uri, `${template.id}${extension}`, 'video/mp4', token);
+  return uploadFile(file.uri, `${template.id}${extension}`, 'video/mp4', token, onProgress);
 }
 
 async function downloadExport(path: string, fileName: string, token?: string | null) {

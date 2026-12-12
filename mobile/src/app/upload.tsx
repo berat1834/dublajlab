@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetwork } from '@/context/NetworkContext';
 import { api, voicePreviewUrl } from '@/lib/api';
 import { notifyDubReady } from '@/lib/notifications';
+import { uploadProgressLabel } from '@/lib/upload-progress';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
 import { COUNTDOWN_FROM } from '@/store/coachSlice';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
@@ -128,7 +129,7 @@ export default function UploadStudioScreen() {
     }
     setBusy('Video güvenli biçimde yükleniyor…'); setError('');
     try {
-      const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token);
+      const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token, (fraction) => setBusy(uploadProgressLabel(fraction)));
       setLocalUri(asset.uri); setUpload(next); setLines([newLine(0, next.duration_seconds)]); setRecordings({}); setTakes({}); setJob(null); setLastCompletedSignature(null);
       dispatch(clearPendingVideo());
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
