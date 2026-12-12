@@ -7,9 +7,13 @@ import { WebView as NativeWebView } from 'react-native-webview';
 import { scoreColor } from '@/components/DubbingCoach';
 import { BackBar, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
-import { isAttemptLocationEnabled, setAttemptLocationEnabled } from '@/lib/coach/attempt-location';
+import { findCurrentPosition, isAttemptLocationEnabled, setAttemptLocationEnabled } from '@/lib/coach/attempt-location';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearCoachLocations, loadCoachHistory, selectCoachHistory, selectCoachMapPins } from '@/store/coachSlice';
+
+/** Her konum denemesinin (önce dengeli, sonra GPS) en uzun bekleme süresi. */
+const SHOW_LOCATION_TIMEOUT_MS = 10_000;
+const LOCATION_UNAVAILABLE_MESSAGE = 'Konum servisinin açık olduğundan emin olup tekrar dene. Kapalı alanda konum bulmak biraz sürebilir.';
 
 type MapWebViewHandle = { postMessage: (message: string) => void; reload: () => void };
 type MapWebViewProps = RefAttributes<MapWebViewHandle> & {
@@ -181,14 +185,19 @@ export default function RecordingMapScreen() {
         Alert.alert('Konum izni verilmedi', 'Konumunu haritada görmek için cihaz ayarlarından konum izni verebilirsin.');
         return;
       }
-      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const current = await findCurrentPosition(SHOW_LOCATION_TIMEOUT_MS)
+        ?? await Location.getLastKnownPositionAsync();
+      if (!current) {
+        Alert.alert('Konum alınamadı', LOCATION_UNAVAILABLE_MESSAGE);
+        return;
+      }
       mapRef.current?.postMessage(JSON.stringify({
         type: 'userLocation',
         latitude: current.coords.latitude,
         longitude: current.coords.longitude,
       }));
-    } catch (reason) {
-      Alert.alert('Konum alınamadı', reason instanceof Error ? reason.message : 'Konum servisini açıp tekrar deneyebilirsin.');
+    } catch {
+      Alert.alert('Konum alınamadı', LOCATION_UNAVAILABLE_MESSAGE);
     } finally {
       setLocating(false);
     }

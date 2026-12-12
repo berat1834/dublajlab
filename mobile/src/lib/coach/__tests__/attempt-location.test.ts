@@ -3,10 +3,10 @@ import * as Location from 'expo-location';
 
 import { getDatabase } from '@/lib/database';
 
-import { approximateCoordinate, captureAttemptLocation, isValidCoordinate, setAttemptLocationEnabled } from '../attempt-location';
+import { approximateCoordinate, captureAttemptLocation, findCurrentPosition, isValidCoordinate, setAttemptLocationEnabled } from '../attempt-location';
 
 jest.mock('expo-location', () => ({
-  Accuracy: { Balanced: 3 },
+  Accuracy: { Balanced: 3, High: 4 },
   requestForegroundPermissionsAsync: jest.fn(),
   getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
@@ -81,5 +81,20 @@ describe('setAttemptLocationEnabled', () => {
     location.requestForegroundPermissionsAsync.mockResolvedValue(granted);
     await expect(setAttemptLocationEnabled(true)).resolves.toBe(true);
     expect(db.runAsync).toHaveBeenCalledWith(expect.stringContaining('app_settings'), 'record_attempt_location', '1');
+  });
+});
+
+describe('findCurrentPosition', () => {
+  it('falls back to GPS accuracy when the balanced request fails', async () => {
+    location.getCurrentPositionAsync
+      .mockRejectedValueOnce(new Error('Current location is unavailable.'))
+      .mockResolvedValueOnce(position(41.0082, 28.9784));
+    await expect(findCurrentPosition(1000)).resolves.toEqual(position(41.0082, 28.9784));
+    expect(location.getCurrentPositionAsync.mock.calls).toEqual([[{ accuracy: 3 }], [{ accuracy: 4 }]]);
+  });
+
+  it('returns null when neither accuracy gives a position', async () => {
+    location.getCurrentPositionAsync.mockRejectedValue(new Error('GPS kapalı'));
+    await expect(findCurrentPosition(1000)).resolves.toBeNull();
   });
 });

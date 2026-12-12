@@ -51,16 +51,34 @@ export async function setAttemptLocationEnabled(enabled: boolean): Promise<boole
 }
 
 /** Güncel konumu en fazla `timeoutMs` bekler; süre dolarsa null döner ve zamanlayıcıyı temizler. */
-async function currentPositionWithin(timeoutMs: number) {
+async function currentPositionWithin(accuracy: Location.Accuracy, timeoutMs: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      Location.getCurrentPositionAsync({ accuracy }),
       new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); }),
     ]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Güncel konumu önce dengeli doğrulukla (Wi-Fi/baz istasyonu) ister; alınamazsa GPS'i açan
+ * yüksek doğrulukla bir kez daha dener. Dengeli istek GPS'i hiç açmaz: Wi-Fi'ı kapalı
+ * telefonlarda, kapalı alanda ve emülatörde tek başına "konum yok" hatasıyla biter.
+ * Her deneme en fazla `timeoutMs` sürer; ikisi de olmazsa null döner.
+ */
+export async function findCurrentPosition(timeoutMs: number): Promise<Location.LocationObject | null> {
+  for (const accuracy of [Location.Accuracy.Balanced, Location.Accuracy.High]) {
+    try {
+      const position = await currentPositionWithin(accuracy, timeoutMs);
+      if (position) return position;
+    } catch {
+      // Sonraki doğruluk düzeyi denenir.
+    }
+  }
+  return null;
 }
 
 /**
@@ -74,7 +92,7 @@ export async function captureAttemptLocation(): Promise<Coordinate | null> {
     const permission = await Location.getForegroundPermissionsAsync();
     if (!permission.granted) return null;
     const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS });
-    const position = lastKnown ?? await currentPositionWithin(CURRENT_POSITION_TIMEOUT_MS);
+    const position = lastKnown ?? await findCurrentPosition(CURRENT_POSITION_TIMEOUT_MS);
     if (!position) return null;
     const coordinate = { latitude: position.coords.latitude, longitude: position.coords.longitude };
     return isValidCoordinate(coordinate) ? approximateCoordinate(coordinate) : null;
