@@ -46,7 +46,7 @@ export function trackProductEvent(event: ProductEvent): void {
 }
 
 export function voicePreviewUrl(voiceStyle: VoiceStyle): string {
-  return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(voiceStyle)}?v=2`
+  return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(voiceStyle)}?v=3`
 }
 
 // Session cookies live on the API host. `include` is required when production

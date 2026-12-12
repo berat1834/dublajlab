@@ -381,3 +381,29 @@ def test_ffmpeg_signal_failure_returns_resource_message() -> None:
     )
 
     assert "sunucu kaynak sınırı" in FFmpegService._failure_detail(error)
+
+
+def test_voice_preview_does_not_cache_a_fallback_voice(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    calls: list[str] = []
+
+    async def fake_generate(text, voice_style, destination):
+        calls.append(voice_style.value)
+        destination.write_bytes(b"edge-mp3")
+        video_router.tts_service._providers[str(destination)] = "edge"
+        return destination
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setattr(video_router, "AUDIO_DIR", tmp_path)
+    monkeypatch.setattr(video_router.tts_service, "generate_voiceover", fake_generate)
+
+    first = client.get("/api/video/voice-preview/robot")
+    second = client.get("/api/video/voice-preview/robot")
+
+    assert first.status_code == 200
+    assert first.content == b"edge-mp3"
+    assert first.headers["cache-control"] == "no-store"
+    assert len(calls) == 2
+    assert not list(tmp_path.glob("voice-preview-robot-*"))

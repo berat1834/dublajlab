@@ -48,7 +48,7 @@ export function videoSource(path: string, token?: string | null): VideoSource {
   return token && isApiUrl ? { uri, headers: { Authorization: `Bearer ${token}` } } : uri;
 }
 export function templateMediaUrl(path: string) { return /^https?:\/\//i.test(path) ? path : `${WEB_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`; }
-export function voicePreviewUrl(style: VoiceStyle) { return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(style)}?v=2`; }
+export function voicePreviewUrl(style: VoiceStyle) { return `${API_BASE_URL}/api/video/voice-preview/${encodeURIComponent(style)}?v=3`; }
 
 export type UploadProgressHandler = (fraction: number) => void;
 

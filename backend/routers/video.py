@@ -46,7 +46,7 @@ async def preview_ai_voice(voice_style: VoiceStyle) -> FileResponse | Response:
     # The cache file is per preferred provider, so adding an ElevenLabs key
     # replaces old Edge/gTTS samples instead of serving them forever.
     provider = "elevenlabs" if elevenlabs_api_key() else "edge"
-    preview_path = AUDIO_DIR / f"voice-preview-{voice_style.value}-{provider}.mp3"
+    preview_path = AUDIO_DIR / f"voice-preview-{voice_style.value}-{provider}-v2.mp3"
     lock = voice_preview_locks[voice_style]
     async with lock:
         if not preview_path.is_file() or preview_path.stat().st_size == 0:
@@ -61,8 +61,10 @@ async def preview_ai_voice(voice_style: VoiceStyle) -> FileResponse | Response:
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Ses önizlemesi şu anda hazırlanamadı. Lütfen tekrar deneyin.",
                 ) from exc
-            if tts_service.provider_of(preview_path) == "gtts":
-                # Emergency fallback voice: serve it once, do not cache it.
+            produced_by = tts_service.provider_of(preview_path)
+            if produced_by is not None and produced_by != provider:
+                # A fallback voice (ElevenLabs or Edge failed): serve it once and
+                # do not cache it under the preferred provider's name.
                 content = preview_path.read_bytes()
                 preview_path.unlink(missing_ok=True)
                 return Response(content, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
