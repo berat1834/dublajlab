@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 
 import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { appendUniqueDubs, PUBLIC_DUBS_PAGE_SIZE } from '@/lib/public-dubs';
 import type { PublicDub } from '@/types';
 
 export default function CommunityScreen() {
@@ -13,18 +14,40 @@ export default function CommunityScreen() {
   const [dubs, setDubs] = useState<PublicDub[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Server rows fetched so far; differs from dubs.length when a page repeats a dub.
+  const nextOffset = useRef(0);
 
   const loadDubs = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      setDubs(await api.publicDubs(token));
+      const page = await api.publicDubs(token);
+      setDubs(page);
+      nextOffset.current = page.length;
+      setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Dublajlar alınamadı.');
     } finally {
       setLoading(false);
     }
   }, [token]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await api.publicDubs(token, nextOffset.current);
+      nextOffset.current += page.length;
+      setDubs((current) => appendUniqueDubs(current, page));
+      setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE);
+    } catch (reason) {
+      Alert.alert('Daha fazla dublaj yüklenemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, token]);
 
   useEffect(() => {
     // Initial remote-data hydration is intentionally performed on dependency change.
@@ -49,13 +72,22 @@ export default function CommunityScreen() {
             <BrandHeader eyebrow="Topluluk" title="Yeni dublajlar" />
             {dubs.length ? (
               <View style={styles.summary}>
-                <Text style={styles.summaryNumber}>{dubs.length}</Text>
+                <Text style={styles.summaryNumber}>{dubs.length}{hasMore ? '+' : ''}</Text>
                 <Text style={styles.summaryLabel}>yayınlanan dublaj</Text>
                 <Text style={styles.summaryNumber}>{totalReactions}</Text>
                 <Text style={styles.summaryLabel}>toplam beğeni</Text>
               </View>
             ) : null}
           </>
+        }
+        ListFooterComponent={
+          hasMore && dubs.length ? (
+            <View style={styles.footer}>
+              {loadingMore
+                ? <ActivityIndicator color={theme.green} />
+                : <ActionButton label="Daha fazla yükle" onPress={() => void loadMore()} />}
+            </View>
+          ) : undefined
         }
         ListEmptyComponent={
           <EmptyState
@@ -97,6 +129,7 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 30 },
+  footer: { marginHorizontal: 20, marginTop: 4, minHeight: 48, justifyContent: 'center' },
   summary: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 7, marginHorizontal: 20, marginBottom: 18, padding: 16, borderRadius: 18, backgroundColor: theme.greenDark },
   summaryNumber: { color: theme.green, fontSize: 21, fontWeight: '900' },
   summaryLabel: { color: '#d9f99d', marginRight: 10 },

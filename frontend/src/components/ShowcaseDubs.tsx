@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, CheckCircle2, MessageSquare, Download, Flag } from 'lucide-react'
-import { getPublicDub, getPublicDubs, toggleLikePublicDub, recordViewPublicDub, type PublicDub, absoluteApiUrl } from '../lib/api'
+import { appendUniqueDubs, getPublicDub, getPublicDubs, PUBLIC_DUBS_PAGE_SIZE, toggleLikePublicDub, recordViewPublicDub, type PublicDub, absoluteApiUrl } from '../lib/api'
 import { ReportModal } from './ReportModal'
 import { PublicDubComments } from './PublicDubComments'
 import type { Tab, User } from '../types'
@@ -12,6 +12,10 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
   const [dubs, setDubs] = useState<PublicDub[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  // Server rows fetched so far; differs from dubs.length when a page repeats a dub.
+  const nextOffset = useRef(0)
   const [reportingProjectId, setReportingProjectId] = useState<string | null>(null)
   const [commentingProjectId, setCommentingProjectId] = useState<string | null>(null)
   const [previewDub, setPreviewDub] = useState<PublicDub | null>(null)
@@ -22,6 +26,8 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
       try {
         const data = await getPublicDubs()
         setDubs(data)
+        nextOffset.current = data.length
+        setHasMore(data.length === PUBLIC_DUBS_PAGE_SIZE)
       } catch {
         setLoadError(true)
       } finally {
@@ -50,6 +56,21 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
       .then(openShared)
       .catch(() => onToast(t('dubs.shared_not_found')))
   }, [dubs, loading, onToast, t])
+
+  const loadMore = async () => {
+    if (loadingMore) return
+    setLoadingMore(true)
+    try {
+      const page = await getPublicDubs(nextOffset.current)
+      nextOffset.current += page.length
+      setDubs(currentDubs => appendUniqueDubs(currentDubs, page))
+      setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE)
+    } catch {
+      onToast(t('dubs.load_more_failed'))
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const handleLikeToggle = async (dub: PublicDub) => {
     if (!currentUser) {
@@ -148,6 +169,7 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
           <div className="w-8 h-8 border-4 border-lime-400 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : dubs.length > 0 ? (
+        <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {dubs.map((dub) => (
             <div key={dub.project_id} className="group overflow-hidden rounded-2xl border border-white/10 bg-surface/80 shadow-card transition hover:border-white/20">
@@ -210,6 +232,19 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
             </div>
           ))}
         </div>
+        {hasMore && (
+          <div className="mt-8 flex justify-center">
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="rounded-xl border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-bold text-white transition hover:border-white/30 hover:bg-white/[0.08] disabled:cursor-wait disabled:opacity-60"
+            >
+              {loadingMore ? t('dubs.loading_more') : t('dubs.load_more')}
+            </button>
+          </div>
+        )}
+        </>
       ) : (
         <div className="rounded-3xl border border-white/10 bg-white/[0.025] px-6 py-14 text-center shadow-card">
           <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-lime/20 bg-lime/10 text-lime">

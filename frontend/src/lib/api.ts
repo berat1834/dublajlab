@@ -509,11 +509,24 @@ export interface PublicDub {
   liked_by_me: boolean
 }
 
-export async function getPublicDubs(): Promise<PublicDub[]> {
-  const response = await fetch(`${API_BASE_URL}/api/public/dubs`, {
+/** Page size of the public feed; the backend default is the same. */
+export const PUBLIC_DUBS_PAGE_SIZE = 24
+
+export async function getPublicDubs(offset = 0, limit = PUBLIC_DUBS_PAGE_SIZE): Promise<PublicDub[]> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  const response = await fetch(`${API_BASE_URL}/api/public/dubs?${query}`, {
     method: 'GET'
   })
   return parseResponse<PublicDub[]>(response)
+}
+
+/**
+ * Appends a feed page, skipping dubs already shown. A dub published while the
+ * visitor scrolls shifts later pages by one, so a page can repeat an item.
+ */
+export function appendUniqueDubs(current: PublicDub[], page: PublicDub[]): PublicDub[] {
+  const seen = new Set(current.map((dub) => dub.project_id))
+  return [...current, ...page.filter((dub) => !seen.has(dub.project_id))]
 }
 
 export async function getPublicDub(projectId: string): Promise<PublicDub> {

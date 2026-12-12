@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import type { VideoSource } from 'expo-video';
 import type { DemoPolicy, DubComment, DubbingExport, DubbingProject, EngagementProgress, JobResponse, MembershipPlan, PublicDub, TimelineLine, UploadResponse, User, VideoTemplate, VoiceStyle } from '@/types';
 import { API_BASE_URL, ApiError, messageFromErrorBody, request } from './http';
+import { PUBLIC_DUBS_PAGE_SIZE } from './public-dubs';
 
 export { API_BASE_URL, ApiError };
 export const WEB_BASE_URL = (process.env.EXPO_PUBLIC_WEB_BASE_URL || 'https://www.dublajlab.com.tr').replace(/\/$/, '');
@@ -110,7 +111,8 @@ export const api = {
   demoPolicy: () => request<DemoPolicy>('/api/system/demo-policy'),
   templates: () => request<VideoTemplate[]>('/api/templates'),
   template: (id: string) => request<VideoTemplate>(`/api/templates/${encodeURIComponent(id)}`),
-  publicDubs: (token?: string | null) => request<PublicDub[]>('/api/public/dubs', { token }),
+  publicDubs: (token?: string | null, offset = 0) =>
+    request<PublicDub[]>(`/api/public/dubs?limit=${PUBLIC_DUBS_PAGE_SIZE}&offset=${offset}`, { token }),
   publicDub: (id: string, token?: string | null) => request<PublicDub>(`/api/public/dubs/${id}`, { token }),
   publicDubComments: (id: string, token?: string | null) => request<DubComment[]>(`/api/public/dubs/${id}/comments`, { token }),
   addComment: (id: string, body: string, token: string) => request<DubComment>(`/api/public/dubs/${id}/comments`, { method: 'POST', body: { body }, token }),
