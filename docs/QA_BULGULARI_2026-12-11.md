@@ -30,7 +30,7 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 
 > **Durum:** 4-8 numaralı bulgular düzeltildi ve canlıya çıktı (commit f030ff8).
 >
-> **Durum (9-14):** Düzeltildi ve canlıya çıktı (commit edd4772). 13. maddede yalnızca export sahipliği zorunlu hale getirildi. Önizleme (`/api/video/preview/{id}`) bilerek açık bırakıldı: web bu adresi `<video>` etiketiyle açıyor, oturum kontrolü bazı tarayıcılarda önizlemeyi bozabilir. Kimlik UUID olduğu için risk düşük. Herkese açık dublaj listesi artık 24'erli sayfalanıyor; web ve mobilde "daha fazla yükle" düğmesi henüz yok.
+> **Durum (9-14):** Düzeltildi ve canlıya çıktı (commit edd4772). 13. maddede yalnızca export sahipliği zorunlu hale getirildi. Önizleme (`/api/video/preview/{id}`) bilerek açık bırakıldı: web bu adresi `<video>` etiketiyle açıyor, oturum kontrolü bazı tarayıcılarda önizlemeyi bozabilir. Kimlik UUID olduğu için risk düşük. Herkese açık dublaj listesi artık 24'erli sayfalanıyor. 12 Aralık 2026'dan itibaren web ve mobil akışta "Daha fazla yükle" düğmesi de var.
 
 | # | Sorun | Senaryo | Doğrulama |
 |---|---|---|---|
@@ -48,7 +48,7 @@ Testlerin hepsi geçtiği için aşağıdaki hatalar, testlerin kapsamadığı s
 
 ## Düşük öncelik / iyileştirme
 
-> **Durum (15-25):** Düzeltildi ve canlıya çıktı (commit e893ca4). İstisna: 24. madde yalnızca `dublajlab-sigma.vercel.app` için çalışıyor. `dublajlab.vercel.app` bu depodan deploy edilmeyen ayrı ve eski bir Vercel projesi (eski "çok oyunculu" sürümü gösteriyor). Vercel panelinden silinmesi ya da www adresine yönlendirilmesi gerekiyor. Not: hazır sahne videoları gerçek sahne değil, renkli test desenleri; ürün açısından değiştirilmeleri gerekiyor.
+> **Durum (15-25):** Düzeltildi ve canlıya çıktı (commit e893ca4). İstisna: 24. madde yalnızca `dublajlab-sigma.vercel.app` için çalışıyor. `dublajlab.vercel.app` bu depodan deploy edilmeyen ayrı ve eski bir Vercel projesi (eski "çok oyunculu" sürümü gösteriyor). Vercel panelinden silinmesi ya da www adresine yönlendirilmesi gerekiyor. Hazır sahne videoları artık renkli test desenleri değil. 11 Aralık 2026'da Tears of Steel filminden (Blender Foundation, CC BY 3.0) beş gerçek diyalog sahnesiyle değiştirildi (commit df351cd).
 
 | # | Sorun | Doğrulama |
 |---|---|---|
