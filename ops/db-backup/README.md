@@ -64,7 +64,7 @@ Restoring overwrites data, so restore into a fresh database first and check the 
 Run the script against a local Postgres and MinIO bucket. The image's entrypoint is the script itself.
 
 ```sh
-docker build -t dublaj-db-backup ops/db-backup
+docker build -f ops/db-backup/Dockerfile -t dublaj-db-backup .
 docker run --rm -e DATABASE_URL=... -e S3_BUCKET=... -e S3_ENDPOINT_URL=... \
   -e AWS_ACCESS_KEY_ID=... -e AWS_SECRET_ACCESS_KEY=... dublaj-db-backup
 ```

@@ -15,7 +15,8 @@ ENV AWS_REQUEST_CHECKSUM_CALCULATION=when_required \
 # Path-style URLs (endpoint/bucket/key) work with R2 and with any endpoint host.
 RUN mkdir -p /root/.aws && printf '[default]\ns3 =\n    addressing_style = path\n' > /root/.aws/config
 
-COPY backup.sh /usr/local/bin/backup.sh
+# Build context is the repository root, as on Railway (like backend/Dockerfile).
+COPY ops/db-backup/backup.sh /usr/local/bin/backup.sh
 RUN chmod +x /usr/local/bin/backup.sh
 
 # The postgres image's entrypoint would start a server; run the backup instead.
