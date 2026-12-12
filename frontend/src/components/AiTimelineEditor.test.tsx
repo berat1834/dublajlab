@@ -75,3 +75,63 @@ describe('AiTimelineEditor', () => {
     expect(lines[1]).toMatchObject({ start: 7.34, end: 10.34, text: 'Tavşan: Ne yapıyorsunuz siz?!' })
   })
 })
+
+describe('AiTimelineEditor auto placement', () => {
+  let container: HTMLDivElement
+  let root: Root
+
+  beforeEach(() => {
+    ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    window.localStorage.setItem('dublajlab-language', 'TR')
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+    window.localStorage.clear()
+    vi.unstubAllGlobals()
+  })
+
+  it('applies the suggested slots and announces the method', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ method: 'speech', slots: [{ start: 2, end: 4 }, { start: 15, end: 17.5 }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const onChange = vi.fn()
+    const onNotice = vi.fn()
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AiTimelineEditor
+            duration={18}
+            videoRef={createRef<HTMLVideoElement>()}
+            videoId="video-1"
+            initialLines={[
+              { id: 'a', start: 0, end: 3, text: 'Sincap: Bugün bu kelebek benim!' },
+              { id: 'b', start: 3, end: 6, text: 'Tavşan: Ne yapıyorsunuz siz?!' },
+            ]}
+            onChange={onChange}
+            onError={vi.fn()}
+            onNotice={onNotice}
+          />
+        </LanguageProvider>,
+      )
+    })
+    const autoButton = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Otomatik yerleştir'))
+    await act(async () => autoButton?.click())
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string)
+    expect(body).toEqual({ video_id: 'video-1', lines: ['Sincap: Bugün bu kelebek benim!', 'Tavşan: Ne yapıyorsunuz siz?!'] })
+    const [lines, valid] = onChange.mock.calls[onChange.mock.calls.length - 1]
+    expect(valid).toBe(true)
+    expect(lines.map((line: TimelineLine) => [line.start, line.end])).toEqual([[2, 4], [15, 17.5]])
+    expect(onNotice).toHaveBeenCalledWith('Replikler videodaki konuşmalara yerleştirildi.')
+  })
+})

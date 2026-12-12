@@ -148,6 +148,30 @@ export default function UploadStudioScreen() {
 
   const updateLine = useCallback((id: string, update: Partial<TimelineLine>) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...update } : line)), []);
   const addLine = useCallback(() => { if (!upload) return; setLines((current) => [...current, newLine(current.length, upload.duration_seconds)]); }, [upload]);
+  const [placing, setPlacing] = useState(false);
+  const autoPlace = useCallback(async () => {
+    if (!upload) return;
+    if (lines.some((line) => !line.text.trim())) {
+      Alert.alert('Metin gerekli', 'Otomatik yerleştirmeden önce her repliğe metin yaz.');
+      return;
+    }
+    setPlacing(true);
+    try {
+      const ordered = [...lines].sort((a, b) => a.start - b.start);
+      const result = await api.suggestTimeline(upload.video_id, ordered.map((line) => line.text.trim()), token);
+      const byId = new Map(ordered.map((line, index) => [line.id, result.slots[index]]));
+      setLines((current) => current.map((line) => {
+        const slot = byId.get(line.id);
+        return slot ? { ...line, start: slot.start, end: slot.end } : line;
+      }));
+      setRecordings({}); setTakes({});
+      Alert.alert('Replikler yerleştirildi', result.method === 'speech' ? 'Replikler videodaki konuşmalara yerleştirildi.' : 'Videoda konuşma bulunamadı; replikler uzunluklarına göre yayıldı. İstersen zamanlara ince ayar yapabilirsin.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Replikler otomatik yerleştirilemedi.');
+    } finally {
+      setPlacing(false);
+    }
+  }, [lines, token, upload]);
 
   useEffect(() => {
     alive.current = true;
@@ -344,7 +368,10 @@ export default function UploadStudioScreen() {
           {canFitRecording ? <Pressable accessibilityRole="button" style={styles.fitButton} onPress={() => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) })}><Text style={styles.fitButtonText}>Aralığı konuşmama göre uzat ({formatTime(fittedEnd)})</Text></Pressable> : null}
         </> : null}
       </View>;})}
-      <Pressable style={styles.add} onPress={addLine}><Text style={styles.addText}>+ Replik ekle</Text></Pressable>
+      <View style={styles.row}>
+        <Pressable style={[styles.add, styles.autoPlace, (placing || Boolean(busy)) && styles.buttonDisabled]} disabled={placing || Boolean(busy)} onPress={() => void autoPlace()}><Text style={styles.addText}>{placing ? 'Yerleştiriliyor…' : '✨ Otomatik yerleştir'}</Text></Pressable>
+        <Pressable style={[styles.add, styles.autoPlace]} onPress={addLine}><Text style={styles.addText}>+ Replik ekle</Text></Pressable>
+      </View>
       <Text style={styles.heading}>Export ayarları</Text>
       {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı göm' }]), ...(mode !== 'subtitles' && lipSyncEnabled ? [{ key: 'applyLipSync', label: 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
       <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
@@ -357,7 +384,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 45 }, picker: { padding: 20, gap: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border }, pickerCopy: { color: theme.muted, lineHeight: 22 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' }, change: { color: theme.purple, textAlign: 'center', fontWeight: '800', padding: 12 },
   heading: { color: theme.text, fontSize: 19, fontWeight: '900', marginTop: 20, marginBottom: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, choice: { flex: 1, padding: 13, borderRadius: 13, alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, active: { borderColor: theme.green, backgroundColor: theme.greenDark }, choiceText: { color: theme.text, fontWeight: '900' },
   ethics: { padding: 15, gap: 10, borderRadius: 16, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 5 }, checkbox: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: theme.muted }, checkboxChecked: { backgroundColor: theme.green, borderColor: theme.green }, checkboxText: { color: theme.background, fontWeight: '900' }, confirmText: { flex: 1, color: theme.text, lineHeight: 19, fontSize: 13 }, legalLink: { color: theme.green, textAlign: 'center', fontWeight: '800', padding: 10 },
-  line: { padding: 15, borderRadius: 17, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, lineHead: { flexDirection: 'row', justifyContent: 'space-between' }, lineLabel: { color: theme.purple, fontSize: 11, fontWeight: '900' }, remove: { color: '#fda4af', fontWeight: '800' }, input: { minHeight: 65, color: theme.text, textAlignVertical: 'top', marginVertical: 10, padding: 11, borderRadius: 12, backgroundColor: theme.background }, timingLabel: { color: theme.text, fontSize: 13, fontWeight: '800', marginTop: 4, marginBottom: 8 }, timeField: { gap: 5 }, timeLabel: { color: theme.muted, fontSize: 11, fontWeight: '700' }, time: { width: 100, color: theme.text, textAlign: 'center', padding: 10, borderRadius: 10, backgroundColor: theme.background }, to: { color: theme.muted, marginTop: 17 }, record: { alignItems: 'center', marginTop: 11, padding: 12, borderRadius: 12, backgroundColor: theme.surfaceRaised }, recording: { backgroundColor: '#4c101d' }, recordText: { color: theme.text, fontWeight: '900' }, add: { alignItems: 'center', padding: 13, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, borderColor: theme.green }, addText: { color: theme.green, fontWeight: '900' },
+  line: { padding: 15, borderRadius: 17, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, lineHead: { flexDirection: 'row', justifyContent: 'space-between' }, lineLabel: { color: theme.purple, fontSize: 11, fontWeight: '900' }, remove: { color: '#fda4af', fontWeight: '800' }, input: { minHeight: 65, color: theme.text, textAlignVertical: 'top', marginVertical: 10, padding: 11, borderRadius: 12, backgroundColor: theme.background }, timingLabel: { color: theme.text, fontSize: 13, fontWeight: '800', marginTop: 4, marginBottom: 8 }, timeField: { gap: 5 }, timeLabel: { color: theme.muted, fontSize: 11, fontWeight: '700' }, time: { width: 100, color: theme.text, textAlign: 'center', padding: 10, borderRadius: 10, backgroundColor: theme.background }, to: { color: theme.muted, marginTop: 17 }, record: { alignItems: 'center', marginTop: 11, padding: 12, borderRadius: 12, backgroundColor: theme.surfaceRaised }, recording: { backgroundColor: '#4c101d' }, recordText: { color: theme.text, fontWeight: '900' }, add: { alignItems: 'center', padding: 13, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, borderColor: theme.green }, addText: { color: theme.green, fontWeight: '900' }, autoPlace: { flex: 1 },
   setting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 13, borderRadius: 13, backgroundColor: theme.surface, marginBottom: 8 }, settingText: { color: theme.text, fontWeight: '800' }, error: { color: '#fecdd3', backgroundColor: '#3f1019', borderRadius: 14, padding: 13, lineHeight: 20, marginTop: 12 },
   voiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, voiceCard: { width: '48%', borderRadius: 13, overflow: 'hidden', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, voiceCardSelected: { borderColor: theme.green, backgroundColor: theme.greenDark }, voiceSelect: { padding: 12 }, voiceChoiceText: { color: theme.text, fontWeight: '900', fontSize: 13 }, voicePreview: { alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border, backgroundColor: theme.surfaceRaised }, voicePreviewText: { color: theme.green, fontWeight: '900', fontSize: 12 }, aiHint: { color: theme.muted, fontSize: 12, lineHeight: 18, marginTop: 8 }, aiHintStrong: { color: theme.text, fontWeight: '800' },
   rangeText: { color: theme.green, fontSize: 12, lineHeight: 18, marginTop: 10 }, seekBarTouch: { height: 32, justifyContent: 'center', marginTop: 4 }, seekBarTrack: { height: 5, borderRadius: 3, backgroundColor: theme.border }, seekBarFill: { height: 5, borderRadius: 3, backgroundColor: theme.green }, seekBarThumb: { position: 'absolute', top: -5, width: 15, height: 15, marginLeft: -7, borderRadius: 8, backgroundColor: theme.green, borderWidth: 2, borderColor: theme.text }, seekRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }, seekButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, seekText: { color: theme.text, fontWeight: '900', fontSize: 12 }, seekStatus: { flex: 1, alignItems: 'center' }, seekStatusText: { color: theme.muted, fontVariant: ['tabular-nums'], fontSize: 12 },

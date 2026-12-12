@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.config import AUDIO_DIR
-from backend.models import UploadResponse, VoiceStyle
+from backend.config import AUDIO_DIR, TEMP_DIR
+from backend.models import AutoTimelineRequest, AutoTimelineResponse, TimelineSlot, UploadResponse, VoiceStyle
 from backend.services.ffmpeg_service import FFmpegService, MediaProcessingError
 from backend.services.file_storage import FileStorageService
 from backend.services.tts_service import TTSService, elevenlabs_api_key
@@ -16,10 +17,13 @@ from backend import models_db
 from backend.routers.auth_router import get_current_user_optional
 from backend.services.media_access import retention_has_expired
 from backend.services.public_demo_service import resolve_media_request_policy
+from backend.services.membership_service import has_active_vip
+from backend.services import auto_timeline
 
 
 # Export işleri /api/jobs/* üzerinden kuyrukla çalışır; eski senkron
 # /api/video/process uç noktaları kaldırıldı.
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/video", tags=["video"])
 
 storage_service = FileStorageService()
@@ -75,6 +79,63 @@ async def preview_ai_voice(voice_style: VoiceStyle) -> FileResponse | Response:
         filename=f"dublajlab-{voice_style.value}-preview.mp3",
         content_disposition_type="inline",
         headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
+    )
+
+
+async def _speech_words(
+    video_id: str,
+    metadata: dict,
+    current_user: models_db.User | None,
+) -> list[auto_timeline.SpeechWord]:
+    """Word timestamps of the video's speech; transcribed once and kept in the metadata.
+
+    Only for active VIP accounts with an ElevenLabs key, because transcription
+    costs ElevenLabs credits. Any failure means "no speech known".
+    """
+
+    if "speech_words" in metadata:
+        return [auto_timeline.SpeechWord(*item) for item in metadata["speech_words"]]
+    api_key = elevenlabs_api_key()
+    if not api_key or not metadata.get("has_audio") or not has_active_vip(current_user):
+        return []
+    audio_path = TEMP_DIR / f"{video_id}-speech.mp3"
+    try:
+        video_path = storage_service.get_video_path(video_id)
+        await asyncio.to_thread(ffmpeg_service.extract_speech_audio, video_path, audio_path)
+        words = await auto_timeline.transcribe_words(audio_path, api_key)
+    except Exception as exc:  # STT is a best-effort hint; the estimate still works.
+        logger.warning("Speech analysis failed for %s: %s", video_id, exc)
+        return []
+    finally:
+        audio_path.unlink(missing_ok=True)
+    metadata["speech_words"] = [[word.start, word.end, word.speaker] for word in words]
+    storage_service.save_video_metadata(video_id, metadata)
+    return words
+
+
+@router.post("/auto-timeline", response_model=AutoTimelineResponse)
+async def suggest_timeline(
+    payload: AutoTimelineRequest,
+    current_user: models_db.User | None = Depends(get_current_user_optional),
+) -> AutoTimelineResponse:
+    """Suggest a start/end time for every line: on the detected speech, or spread by length."""
+
+    metadata = storage_service.get_video_metadata(payload.video_id)
+    owner_id = metadata.get("owner_user_id")
+    if owner_id and (current_user is None or current_user.id != owner_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Video bulunamadı.")
+    duration = float(metadata["duration_seconds"])
+
+    words = await _speech_words(payload.video_id, metadata, current_user)
+    utterances = auto_timeline.group_utterances(words)
+    slots = auto_timeline.place_on_utterances(payload.lines, utterances, duration)
+    method = "speech"
+    if slots is None:
+        slots = auto_timeline.place_by_estimate(payload.lines, duration)
+        method = "estimate"
+    return AutoTimelineResponse(
+        method=method,
+        slots=[TimelineSlot(start=start, end=end) for start, end in slots],
     )
 
 

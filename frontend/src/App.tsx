@@ -1402,8 +1402,10 @@ function App() {
                   initialLines={selectedTemplate?.lines}
                   videoAvailable={Boolean(inputPreview)}
                   disabled={busy}
+                  videoId={upload?.video_id}
                   onChange={handleAiLinesChange}
                   onError={showEditorError}
+                  onNotice={(message) => showToast(message, 'success')}
                 />
                 <div className="mt-5">
                   <VoiceCards value={voiceStyle} onChange={setVoiceStyle} disabled={busy} />

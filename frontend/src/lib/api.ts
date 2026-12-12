@@ -153,6 +153,29 @@ export async function fetchDemoPolicy(): Promise<DemoPolicy> {
   }
 }
 
+export interface AutoTimelineResult {
+  /** "speech": laid on the video's detected speech; "estimate": spread by line length. */
+  method: 'speech' | 'estimate'
+  slots: { start: number; end: number }[]
+}
+
+/** Ask the server where each line should go in the video ("Otomatik yerleştir"). */
+export async function suggestTimeline(videoId: string, lines: string[]): Promise<AutoTimelineResult> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/video/auto-timeline`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video_id: videoId, lines }),
+    })
+    return parseResponse<AutoTimelineResult>(response)
+  } catch (error) {
+    if (error instanceof TypeError) {
+      throw backendConnectionError()
+    }
+    throw error
+  }
+}
+
 export async function processVideo(payload: {
   video_id: string
   text: string

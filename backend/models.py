@@ -124,6 +124,34 @@ class DubbingLine(BaseModel):
 ProcessRequest.model_rebuild()
 
 
+class AutoTimelineRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    video_id: str = Field(min_length=1)
+    lines: list[str] = Field(min_length=1, max_length=20)
+
+    @field_validator("lines")
+    @classmethod
+    def lines_must_have_text(cls, value: list[str]) -> list[str]:
+        cleaned = [line.strip() for line in value]
+        if any(not line for line in cleaned):
+            raise ValueError("Otomatik yerleştirme için her replikte metin olmalıdır.")
+        if any(len(line) > 300 for line in cleaned):
+            raise ValueError("Bir replik en fazla 300 karakter olabilir.")
+        return cleaned
+
+
+class TimelineSlot(BaseModel):
+    start: float
+    end: float
+
+
+class AutoTimelineResponse(BaseModel):
+    method: str
+    """"speech" (laid on the detected speech) or "estimate" (spread by line length)."""
+    slots: list[TimelineSlot]
+
+
 class SubtitleProcessRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Clock3, Crosshair, Play, Plus, Trash2 } from 'lucide-react'
+import { Clock3, Crosshair, LoaderCircle, Play, Plus, Sparkles, Trash2 } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
 import { findOverlappingLineIds } from '../lib/timelineValidation'
 import { AI_TIMELINE_MAX_CHARS, findInvalidAiLines } from '../lib/aiTimeline'
+import { suggestTimeline } from '../lib/api'
 
 const MAX_LINES = 20
 
@@ -15,8 +16,11 @@ interface AiTimelineEditorProps {
   initialLines?: TimelineLine[]
   videoAvailable?: boolean
   disabled?: boolean
+  /** Uploaded video id; without it "Otomatik yerleştir" is unavailable. */
+  videoId?: string
   onChange: (lines: TimelineLine[], valid: boolean) => void
   onError: (message: string) => void
+  onNotice?: (message: string) => void
 }
 
 /**
@@ -29,8 +33,10 @@ export function AiTimelineEditor({
   initialLines,
   videoAvailable = true,
   disabled = false,
+  videoId,
   onChange,
   onError,
+  onNotice,
 }: AiTimelineEditorProps) {
   const { t } = useLanguage()
   const [lines, setLines] = useState<TimelineLine[]>(() =>
@@ -44,6 +50,34 @@ export function AiTimelineEditor({
   useEffect(() => {
     onChange(lines, valid)
   }, [lines, onChange, valid])
+
+  const [placing, setPlacing] = useState(false)
+  const canAutoPlace = Boolean(videoId) && lines.every((line) => line.text.trim()) && !disabled && !placing
+
+  const autoPlace = async () => {
+    if (!videoId) return
+    if (lines.some((line) => !line.text.trim())) {
+      onError(t('studio.ai.auto_needs_text'))
+      return
+    }
+    setPlacing(true)
+    try {
+      const ordered = [...lines].sort((a, b) => a.start - b.start)
+      const result = await suggestTimeline(videoId, ordered.map((line) => line.text.trim()))
+      const byId = new Map(ordered.map((line, index) => [line.id, result.slots[index]]))
+      setLines((current) =>
+        current.map((line) => {
+          const slot = byId.get(line.id)
+          return slot ? { ...line, start: slot.start, end: slot.end } : line
+        }),
+      )
+      onNotice?.(result.method === 'speech' ? t('studio.ai.auto_done_speech') : t('studio.ai.auto_done_estimate'))
+    } catch (error) {
+      onError(error instanceof Error ? error.message : t('studio.ai.auto_failed'))
+    } finally {
+      setPlacing(false)
+    }
+  }
 
   const updateLine = (id: string, patch: Partial<TimelineLine>) =>
     setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)))
@@ -98,14 +132,26 @@ export function AiTimelineEditor({
             {t('timeline.video_duration').replace('{duration}', duration.toFixed(2))}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={addLine}
-          disabled={disabled}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/20 hover:bg-white/5 disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t('timeline.add')}
-        </button>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => void autoPlace()}
+            disabled={!canAutoPlace}
+            title={t('studio.ai.auto_hint')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-violet/40 bg-violet/10 px-3 py-2 text-xs font-semibold text-violet transition hover:bg-violet/20 disabled:opacity-40"
+          >
+            {placing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {placing ? t('studio.ai.auto_running') : t('studio.ai.auto_place')}
+          </button>
+          <button
+            type="button"
+            onClick={addLine}
+            disabled={disabled || placing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/20 hover:bg-white/5 disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" /> {t('timeline.add')}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3 lg:max-h-[520px] lg:overflow-y-auto lg:pr-1">

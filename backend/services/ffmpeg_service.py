@@ -210,6 +210,17 @@ class FFmpegService:
         except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             raise MediaProcessingError("Ses dosyası okunamadı.") from exc
 
+    def extract_speech_audio(self, video_path: Path, output_path: Path, max_seconds: float = 120.0) -> Path:
+        """Small mono MP3 of the video's sound, for speech-to-text."""
+        self._run(
+            [self.ffmpeg_binary, "-y", "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000",
+             "-t", f"{max_seconds:.0f}", "-c:a", "libmp3lame", "-b:a", "48k", str(output_path)],
+            "Videonun sesi analiz için hazırlanamadı.",
+        )
+        if not output_path.is_file() or output_path.stat().st_size == 0:
+            raise MediaProcessingError("Videonun sesi analiz için hazırlanamadı.")
+        return output_path
+
     def fit_audio(self, source_path: Path, max_seconds: float, output_path: Path) -> float:
         """Speed a voice line up (at most MAX_FIT_TEMPO) so it fits `max_seconds`.
 
