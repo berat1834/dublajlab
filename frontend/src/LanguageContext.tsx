@@ -169,6 +169,7 @@ const translations: Record<string, Record<Language, string>> = {
   'studio.upload_rights.confirm': { TR: 'Bu videoyu kullanma hakkım olduğunu ve içerik kurallarına uyacağımı onaylıyorum.', EN: 'I confirm I have the right to use this video and will follow the content rules.' },
   'studio.draft.warning': { TR: 'Bu çalışma tarayıcıda yedeklenmiyor. Sayfayı yenilemek veya kapatmak seçili videoyu, kayıtları ve düzenlemeleri kaybettirebilir.', EN: 'This work is not backed up in the browser. Refreshing or closing the page may discard the selected video, recordings, and edits.' },
   'studio.video.validating': { TR: 'Video doğrulanıyor', EN: 'Validating video' },
+  'studio.video.uploading': { TR: 'Video yükleniyor', EN: 'Uploading video' },
   'studio.video.checking': { TR: 'Süre ve format kontrol ediliyor…', EN: 'Checking duration and format…' },
   'studio.video.ready': { TR: 'Video kullanıma hazır', EN: 'Video is ready' },
   'studio.editor.eyebrow': { TR: '02 / Dublaj stüdyosu', EN: '02 / Dubbing studio' },

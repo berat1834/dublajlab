@@ -79,21 +79,40 @@ function backendConnectionError() {
   return new Error(translate('api.network_error', storedLanguage()))
 }
 
-export async function uploadVideo(file: File): Promise<UploadResponse> {
+/** Upload progress: the fraction of the request body sent, from 0 to 1. */
+export type UploadProgressHandler = (fraction: number) => void
+
+// XMLHttpRequest instead of fetch: fetch cannot report upload progress, and a
+// multi-megabyte upload on a slow home connection otherwise looks frozen.
+export function uploadVideo(file: File, onProgress?: UploadProgressHandler): Promise<UploadResponse> {
   const formData = new FormData()
   formData.append('file', file)
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/video/upload`, {
-      method: 'POST',
-      body: formData,
-    })
-    return parseResponse<UploadResponse>(response)
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw backendConnectionError()
+  return new Promise<UploadResponse>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', `${API_BASE_URL}/api/video/upload`)
+    request.withCredentials = true
+    if (onProgress) {
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.min(event.loaded / event.total, 1))
+        }
+      }
     }
-    throw error
-  }
+    request.onload = () => {
+      if (request.status === 0) {
+        reject(backendConnectionError())
+        return
+      }
+      const response = new Response(request.responseText, {
+        status: request.status,
+        headers: { 'Content-Type': request.getResponseHeader('Content-Type') || 'application/json' },
+      })
+      parseResponse<UploadResponse>(response).then(resolve, reject)
+    }
+    request.onerror = () => reject(backendConnectionError())
+    request.onabort = () => reject(backendConnectionError())
+    request.send(formData)
+  })
 }
 
 export async function fetchTemplates(): Promise<VideoTemplate[]> {

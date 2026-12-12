@@ -299,6 +299,8 @@ function App() {
     'about' | 'contact' | 'privacy' | 'terms' | 'copyright' | 'refund' | 'distance_selling' | null
   >(null)
   const [stage, setStage] = useState<Stage>('idle')
+  // Fraction of the source video sent to the API; null when no byte count is known.
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [mode, setMode] = useState<DubbingMode>('my-voice')
   const [sourceMode, setSourceMode] = useState<SourceMode>('upload')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -591,9 +593,10 @@ function App() {
     setLastAiProcessSignature(null)
     setOutputUrl('')
     clearFeedback()
+    setUploadProgress(null)
     setStage('uploading')
     try {
-      const result = await uploadVideo(file)
+      const result = await uploadVideo(file, setUploadProgress)
       trackProductEvent('upload_succeeded')
       setUpload(result)
       setStage('ready')
@@ -640,7 +643,8 @@ function App() {
           type: mediaBlob.type || 'video/mp4',
         })
         setSelectedFile(mediaFile)
-        setUpload(await uploadVideo(mediaFile))
+        setUploadProgress(null)
+        setUpload(await uploadVideo(mediaFile, setUploadProgress))
       }
       setStage('ready')
     } catch (templateError) {
@@ -1150,8 +1154,31 @@ function App() {
                       <div className="absolute inset-0 grid place-items-center bg-black/70 backdrop-blur-sm">
                         <div className="text-center">
                           <LoaderCircle className="mx-auto h-7 w-7 animate-spin text-lime" />
-                          <p className="mt-3 text-sm font-semibold text-white">{t('studio.video.validating')}</p>
-                          <p className="mt-1 text-xs text-zinc-500">{t('studio.video.checking')}</p>
+                          {uploadProgress !== null && uploadProgress < 1 ? (
+                            <>
+                              <p className="mt-3 text-sm font-semibold text-white">
+                                {t('studio.video.uploading')} %{Math.round(uploadProgress * 100)}
+                              </p>
+                              <div
+                                className="mx-auto mt-3 h-1.5 w-48 overflow-hidden rounded-full bg-white/10"
+                                role="progressbar"
+                                aria-label={t('studio.video.uploading')}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={Math.round(uploadProgress * 100)}
+                              >
+                                <div
+                                  className="h-full rounded-full bg-lime transition-[width] duration-200"
+                                  style={{ width: `${uploadProgress * 100}%` }}
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <p className="mt-3 text-sm font-semibold text-white">{t('studio.video.validating')}</p>
+                              <p className="mt-1 text-xs text-zinc-500">{t('studio.video.checking')}</p>
+                            </>
+                          )}
                         </div>
                       </div>
                     )}
