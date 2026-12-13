@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import {
@@ -11,7 +11,12 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
+import { useAuth } from '@/context/AuthContext';
+import { api } from '@/lib/api';
+import { CAMERA_VIDEO_BITRATE, CAMERA_VIDEO_QUALITY, formatClock, recordingLimits } from '@/lib/recording-limits';
+import { useDraftGuard } from '@/lib/use-draft-guard';
 import { setPendingVideo, useAppDispatch } from '@/store';
+import type { DemoPolicy } from '@/types';
 
 function RecordedPreview({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri);
@@ -25,7 +30,26 @@ export default function CameraScreen() {
   const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
   const [facing, setFacing] = useState<CameraType>('back');
   const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [recordedUri, setRecordedUri] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [guestPolicy, setGuestPolicy] = useState<DemoPolicy | null>(null);
+  const { token } = useAuth();
+  const limits = recordingLimits(Boolean(token), guestPolicy);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    void api.demoPolicy().then((policy) => { if (mounted.current) setGuestPolicy(policy); }).catch(() => { /* Çevrimdışıyken varsayılan sınırlar geçerlidir. */ });
+    return () => { mounted.current = false; };
+  }, []);
+
+  useDraftGuard(recording || (Boolean(recordedUri) && !accepted), recording ? 'Çekim sürüyor. Çıkarsan video kaybolur.' : 'Çektiğin video henüz kullanılmadı. Çıkarsan kaybolur.');
+
+  // Çıkış uyarısı kapandıktan sonra, kamerayı açan yükleme ekranına dönülür (ikinci bir kopyası açılmaz).
+  useEffect(() => {
+    if (accepted) router.dismissTo('/upload');
+  }, [accepted]);
 
   const requestPermissions = async () => {
     const camera = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
@@ -39,14 +63,15 @@ export default function CameraScreen() {
       return;
     }
 
+    setElapsed(0);
     setRecording(true);
     try {
-      const result = await cameraRef.current?.recordAsync({ maxDuration: 60 });
-      if (result?.uri) setRecordedUri(result.uri);
+      const result = await cameraRef.current?.recordAsync({ ...limits, codec: 'avc1' });
+      if (result?.uri && mounted.current) setRecordedUri(result.uri);
     } catch (reason) {
-      Alert.alert('Video çekilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      if (mounted.current) Alert.alert('Video çekilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
     } finally {
-      setRecording(false);
+      if (mounted.current) setRecording(false);
     }
   };
 
@@ -62,7 +87,7 @@ export default function CameraScreen() {
       mimeType: 'video/mp4',
       source: 'camera',
     }));
-    router.replace('/upload');
+    setAccepted(true);
   };
 
   if (!cameraPermission || !microphonePermission) {
@@ -84,19 +109,19 @@ export default function CameraScreen() {
       {!recordedUri && !recording ? <Pressable style={styles.topButton} onPress={() => setFacing((current) => current === 'back' ? 'front' : 'back')}><Text style={styles.topButtonText}>Kamerayı çevir</Text></Pressable> : null}
     </View>
 
-    {recordedUri ? <RecordedPreview uri={recordedUri} /> : <CameraView ref={cameraRef} style={styles.camera} mode="video" facing={facing} />}
+    {recordedUri ? <RecordedPreview uri={recordedUri} /> : <CameraView ref={cameraRef} style={styles.camera} mode="video" facing={facing} videoQuality={CAMERA_VIDEO_QUALITY} videoBitrate={CAMERA_VIDEO_BITRATE} onRecordingProgress={({ duration }) => setElapsed(duration)} />}
 
     <View style={styles.controls}>
       {recordedUri ? <>
-        <Pressable style={styles.secondaryButton} onPress={() => setRecordedUri(null)}><Text style={styles.secondaryText}>Yeniden çek</Text></Pressable>
-        <Pressable style={styles.primaryButton} onPress={useVideo}><Text style={styles.primaryText}>Videoyu kullan</Text></Pressable>
+        <Pressable style={[styles.secondaryButton, styles.halfButton]} onPress={() => setRecordedUri(null)}><Text style={styles.secondaryText}>Yeniden çek</Text></Pressable>
+        <Pressable style={[styles.primaryButton, styles.halfButton]} onPress={useVideo}><Text style={styles.primaryText}>Videoyu kullan</Text></Pressable>
       </> : recording ? (
-        <Pressable style={[styles.recordButton, styles.stopButton]} onPress={stopRecording}><Text style={styles.recordText}>Kaydı bitir</Text></Pressable>
+        <Pressable style={[styles.recordButton, styles.stopButton]} onPress={stopRecording}><Text style={styles.recordText}>Kaydı bitir · {formatClock(elapsed)} / {formatClock(limits.maxDuration)}</Text></Pressable>
       ) : (
         <Pressable style={styles.recordButton} onPress={() => void startRecording()}><Text style={styles.recordText}>Video çek</Text></Pressable>
       )}
     </View>
-    <Text style={styles.note}>En fazla 60 saniye · Ses videoya kaydedilir</Text>
+    <Text style={styles.note}>En fazla {limits.maxDuration} saniye · Ses videoya kaydedilir</Text>
   </View></Screen>;
 }
 
@@ -118,6 +143,7 @@ const styles = StyleSheet.create({
   secondaryText: { color: theme.text, fontWeight: '900' },
   note: { color: theme.muted, textAlign: 'center', fontSize: 12 },
   permissionCard: { margin: 20, padding: 20, gap: 14, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  halfButton: { flex: 0, width: '48%' },
   permissionButton: { flex: 0, width: '100%', minHeight: 52 },
   title: { color: theme.text, fontSize: 22, fontWeight: '900' },
   copy: { color: theme.muted, lineHeight: 21 },
