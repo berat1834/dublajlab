@@ -1,11 +1,14 @@
 import { useLanguage } from '../LanguageContext'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getAdminComments, getAdminReports, hideAdminComment, updateReportStatus, updateProjectModeration, type AdminComment, type ContentReport } from '../lib/api'
-import { MessageSquareOff, Shield, EyeOff, X } from 'lucide-react'
+import { Check, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'lucide-react'
 
 interface AdminModerationPanelProps {
   onToast: (msg: string) => void
 }
+
+const REPORT_REASONS = ['copyright', 'inappropriate', 'misleading', 'personal_data', 'other']
+const REPORT_STATES = ['pending', 'reviewed', 'dismissed', 'action_taken']
 
 export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
   const { t, language } = useLanguage()
@@ -13,26 +16,29 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
   const [comments, setComments] = useState<AdminComment[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    const fetchReports = async () => {
-      try {
-        setLoading(true)
-        const [reportData, commentData] = await Promise.all([getAdminReports(), getAdminComments()])
-        setReports(reportData)
-        setComments(commentData)
-      } catch {
-        onToast(t('mod.reports_error'))
-      } finally {
-        setLoading(false)
-      }
+  const [refreshing, setRefreshing] = useState(false)
+
+  const loadReports = useCallback(async () => {
+    try {
+      const [reportData, commentData] = await Promise.all([getAdminReports(), getAdminComments()])
+      setReports(reportData)
+      setComments(commentData)
+    } catch {
+      onToast(t('mod.reports_error'))
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
     }
-    fetchReports()
   }, [onToast, t])
+
+  useEffect(() => {
+    void loadReports()
+  }, [loadReports])
 
   const handleUpdateStatus = async (reportId: string, status: string) => {
     try {
       const updated = await updateReportStatus(reportId, status)
-      setReports(reports.map(r => r.id === reportId ? updated : r))
+      setReports((items) => items.map(r => r.id === reportId ? { ...r, status: updated.status } : r))
       onToast(t('mod.status_updated'))
     } catch {
       onToast(t('mod.action_failed'))
@@ -79,6 +85,14 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
           <h1 className="text-2xl font-black text-white tracking-tight">{t('mod.panel_title')}</h1>
           <p className="text-sm text-zinc-400 mt-1">{t('mod.subtitle')}</p>
         </div>
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => { setRefreshing(true); void loadReports() }}
+          className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs font-bold text-zinc-200 transition hover:bg-white/5 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('mod.refresh')}
+        </button>
       </div>
 
       <div className="bg-zinc-900 border border-white/10 rounded-2xl overflow-hidden">
@@ -89,7 +103,7 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                 <th className="px-6 py-4 font-semibold">{t('common.date')}</th>
                 <th className="px-6 py-4 font-semibold">{t('mod.reason')}</th>
                 <th className="px-6 py-4 font-semibold">{t('common.details')}</th>
-                <th className="px-6 py-4 font-semibold">{t('common.project_id')}</th>
+                <th className="px-6 py-4 font-semibold">{t('mod.content')}</th>
                 <th className="px-6 py-4 font-semibold">{t('mod.status')}</th>
                 <th className="px-6 py-4 font-semibold text-right">{t('admin.action')}</th>
               </tr>
@@ -101,13 +115,16 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     {new Date(report.created_at).toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US')}
                   </td>
                   <td className="px-6 py-4 font-medium text-white">
-                    {report.reason}
+                    {REPORT_REASONS.includes(report.reason) ? t(`report.${report.reason}`) : report.reason}
                   </td>
                   <td className="px-6 py-4 max-w-xs truncate" title={report.details || ''}>
                     {report.details || '-'}
                   </td>
-                  <td className="px-6 py-4 font-mono text-xs text-zinc-500">
-                    {report.project_id.split('-')[0]}...
+                  <td className="px-6 py-4">
+                    <p className="max-w-xs truncate font-medium text-white" title={report.project_title || ''}>{report.project_title || t('mod.unknown_content')}</p>
+                    {report.project_owner_name && <p className="mt-1 text-xs text-zinc-400">{t('mod.owner')} {report.project_owner_name}</p>}
+                    <p className="mt-1 font-mono text-[10px] text-zinc-500" title={report.project_id}>{report.project_id.split('-')[0]}...</p>
+                    {report.content_deleted_at && <p className="mt-1 text-xs font-semibold text-amber-400">{t('mod.content_deleted')}</p>}
                   </td>
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
@@ -116,20 +133,31 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                       report.status === 'dismissed' ? 'bg-zinc-500/10 text-zinc-500' :
                       'bg-lime-500/10 text-lime-500'
                     }`}>
-                      {report.status}
+                      {REPORT_STATES.includes(report.status) ? t(`mod.state.${report.status}`) : report.status}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     {report.status === 'pending' && (
                       <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => handleHideProject(report.project_id, report.id)}
-                          className="p-2 text-white/60 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-                          title={t('mod.hide_project')}
-                          aria-label={t('mod.hide_project')}
-                        >
-                          <EyeOff className="w-4 h-4" />
-                        </button>
+                        {report.content_deleted_at ? (
+                          <button
+                            onClick={() => handleUpdateStatus(report.id, 'reviewed')}
+                            className="p-2 text-white/60 hover:text-lime-400 hover:bg-lime-400/10 rounded-lg transition-colors"
+                            title={t('mod.mark_reviewed')}
+                            aria-label={t('mod.mark_reviewed')}
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleHideProject(report.project_id, report.id)}
+                            className="p-2 text-white/60 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                            title={t('mod.hide_project')}
+                            aria-label={t('mod.hide_project')}
+                          >
+                            <EyeOff className="w-4 h-4" />
+                          </button>
+                        )}
                         <button
                           onClick={() => handleUpdateStatus(report.id, 'dismissed')}
                           className="p-2 text-white/60 hover:text-zinc-300 hover:bg-white/10 rounded-lg transition-colors"

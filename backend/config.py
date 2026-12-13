@@ -250,6 +250,12 @@ def password_reset_ttl_minutes() -> int:
     return _positive_int_setting("PASSWORD_RESET_TTL_MINUTES", 30)
 
 
+def moderation_alert_email() -> str | None:
+    """Address that gets an e-mail about new content reports; empty turns it off."""
+
+    return os.getenv("MODERATION_ALERT_EMAIL", "").strip() or None
+
+
 def frontend_url() -> str:
     configured = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
     if configured and not (

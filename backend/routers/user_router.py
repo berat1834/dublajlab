@@ -14,12 +14,14 @@ from backend.auth import verify_password
 from backend.services.engagement_service import build_engagement_progress
 from backend.services.file_storage import FileStorageService
 from backend.services.media_access import retention_has_expired
-from backend.services import storage_provider
+from backend.services import report_service, storage_provider
 
 router = APIRouter()
 
 
-def _delete_project_and_media(db: Session, project: models_db.DubbingProject) -> None:
+def _delete_project_and_media(
+    db: Session, project: models_db.DubbingProject, *, owner_leaving: bool = False
+) -> None:
     storage = FileStorageService()
     provider = storage_provider.get_storage_provider()
     exports = db.query(models_db.DubbingExport).filter(
@@ -65,9 +67,7 @@ def _delete_project_and_media(db: Session, project: models_db.DubbingProject) ->
     db.query(models_db.DubbingComment).filter(
         models_db.DubbingComment.project_id == project.id
     ).delete(synchronize_session=False)
-    db.query(models_db.ContentReport).filter(
-        models_db.ContentReport.project_id == project.id
-    ).delete(synchronize_session=False)
+    report_service.mark_content_deleted(db, project, owner_leaving=owner_leaving)
     db.delete(project)
 
 
@@ -93,7 +93,7 @@ def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get
         models_db.DubbingProject.user_id == current_user.id
     ).all()
     for project in projects:
-        _delete_project_and_media(db, project)
+        _delete_project_and_media(db, project, owner_leaving=True)
 
     FileStorageService().delete_owned_uploads(current_user.id)
     db.query(models_db.DubbingLike).filter(

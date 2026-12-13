@@ -158,7 +158,7 @@ def test_password_reset_email_can_be_sent_in_english(monkeypatch):
         captured.update(kwargs)
 
     monkeypatch.setattr(
-        "backend.services.email_verification_service._deliver_email", fake_deliver
+        "backend.services.email_verification_service.deliver_email", fake_deliver
     )
 
     send_password_reset_email(

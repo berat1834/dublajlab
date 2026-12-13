@@ -32,6 +32,8 @@ bağlı `RESEND_REPLY_TO` Railway dashboard üzerinden tanımlanır. Teslimat
 görünürlüğü için Resend'de
 `https://api.dublajlab.com.tr/api/webhooks/resend` endpoint'i oluşturulur ve
 endpoint signing secret değeri Railway'de `RESEND_WEBHOOK_SECRET` olarak saklanır.
+Yeni içerik bildirimlerinde e-posta almak için alıcı adresi
+`MODERATION_ALERT_EMAIL` olarak eklenir (aynı video için günde en fazla bir e-posta).
 Resend gönderici domaini doğrulanmadan
 production kayıt akışı açılmamalıdır. Gönderim yapılandırması hazır değilse kayıt
 endpoint'i güvenli biçimde `503` döner; kullanıcıya yanıltıcı bir “kayıt başarılı”

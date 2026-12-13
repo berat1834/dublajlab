@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { LanguageProvider } from '../LanguageContext'
+import type { ContentReport } from '../lib/api'
+import { AdminModerationPanel } from './AdminModerationPanel'
+
+const api = vi.hoisted(() => ({
+  getAdminReports: vi.fn(),
+  getAdminComments: vi.fn(),
+  hideAdminComment: vi.fn(),
+  updateReportStatus: vi.fn(),
+  updateProjectModeration: vi.fn(),
+}))
+vi.mock('../lib/api', () => api)
+
+const report = (values: Partial<ContentReport>): ContentReport => ({
+  id: 'r1', project_id: 'abcd-1', reporter_user_id: null, reason: 'copyright', details: null,
+  project_title: 'Vapur Sahnesi', project_owner_name: 'Ayşe', content_deleted_at: null,
+  status: 'pending', created_at: '2026-12-13T20:00:00Z', ...values,
+})
+
+let container: HTMLDivElement
+let root: Root
+const onToast = vi.fn()
+const button = (label: string) => [...container.querySelectorAll('button')].find(
+  (item) => item.textContent?.includes(label) || item.getAttribute('aria-label') === label,
+)
+
+async function show(reports: ContentReport[]) {
+  api.getAdminReports.mockResolvedValue(reports)
+  await act(async () => root.render(<LanguageProvider><AdminModerationPanel onToast={onToast} /></LanguageProvider>))
+}
+
+beforeEach(() => {
+  ;(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  window.localStorage.setItem('dublajlab-language', 'TR')
+  vi.clearAllMocks()
+  api.getAdminComments.mockResolvedValue([])
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+})
+
+it('shows what was reported and who owns it', async () => {
+  await show([report({})])
+  expect(container.textContent).toContain('Vapur Sahnesi')
+  expect(container.textContent).toContain('Ayşe')
+  expect(container.textContent).toContain('Telif Hakkı İhlali')
+  expect(container.textContent).not.toContain('silindi')
+  expect(button('Projeyi gizle')).toBeTruthy()
+})
+
+it('keeps a report of deleted content and offers "reviewed" instead of hiding', async () => {
+  await show([report({ content_deleted_at: '2026-12-13T21:00:00Z' })])
+  expect(container.textContent).toContain('İçerik kullanıcı tarafından silindi')
+  expect(button('Projeyi gizle')).toBeUndefined()
+
+  api.updateReportStatus.mockResolvedValue({ ...report({}), status: 'reviewed', project_title: null })
+  await act(async () => button('İncelendi olarak işaretle')?.click())
+  expect(api.updateReportStatus).toHaveBeenCalledWith('r1', 'reviewed')
+  expect(container.textContent).toContain('Vapur Sahnesi')
+  expect(container.textContent).toContain('İncelendi')
+})
+
+it('loads new reports with the refresh button', async () => {
+  await show([])
+  api.getAdminReports.mockResolvedValue([report({})])
+  await act(async () => button('Yenile')?.click())
+  expect(container.textContent).toContain('Vapur Sahnesi')
+})

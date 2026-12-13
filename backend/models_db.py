@@ -93,6 +93,10 @@ class ContentReport(Base):
     reason = Column(String(50), nullable=False)
     details = Column(String(1000), nullable=True)
     status = Column(String(50), default="pending", nullable=False) # pending, reviewed, dismissed, action_taken
+    # Snapshot of the reported dub: the report stays after the dub is deleted.
+    project_title = Column(String(255), nullable=True)
+    project_owner_name = Column(String(100), nullable=True)
+    content_deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     reviewed_at = Column(DateTime(timezone=True), nullable=True)

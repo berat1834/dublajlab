@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -7,6 +7,7 @@ from typing import List
 from backend.database import get_db
 import backend.models_db as models_db
 import backend.schemas as schemas
+from backend.services import report_service
 from backend.services.file_storage import FileStorageService
 from backend.routers.auth_router import get_current_user, get_current_user_optional
 from backend.services.storage_provider import get_storage_provider
@@ -168,6 +169,7 @@ async def report_public_dub(
     project_id: str,
     payload: schemas.ContentReportCreate,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: models_db.User | None = Depends(get_optional_user)
 ):
@@ -214,10 +216,20 @@ async def report_public_dub(
         project_id=project_id,
         reporter_user_id=current_user.id if current_user else None,
         reason=payload.reason,
-        details=payload.details
+        details=payload.details,
+        project_title=project.title,
+        project_owner_name=report_service.owner_name(db, project),
     )
+    title = project.title
     db.add(report)
     db.commit()
+    if await report_service.alert_allowed(project_id):
+        background_tasks.add_task(
+            report_service.send_report_alert,
+            title=title,
+            reason=payload.reason,
+            details=payload.details,
+        )
     return {"message": "Rapor başarıyla alındı."}
 
 @router.post("/dubs/{project_id}/like")

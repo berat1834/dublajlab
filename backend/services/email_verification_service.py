@@ -143,7 +143,7 @@ def create_password_reset_token() -> tuple[str, str, datetime]:
     )
 
 
-def _deliver_email(
+def deliver_email(
     *, recipient: str, subject: str, text_content: str, html_content: str
 ) -> None:
     if email_delivery_provider() == "resend":
@@ -212,7 +212,7 @@ def send_verification_email(
         "<p>Bu bağlantı süreli ve tek kullanımlıktır.</p>"
         "</body></html>"
     )
-    _deliver_email(
+    deliver_email(
         recipient=recipient,
         subject=VERIFICATION_SUBJECT,
         text_content=text_content,
@@ -273,7 +273,7 @@ def send_password_reset_email(
             "değişmez.</p>"
             "</body></html>"
         )
-    _deliver_email(
+    deliver_email(
         recipient=recipient,
         subject=subject,
         text_content=text_content,

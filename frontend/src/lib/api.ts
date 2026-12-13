@@ -659,6 +659,10 @@ export interface ContentReport {
   reporter_user_id: string | null
   reason: string
   details: string | null
+  project_title?: string | null
+  project_owner_name?: string | null
+  /** Dolu ise kullanıcı bildirilen dublajı silmiştir; bildirim kayıt olarak kalır. */
+  content_deleted_at?: string | null
   status: string
   created_at: string
 }

@@ -113,7 +113,26 @@ def get_reports(db: Session = Depends(get_db), admin: models_db.User = Depends(g
         case((models_db.ContentReport.status == "pending", 0), else_=1),
         models_db.ContentReport.created_at.desc()
     ).all()
-    return reports
+    # Reports made before the snapshot columns existed take title and owner from the live dub.
+    missing = {report.project_id for report in reports if report.project_title is None}
+    live = {
+        row.id: row
+        for row in db.query(
+            models_db.DubbingProject.id,
+            models_db.DubbingProject.title,
+            models_db.User.display_name,
+        ).outerjoin(
+            models_db.User, models_db.User.id == models_db.DubbingProject.user_id
+        ).filter(models_db.DubbingProject.id.in_(missing))
+    } if missing else {}
+    items = []
+    for report in reports:
+        item = schemas.ContentReportResponse.model_validate(report)
+        if report.project_id in live and report.project_title is None:
+            row = live[report.project_id]
+            item.project_title, item.project_owner_name = row.title, row.display_name
+        items.append(item)
+    return items
 
 @router.patch("/reports/{report_id}")
 def update_report_status(
