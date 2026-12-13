@@ -25,6 +25,7 @@ import { releaseExclusivePreview, toggleExclusivePreview } from '@/lib/exclusive
 import { notifyDubReady } from '@/lib/notifications';
 import { readCachedScenes } from '@/lib/scene-cache';
 import { uploadProgressLabel } from '@/lib/upload-progress';
+import { useDraftGuard } from '@/lib/use-draft-guard';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
   coachLineKey,
@@ -179,6 +180,10 @@ export default function SceneStudioScreen() {
     [recordings, template],
   );
   const allRecorded = Boolean(template?.lines.length && recordedCount === template.lines.length);
+  useDraftGuard(
+    Boolean(busyMessage) || (job?.status !== 'completed' && Object.keys(recordings).length > 0),
+    busyMessage ? 'İşlem sürüyor. Çıkarsan sonucunu burada göremezsin.' : 'Ses kayıtların silinir.',
+  );
   const canExport = mode === 'ai' ? Boolean(token && user?.has_active_vip) : mode === 'subtitles' ? true : allRecorded;
 
   const chooseAiMode = useCallback(async () => {

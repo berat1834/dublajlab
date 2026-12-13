@@ -22,6 +22,7 @@ import { findTimingProblems, formatRange, formatSecond, MAX_LINE_CHARS, MAX_LINE
 import { applySlots, findFreeSlot, fitLineTo, moveLineTo } from '@/lib/line-timing';
 import { notifyDubReady } from '@/lib/notifications';
 import { uploadProgressLabel } from '@/lib/upload-progress';
+import { useDraftGuard } from '@/lib/use-draft-guard';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
 import { COUNTDOWN_FROM } from '@/store/coachSlice';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
@@ -199,7 +200,7 @@ export default function UploadStudioScreen() {
     dispatch(clearPendingVideo());
     setJob(null); setLastCompletedSignature(null); setLocalUri(null); setUpload(null);
     setLines([]); setRecordings({}); setTakes({}); setError('');
-    setMode('recording'); setOptions(DEFAULT_OPTIONS);
+    setMode('recording'); setOptions(DEFAULT_OPTIONS); setRightsConfirmed(false);
     requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true }));
   }, [dispatch]);
 
@@ -211,13 +212,15 @@ export default function UploadStudioScreen() {
       { text: 'Yalnızca replikler', style: 'destructive', onPress: () => { setLines([firstLine(upload.duration_seconds)]); setRecordings({}); setTakes({}); setError(''); } },
     ], { cancelable: true });
   }, [clearProject, upload]);
+  const hasDraft = job?.status !== 'completed' && lines.some((line) => line.text.trim() || recordings[line.id]);
+  useDraftGuard(hasDraft || Boolean(busy), busy ? 'İşlem sürüyor. Çıkarsan sonucunu burada göremezsin.' : 'Yazdığın metinler ve ses kayıtların silinir.');
   const pickAnotherVideo = useCallback(() => {
-    if (!lines.some((line) => line.text.trim() || recordings[line.id])) { void pickVideo(); return; }
+    if (!hasDraft) { void pickVideo(); return; }
     Alert.alert('Başka video seçilsin mi?', 'Yeni video yüklenince bu videonun metinleri ve ses kayıtları silinir.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Video seç', onPress: () => void pickVideo() },
     ], { cancelable: true });
-  }, [lines, pickVideo, recordings]);
+  }, [hasDraft, pickVideo]);
   const editingLocked = placing || Boolean(busy) || Boolean(activeLine) || Boolean(countdown);
 
   useEffect(() => {
@@ -450,7 +453,7 @@ export default function UploadStudioScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 45 }, picker: { padding: 20, gap: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border }, pickerCopy: { color: theme.muted, lineHeight: 22 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' },
-  heading: { color: theme.text, fontSize: 19, fontWeight: '900', marginTop: 20, marginBottom: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, choice: { flex: 1, padding: 13, borderRadius: 13, alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, active: { borderColor: theme.green, backgroundColor: theme.greenDark }, choiceText: { color: theme.text, fontWeight: '900' },
+  heading: { color: theme.text, fontSize: 19, fontWeight: '900', marginTop: 20, marginBottom: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, choice: { flex: 1, minHeight: 64, justifyContent: 'center', padding: 13, borderRadius: 13, alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, active: { borderColor: theme.green, backgroundColor: theme.greenDark }, choiceText: { color: theme.text, fontWeight: '900', textAlign: 'center' },
   ethics: { padding: 15, gap: 10, borderRadius: 16, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 5 }, checkbox: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: theme.muted }, checkboxChecked: { backgroundColor: theme.green, borderColor: theme.green }, checkboxText: { color: theme.background, fontWeight: '900' }, confirmText: { flex: 1, color: theme.text, lineHeight: 19, fontSize: 13 }, legalLink: { color: theme.green, textAlign: 'center', fontWeight: '800', padding: 10 },
   line: { padding: 15, borderRadius: 17, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, lineHead: { flexDirection: 'row', justifyContent: 'space-between' }, lineLabel: { color: theme.purple, fontSize: 11, fontWeight: '900' }, remove: { color: '#fda4af', fontWeight: '800' }, input: { minHeight: 65, color: theme.text, textAlignVertical: 'top', marginVertical: 10, padding: 11, borderRadius: 12, backgroundColor: theme.background }, timingLabel: { color: theme.text, fontSize: 13, fontWeight: '800', marginTop: 4, marginBottom: 8 }, timeField: { gap: 5 }, timeLabel: { color: theme.muted, fontSize: 11, fontWeight: '700' }, time: { width: 100, color: theme.text, textAlign: 'center', padding: 10, borderRadius: 10, backgroundColor: theme.background }, to: { color: theme.muted, marginTop: 17 }, record: { alignItems: 'center', marginTop: 11, padding: 12, borderRadius: 12, backgroundColor: theme.surfaceRaised }, recording: { backgroundColor: '#4c101d' }, recordText: { color: theme.text, fontWeight: '900' }, add: { flexDirection: 'row', justifyContent: 'center', gap: 6, alignItems: 'center', padding: 13, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, borderColor: theme.green }, addText: { color: theme.green, fontWeight: '900' }, autoPlace: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, padding: 14, borderRadius: 13, borderWidth: 1, borderColor: theme.purple, backgroundColor: theme.surface }, autoPlaceBody: { flex: 1, gap: 3 }, autoPlaceTitle: { color: theme.purple, fontWeight: '900', fontSize: 15 }, autoPlaceHint: { color: theme.muted, fontSize: 12, lineHeight: 17 }, projectActions: { flexDirection: 'row', gap: 10, marginTop: 12 }, projectButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 12, borderRadius: 13, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface }, projectButtonText: { color: theme.purple, fontWeight: '800', fontSize: 14 }, problemText: { color: '#fcd34d', fontSize: 13, lineHeight: 18, marginTop: 10, fontWeight: '700' }, startHere: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceRaised }, startHereText: { color: theme.text, fontSize: 12, fontWeight: '800' },
   setting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 13, borderRadius: 13, backgroundColor: theme.surface, marginBottom: 8 }, settingText: { color: theme.text, fontWeight: '800' }, error: { color: '#fecdd3', backgroundColor: '#3f1019', borderRadius: 14, padding: 13, lineHeight: 20, marginTop: 12 },
