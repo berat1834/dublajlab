@@ -3,7 +3,9 @@ from fastapi.testclient import TestClient
 from backend.main import app
 from datetime import datetime, timezone
 
+from backend import auth, models_db
 from backend.models_db import EmailDeliveryEvent, User, DubbingProject, Payment
+from backend.services.session_service import SESSION_COOKIE_NAME
 
 client = TestClient(app)
 
@@ -51,3 +53,31 @@ def test_admin_metrics_success_for_admin(auth_headers_factory, db_session):
     assert "S3_ACCESS_KEY_ID" not in response.text
     assert "S3_SECRET_ACCESS_KEY" not in response.text
     assert "S3_ENDPOINT_URL" not in response.text
+
+
+def test_admin_route_with_cookie_session_only_asks_for_mfa(db_session, monkeypatch):
+    """After the 10 minute admin token expires only the session cookie is left."""
+    monkeypatch.setenv("AUTH_SESSION_COOKIE_ENABLED", "true")
+    admin = models_db.User(
+        email="cookie-admin@example.com", display_name="Cookie", role="admin", mfa_enabled=True
+    )
+    db_session.add(admin)
+    db_session.commit()
+    cookie_client = TestClient(app, cookies={
+        SESSION_COOKIE_NAME: auth.create_access_token({"sub": admin.id})
+    })
+    response = cookie_client.get("/api/admin/reports")
+    assert response.status_code == 403
+    assert "MFA" in response.json()["detail"]
+
+
+def test_admin_accounts_cannot_lose_vip(db_session, auth_headers_factory):
+    headers = auth_headers_factory(role="admin", mfa_verified=True)
+    admin = models_db.User(email="other-admin@example.com", display_name="Other", role="admin")
+    db_session.add(admin)
+    db_session.commit()
+    response = client.patch(
+        f"/api/admin/users/{admin.id}/membership",
+        headers=headers, json={"tier": "free", "duration_days": 30},
+    )
+    assert response.status_code == 400

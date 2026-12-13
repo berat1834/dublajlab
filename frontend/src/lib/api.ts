@@ -710,14 +710,6 @@ export async function updateReportStatus(reportId: string, status: string): Prom
   return parseResponse<ContentReport>(response)
 }
 
-export async function updateProjectModeration(projectId: string, moderation_status: string): Promise<DubbingProject> {
-  const response = await fetch(`${API_BASE_URL}/api/admin/projects/${projectId}/moderation?moderation_status=${moderation_status}`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-  })
-  return parseResponse<DubbingProject>(response)
-}
-
 export interface AdminOpsMetrics {
   app_status: string;
   database_connected: boolean;
@@ -726,6 +718,9 @@ export interface AdminOpsMetrics {
   redis_error: string | null;
   media_root_exists: boolean;
   media_root_writable: boolean;
+  storage_provider: string;
+  storage_configured: boolean;
+  storage_accessible: boolean;
   ffmpeg_available: boolean;
   ffprobe_available: boolean;
   lipsync_enabled: boolean;

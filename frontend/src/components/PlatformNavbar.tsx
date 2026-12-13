@@ -104,6 +104,11 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
 
   const canInstall = Boolean(installPrompt) || showIosInstall
 
+  // Yöneticide iki düğme daha var; tek satır ancak 1300 pikselden sonra sığıyor.
+  const isAdmin = currentUser?.role === 'admin'
+  const wideOnly = isAdmin ? 'min-[1300px]:flex' : 'md:flex'
+  const narrowOnly = isAdmin ? 'min-[1300px]:hidden' : 'md:hidden'
+
   return (
     <>
       <nav className="sticky top-0 z-50 border-b border-white/10 glass-panel" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
@@ -112,14 +117,14 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
             <button onClick={() => setActiveTab('play')} className="block shrink-0" aria-label="DublajLab ana sayfa">
               <img src="/assets/dublajlab-logo.svg" alt="DublajLab" className="h-8 w-auto max-w-[150px] sm:h-9 sm:max-w-[170px]" />
             </button>
-            <div className="hidden items-center gap-2 md:flex text-sm font-semibold text-zinc-400">
+            <div className={`hidden items-center gap-2 ${wideOnly} text-sm font-semibold text-zinc-400`}>
               <button onClick={() => setActiveTab('play')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'play' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.play')}</button>
               <button onClick={() => setActiveTab('scenes')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'scenes' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.scenes')}</button>
               <button onClick={() => setActiveTab('dubs')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'dubs' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.dubs')}</button>
               <button onClick={() => setActiveTab('daily')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'daily' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.daily')}</button>
             </div>
           </div>
-          <div className="hidden items-center gap-4 md:flex text-sm font-medium">
+          <div className={`hidden items-center gap-4 ${wideOnly} text-sm font-medium`}>
             {canInstall && (
               <button onClick={() => void handleInstall()} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-zinc-300 transition hover:bg-white/5 hover:text-white">
                 <Download className="h-4 w-4" /> {t('pwa.install')}
@@ -219,13 +224,13 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
               </button>
             )}
           </div>
-          <button aria-label={mobileMenuOpen ? t("nav.close_menu") : t("nav.open_menu")} className="md:hidden text-white" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <button aria-label={mobileMenuOpen ? t("nav.close_menu") : t("nav.open_menu")} className={`${narrowOnly} text-white`} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X /> : <Menu />}
           </button>
         </div>
       </nav>
       {mobileMenuOpen && (
-        <div className="border-b border-white/10 bg-black/95 px-4 py-4 md:hidden text-sm font-medium max-h-[80vh] overflow-y-auto" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+        <div className={`border-b border-white/10 bg-black/95 px-4 py-4 ${narrowOnly} text-sm font-medium max-h-[80vh] overflow-y-auto`} style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
           <div className="flex flex-col gap-4 text-zinc-300">
             <button onClick={() => { setActiveTab('play'); setMobileMenuOpen(false); }} className="text-left">{t('nav.play')}</button>
             <button onClick={() => { setActiveTab('scenes'); setMobileMenuOpen(false); }} className="text-left">{t('nav.scenes')}</button>

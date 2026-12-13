@@ -12,7 +12,6 @@ const api = vi.hoisted(() => ({
   getAdminComments: vi.fn(),
   hideAdminComment: vi.fn(),
   updateReportStatus: vi.fn(),
-  updateProjectModeration: vi.fn(),
 }))
 vi.mock('../lib/api', () => api)
 
@@ -68,6 +67,19 @@ it('keeps a report of deleted content and offers "reviewed" instead of hiding', 
   expect(api.updateReportStatus).toHaveBeenCalledWith('r1', 'reviewed')
   expect(container.textContent).toContain('Vapur Sahnesi')
   expect(container.textContent).toContain('İncelendi')
+})
+
+it('says the dub was hidden only when the server did it', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await show([report({})])
+  api.updateReportStatus.mockRejectedValueOnce(new Error('500'))
+  await act(async () => button('Projeyi gizle')?.click())
+  expect(onToast.mock.calls).toEqual([['İşlem başarısız.']])
+
+  api.updateReportStatus.mockResolvedValue(report({ status: 'action_taken' }))
+  await act(async () => button('Projeyi gizle')?.click())
+  expect(api.updateReportStatus).toHaveBeenLastCalledWith('r1', 'action_taken')
+  expect(onToast).toHaveBeenLastCalledWith('Proje gizlendi ve rapor kapatıldı.')
 })
 
 it('loads new reports with the refresh button', async () => {

@@ -1,6 +1,6 @@
 import { useLanguage } from '../LanguageContext'
 import { useCallback, useEffect, useState } from 'react'
-import { getAdminComments, getAdminReports, hideAdminComment, updateReportStatus, updateProjectModeration, type AdminComment, type ContentReport } from '../lib/api'
+import { getAdminComments, getAdminReports, hideAdminComment, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
 import { Check, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'lucide-react'
 
 interface AdminModerationPanelProps {
@@ -35,25 +35,20 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
     void loadReports()
   }, [loadReports])
 
-  const handleUpdateStatus = async (reportId: string, status: string) => {
+  const handleUpdateStatus = async (reportId: string, status: string, message = t('mod.status_updated')) => {
     try {
       const updated = await updateReportStatus(reportId, status)
       setReports((items) => items.map(r => r.id === reportId ? { ...r, status: updated.status } : r))
-      onToast(t('mod.status_updated'))
+      onToast(message)
     } catch {
       onToast(t('mod.action_failed'))
     }
   }
 
-  const handleHideProject = async (projectId: string, reportId: string) => {
+  // Sunucu "action_taken" durumunda dublajı aynı işlemde gizler; ikisi ya birlikte olur ya hiç olmaz.
+  const handleHideProject = async (reportId: string) => {
     if (!window.confirm(t('mod.hide_confirm'))) return
-    try {
-      await updateProjectModeration(projectId, 'hidden')
-      await handleUpdateStatus(reportId, 'action_taken')
-      onToast(t('mod.hidden_success'))
-    } catch {
-      onToast(t('mod.action_failed'))
-    }
+    await handleUpdateStatus(reportId, 'action_taken', t('mod.hidden_success'))
   }
 
   const handleHideComment = async (commentId: string) => {
@@ -150,7 +145,7 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                           </button>
                         ) : (
                           <button
-                            onClick={() => handleHideProject(report.project_id, report.id)}
+                            onClick={() => handleHideProject(report.id)}
                             className="p-2 text-white/60 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
                             title={t('mod.hide_project')}
                             aria-label={t('mod.hide_project')}

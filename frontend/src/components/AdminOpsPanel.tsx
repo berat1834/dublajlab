@@ -8,6 +8,8 @@ interface AdminOpsPanelProps {
   onToast: (msg: string) => void
 }
 
+const AUDIT_ACTIONS = ['membership_updated', 'report_status_updated', 'project_moderation_updated', 'comment_hidden']
+
 export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
   const { t, language } = useLanguage()
   const locale = language === 'TR' ? 'tr-TR' : 'en-US'
@@ -18,11 +20,12 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
   const [userSearchError, setUserSearchError] = useState(false)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const previousUserQuery = useRef(userQuery)
 
   const refreshDashboard = async (query = userQuery) => {
     try {
-      setLoading(true)
+      setRefreshing(true)
       const [metricData, userData, auditData] = await Promise.all([
         getAdminOpsMetrics(),
         getAdminUsers(query),
@@ -36,6 +39,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
       onToast(t('admin.metrics_error'))
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }
 
@@ -70,6 +74,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
   }, [userQuery])
 
   const changeMembership = async (user: User, tier: 'free' | 'vip') => {
+    if (tier === 'free' && !window.confirm(t('admin.remove_vip_confirm').replace('{name}', user.display_name))) return
     try {
       const updated = await updateUserMembership(user.id, tier, 30)
       setUsers((items) => items.map((item) => item.id === user.id ? updated : item))
@@ -99,6 +104,11 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
     <CheckCircle2 className="w-5 h-5 text-lime-500" /> : 
     <XCircle className="w-5 h-5 text-red-500" />
 
+  // Bilerek kapalı tutulan özellikler arıza değildir; kırmızı çarpı yerine "Kapalı" yazılır.
+  const FeatureState = ({ on }: { on: boolean }) => on ?
+    <StatusIcon ok /> :
+    <span className="rounded-md bg-zinc-500/10 px-2 py-1 text-xs font-bold text-zinc-400">{t('admin.off')}</span>
+
   return (
     <div className="max-w-6xl mx-auto py-8 px-4">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
@@ -113,8 +123,8 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
         </div>
         <div className="flex items-center gap-3">
           {lastUpdatedAt && <span className="text-xs text-zinc-500">{t('admin.last_update')}: {lastUpdatedAt.toLocaleTimeString(locale)}</span>}
-          <button type="button" onClick={() => void refreshDashboard()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/5">
-            <RefreshCw className="h-3.5 w-3.5" /> {t('admin.refresh')}
+          <button type="button" disabled={refreshing} onClick={() => void refreshDashboard()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-bold text-zinc-200 hover:bg-white/5 disabled:opacity-50">
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} /> {t('admin.refresh')}
           </button>
         </div>
       </div>
@@ -144,21 +154,21 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
             </div>
             <div className="flex justify-between items-center">
               <span className="text-zinc-400">{t('admin.checkout')}</span>
-              <StatusIcon ok={metrics.shopier_checkout_available} />
+              <FeatureState on={metrics.shopier_checkout_available} />
             </div>
             <div className="flex justify-between items-center">
               <span className="text-zinc-400">{t('admin.product_metrics')}</span>
-              <StatusIcon ok={metrics.product_metrics_enabled} />
+              <FeatureState on={metrics.product_metrics_enabled} />
             </div>
             <div className="flex justify-between items-center">
               <span className="text-zinc-400">Resend Webhook</span>
-              <StatusIcon ok={metrics.resend_webhook_configured} />
+              <FeatureState on={metrics.resend_webhook_configured} />
             </div>
             <div className="flex justify-between items-center">
               <span className="text-zinc-400">Lip-Sync</span>
-              <span className={`text-xs px-2 py-1 rounded-md font-bold ${metrics.lipsync_enabled ? 'bg-lime-500/10 text-lime-500' : 'bg-zinc-500/10 text-zinc-400'}`}>
-                {metrics.lipsync_provider.toUpperCase()}
-              </span>
+              {metrics.lipsync_enabled
+                ? <span className="rounded-md bg-lime-500/10 px-2 py-1 text-xs font-bold text-lime-500">{metrics.lipsync_provider}</span>
+                : <FeatureState on={false} />}
             </div>
           </div>
         </div>
@@ -166,7 +176,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
         {/* Media Storage */}
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <HardDrive className="w-5 h-5 text-amber-400" /> Depolama
+            <HardDrive className="w-5 h-5 text-amber-400" /> {t('admin.storage')}
           </h2>
           <div className="space-y-3 text-sm">
             <div className="flex justify-between items-center">
@@ -177,6 +187,12 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
               <span className="text-zinc-400">{t('admin.write_perm')}</span>
               <StatusIcon ok={metrics.media_root_writable} />
             </div>
+            {metrics.storage_provider !== 'local' && (
+              <div className="flex justify-between items-center">
+                <span className="text-zinc-400">{t('admin.cloud_storage')} ({metrics.storage_provider.toUpperCase()})</span>
+                <StatusIcon ok={metrics.storage_configured && metrics.storage_accessible} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -200,7 +216,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
         {/* Projects / Exports */}
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <FileVideo className="w-5 h-5 text-rose-400" /> Projeler
+            <FileVideo className="w-5 h-5 text-rose-400" /> {t('admin.projects')}
           </h2>
           <div className="space-y-3 text-sm">
             <div className="flex justify-between items-center">
@@ -246,15 +262,15 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
         {/* Email delivery */}
         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-            <Mail className="w-5 h-5 text-violet-400" /> E-posta (24 saat)
+            <Mail className="w-5 h-5 text-violet-400" /> {t('admin.email_24h')}
           </h2>
           <div className="space-y-3 text-sm">
-            <div className="flex justify-between items-center"><span className="text-zinc-400">Toplam olay</span><span className="text-white font-mono">{metrics.email_events_24h}</span></div>
-            <div className="flex justify-between items-center"><span className="text-zinc-400">Teslim edildi</span><span className="text-lime-400 font-mono">{metrics.email_delivered_24h}</span></div>
-            <div className="flex justify-between items-center"><span className="text-zinc-400">Gecikmeli</span><span className="text-amber-400 font-mono">{metrics.email_delayed_24h}</span></div>
-            <div className="flex justify-between items-center"><span className="text-zinc-400">Bounce / başarısız</span><span className="text-red-400 font-mono">{metrics.email_bounced_24h + metrics.email_failed_24h}</span></div>
-            <div className="flex justify-between items-center"><span className="text-zinc-400">Şikâyet</span><span className="text-red-400 font-mono">{metrics.email_complained_24h}</span></div>
-            <div className="flex justify-between items-center"><span className="text-zinc-400">Son olay</span><span className="text-xs text-zinc-300">{metrics.email_last_event_at ? new Date(metrics.email_last_event_at).toLocaleString(locale) : '-'}</span></div>
+            <div className="flex justify-between items-center"><span className="text-zinc-400">{t('admin.email_events')}</span><span className="text-white font-mono">{metrics.email_events_24h}</span></div>
+            <div className="flex justify-between items-center"><span className="text-zinc-400">{t('admin.email_delivered')}</span><span className="text-lime-400 font-mono">{metrics.email_delivered_24h}</span></div>
+            <div className="flex justify-between items-center"><span className="text-zinc-400">{t('admin.email_delayed')}</span><span className="text-amber-400 font-mono">{metrics.email_delayed_24h}</span></div>
+            <div className="flex justify-between items-center"><span className="text-zinc-400">{t('admin.email_failed')}</span><span className="text-red-400 font-mono">{metrics.email_bounced_24h + metrics.email_failed_24h}</span></div>
+            <div className="flex justify-between items-center"><span className="text-zinc-400">{t('admin.email_complained')}</span><span className="text-red-400 font-mono">{metrics.email_complained_24h}</span></div>
+            <div className="flex justify-between items-center"><span className="text-zinc-400">{t('admin.email_last')}</span><span className="text-xs text-zinc-300">{metrics.email_last_event_at ? new Date(metrics.email_last_event_at).toLocaleString(locale) : '-'}</span></div>
           </div>
         </div>
       </div>
@@ -313,9 +329,9 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
         {userSearchError && <p className="border-b border-white/10 px-5 py-3 text-sm text-red-300">{t('admin.metrics_error')}</p>}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm text-zinc-300">
-            <thead className="bg-white/5 text-xs uppercase text-zinc-500"><tr><th className="px-5 py-3">{t('account.username')}</th><th className="px-5 py-3">E-mail</th><th className="px-5 py-3">{t('drop.membership')}</th><th className="sticky right-0 bg-zinc-900 px-5 py-3 text-right">{t('admin.action')}</th></tr></thead>
+            <thead className="bg-white/5 text-xs uppercase text-zinc-500"><tr><th className="px-5 py-3">{t('account.username')}</th><th className="px-5 py-3">E-mail</th><th className="px-5 py-3">{t('admin.membership')}</th><th className="sticky right-0 bg-zinc-900 px-5 py-3 text-right">{t('admin.action')}</th></tr></thead>
             <tbody className="divide-y divide-white/5">
-              {users.map((user) => <tr key={user.id}><td className="px-5 py-3 font-semibold text-white">{user.display_name}</td><td className="px-5 py-3">{user.email}</td><td className="px-5 py-3">{user.has_active_vip ? 'VIP' : 'Free'}</td><td className="sticky right-0 bg-zinc-900 px-5 py-3 text-right"><button type="button" onClick={() => void changeMembership(user, user.has_active_vip ? 'free' : 'vip')} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold hover:bg-white/5">{user.has_active_vip ? t('admin.remove_vip') : t('admin.grant_vip')}</button></td></tr>)}
+              {users.map((user) => <tr key={user.id}><td className="px-5 py-3 font-semibold text-white">{user.display_name}</td><td className="px-5 py-3">{user.email}</td><td className="px-5 py-3">{user.role === 'admin' ? t('admin.role_admin') : user.has_active_vip ? 'VIP' : 'Free'}</td><td className="sticky right-0 bg-zinc-900 px-5 py-3 text-right">{user.role !== 'admin' && <button type="button" onClick={() => void changeMembership(user, user.has_active_vip ? 'free' : 'vip')} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold hover:bg-white/5">{user.has_active_vip ? t('admin.remove_vip') : t('admin.grant_vip')}</button>}</td></tr>)}
               {!users.length && <tr><td colSpan={4} className="px-5 py-8 text-center text-zinc-500">{t('admin.no_users')}</td></tr>}
             </tbody>
           </table>
@@ -325,7 +341,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
       <div className="mb-8 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
         <div className="border-b border-white/10 p-5"><h2 className="font-bold text-white">{t('admin.audit_logs')}</h2></div>
         <div className="max-h-80 divide-y divide-white/5 overflow-y-auto">
-          {auditLogs.map((log) => <div key={log.id} className="grid gap-1 px-5 py-3 text-xs sm:grid-cols-[160px_1fr_1fr]"><span className="text-zinc-500">{new Date(log.created_at).toLocaleString(locale)}</span><span className="font-bold text-zinc-200">{log.action}</span><span className="break-all text-zinc-500">{log.target_type}:{log.target_id}</span></div>)}
+          {auditLogs.map((log) => <div key={log.id} className="grid gap-1 px-5 py-3 text-xs sm:grid-cols-[160px_1fr_1fr]"><span className="text-zinc-500">{new Date(log.created_at).toLocaleString(locale)}</span><span className="font-bold text-zinc-200">{AUDIT_ACTIONS.includes(log.action) ? t(`admin.audit.${log.action}`) : log.action}{log.details && <span className="block break-words font-normal text-zinc-500">{log.details}</span>}</span><span className="break-all text-zinc-500">{log.target_type}:{log.target_id}</span></div>)}
           {!auditLogs.length && <p className="p-6 text-center text-sm text-zinc-500">{t('admin.no_audit_logs')}</p>}
         </div>
       </div>
@@ -359,7 +375,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
                   </td>
                   <td className="px-6 py-4">
                     <span className="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-500">
-                      {job.status}
+                      {t('admin.failed_state')}
                     </span>
                   </td>
                 </tr>

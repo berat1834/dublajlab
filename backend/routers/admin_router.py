@@ -24,12 +24,15 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 def get_admin_user(
     current_user: models_db.User = Depends(get_current_user),
-    token: str = Depends(oauth2_scheme),
+    token: str | None = Depends(oauth2_scheme),
 ):
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Yalnızca yöneticiler erişebilir.")
     if not current_user.mfa_enabled:
         raise HTTPException(status_code=403, detail="Önce yönetici MFA kurulumunu tamamlayın.")
+    # Signed in by cookie only: the short-lived admin token is missing or expired.
+    if not token:
+        raise HTTPException(status_code=403, detail="Admin paneli için MFA kodunu doğrulayın.")
     try:
         claims = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
     except JWTError as exc:
@@ -92,6 +95,8 @@ def update_user_membership(
     user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    if user.role == "admin":
+        raise HTTPException(status_code=400, detail="Yönetici hesapları her zaman VIP erişimine sahiptir.")
 
     user.membership_tier = payload.tier
     user.membership_expires_at = (
