@@ -7,6 +7,7 @@ import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timel
 import { findOverlappingLineIds } from '../lib/timelineValidation'
 import { AI_TIMELINE_MAX_CHARS, findInvalidAiLines } from '../lib/aiTimeline'
 import { suggestTimeline } from '../lib/api'
+import { moveLineTo } from '../lib/lineTiming'
 
 const MAX_LINES = 20
 
@@ -110,9 +111,7 @@ export function AiTimelineEditor({
   const startAtVideoTime = (line: TimelineLine) => {
     const video = videoRef.current
     if (!video) return
-    const start = Number(Math.min(Math.max(0, video.currentTime), duration).toFixed(2))
-    const length = Math.max(0.5, line.end - line.start)
-    updateLine(line.id, { start, end: Number(Math.min(duration, start + length).toFixed(2)) })
+    updateLine(line.id, moveLineTo(line, video.currentTime, duration))
   }
 
   const previewLine = (line: TimelineLine) => {

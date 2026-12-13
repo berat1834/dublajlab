@@ -16,6 +16,7 @@ import type { RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
+import { fitLineTo } from '../lib/lineTiming'
 import { findOverlappingLineIds, latestUsableEnd } from '../lib/timelineValidation'
 
 const TIMELINE_DURATION_EPSILON_SECONDS = 0.001
@@ -358,13 +359,10 @@ export function TimelineRecorder({
           const isInvalid = invalidLineIds.has(line.id)
           const slotDuration = Math.max(0, line.end - line.start)
           const recordingOverflows = Boolean(clip && clip.durationSeconds > slotDuration + 0.1)
-          const latestEnd = latestUsableEnd(lines, line.id, duration)
-          const fittedEnd = clip
-            ? Math.min(duration, line.start + clip.durationSeconds)
-            : line.end
-          const canFitRecording = Boolean(
-            clip && fittedEnd <= latestEnd + TIMELINE_DURATION_EPSILON_SECONDS,
-          )
+          // At the end of the video, or right before the next line, the start moves back too.
+          const fittedSlot = clip && recordingOverflows
+            ? fitLineTo(lines, line.id, clip.durationSeconds, duration)
+            : null
           return (
             <article
               key={line.id}
@@ -517,12 +515,12 @@ export function TimelineRecorder({
                     </p>
                     {recordingOverflows && (
                       <div className="mt-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] p-2 text-[11px] leading-4 text-amber-200">
-                        <p>{canFitRecording ? t('timeline.recording_can_fit') : t('timeline.recording_will_trim')}</p>
-                        {canFitRecording && (
+                        <p>{fittedSlot ? t('timeline.recording_can_fit') : t('timeline.recording_will_trim')}</p>
+                        {fittedSlot && (
                           <button
                             type="button"
                             className="mt-2 rounded-md bg-amber-300 px-2.5 py-1.5 font-bold text-amber-950"
-                            onClick={() => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) })}
+                            onClick={() => updateLine(line.id, fittedSlot)}
                           >
                             {t('timeline.fit_recording')}
                           </button>

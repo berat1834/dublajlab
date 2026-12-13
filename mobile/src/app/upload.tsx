@@ -17,6 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetwork } from '@/context/NetworkContext';
 import { api, voicePreviewUrl } from '@/lib/api';
 import { releaseExclusivePreview, toggleExclusivePreview } from '@/lib/exclusive-preview';
+import { fitLineTo, moveLineTo } from '@/lib/line-timing';
 import { notifyDubReady } from '@/lib/notifications';
 import { uploadProgressLabel } from '@/lib/upload-progress';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
@@ -35,11 +36,10 @@ function VoiceChoice({ styleId, label, selected, onSelect }: { styleId: VoiceSty
   </View>;
 }
 
-function formatTime(seconds: number) {
-  const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
-  const minutes = Math.floor(safe / 60);
-  const remainder = Math.floor(safe % 60);
-  return `${minutes}:${String(remainder).padStart(2, '0')}`;
+/** Kısa replikler aynı saniyede başlayıp bitebilir; aralık ondalıkla gösterilir. */
+function formatPreciseTime(seconds: number) {
+  const tenths = Math.round(Math.max(0, seconds) * 10);
+  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
 }
 
 function DecimalTimeInput({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
@@ -148,13 +148,10 @@ export default function UploadStudioScreen() {
 
   const updateLine = useCallback((id: string, update: Partial<TimelineLine>) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...update } : line)), []);
   const addLine = useCallback(() => { if (!upload) return; setLines((current) => [...current, newLine(current.length, upload.duration_seconds)]); }, [upload]);
-  // Videoyu istenen yerde durdurup repliği o saniyeden başlatır; süresi korunur.
-  const startAtVideoTime = useCallback((line: TimelineLine) => {
+  // Videoyu istenen yerde durdurup repliği o saniyeye taşır; süresi (varsa kaydın süresi) korunur.
+  const startAtVideoTime = useCallback((line: TimelineLine, spokenSeconds: number) => {
     if (!upload) return;
-    const duration = upload.duration_seconds;
-    const start = Number(Math.min(Math.max(0, player.currentTime), duration).toFixed(2));
-    const length = Math.max(0.5, line.end - line.start);
-    updateLine(line.id, { start, end: Number(Math.min(duration, start + length).toFixed(2)) });
+    updateLine(line.id, moveLineTo(line, player.currentTime, upload.duration_seconds, spokenSeconds));
   }, [player, updateLine, upload]);
   const [placing, setPlacing] = useState(false);
   const autoPlace = useCallback(async () => {
@@ -346,11 +343,10 @@ export default function UploadStudioScreen() {
         const slotDuration = Math.max(0, line.end - line.start);
         const coachResult = activeLine === line.id ? undefined : coachResults[line.id];
         const recordingOverflows = coachResult ? coachResult.cutSeconds >= 0.15 : recordingDuration > slotDuration + 0.1;
-        const latestEnd = Math.min(videoDuration, lines[index + 1]?.start ?? videoDuration);
         // Aralık kayıt süresine değil, konuşmanın gerçekten bittiği ana (+0,1 sn pay) göre genişletilir.
         const speechEnd = coachResult?.speechDetected ? coachResult.speechEnd + 0.1 : recordingDuration;
-        const fittedEnd = Math.min(videoDuration, line.start + speechEnd);
-        const canFitRecording = recordingOverflows && fittedEnd <= latestEnd + 0.05;
+        // Video sonunda ya da sonraki replikten önce yer yoksa başlangıç da öne çekilir.
+        const fittedSlot = recordingOverflows ? fitLineTo(lines, line.id, speechEnd, videoDuration) : null;
         return <View key={line.id} style={styles.line}>
         <View style={styles.lineHead}><Text style={styles.lineLabel}>REPLİK {index + 1}</Text>{lines.length > 1 ? <Pressable onPress={() => { setLines((current) => current.filter((item) => item.id !== line.id)); setRecordings((current) => { const next = { ...current }; delete next[line.id]; return next; }); setTakes((current) => { const next = { ...current }; delete next[line.id]; return next; }); }}><Text style={styles.remove}>Sil</Text></Pressable> : null}</View>
         <TextInput value={line.text} onChangeText={(text) => updateLine(line.id, { text })} maxLength={500} multiline placeholder={mode === 'recording' && !options.burnSubtitles ? 'Altyazı kapalı; metin isteğe bağlı' : 'Repliği yaz'} placeholderTextColor={theme.muted} style={styles.input} />
@@ -360,8 +356,8 @@ export default function UploadStudioScreen() {
           <Text style={styles.to}>–</Text>
           <View style={styles.timeField}><Text style={styles.timeLabel}>Bitiş (sn)</Text><DecimalTimeInput key={`end-${line.end}`} label={`Replik ${index + 1} bitiş saniyesi`} value={line.end} onCommit={(end) => updateLine(line.id, { end })} /></View>
         </View>
-        <Pressable style={styles.startHere} accessibilityLabel={`Replik ${index + 1} videonun şu anki saniyesinden başlasın`} onPress={() => startAtVideoTime(line)}><Text style={styles.startHereText}>⌖ Şu anki an</Text></Pressable>
-        <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatTime(line.start)} – {formatTime(line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
+        <Pressable style={styles.startHere} accessibilityLabel={`Replik ${index + 1} videonun şu anki saniyesinden başlasın`} onPress={() => startAtVideoTime(line, speechEnd)}><Text style={styles.startHereText}>⌖ Şu anki an</Text></Pressable>
+        <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatPreciseTime(line.start)} – {formatPreciseTime(line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
         {mode === 'recording' ? <>
           {countdown?.lineId === line.id ? <CoachCountdown value={countdown.value} /> : null}
           <Pressable
@@ -374,7 +370,7 @@ export default function UploadStudioScreen() {
           {recordings[line.id] ? <Text style={[styles.durationText, recordingOverflows && styles.durationWarning]}>Kayıt: {recordingDuration.toFixed(1)} sn · Ayrılan aralık: {slotDuration.toFixed(1)} sn</Text> : null}
           {activeLine === line.id ? <LiveCoachMeter elapsedSeconds={recorderState.durationMillis / 1000} slotSeconds={slotDuration} levelDb={typeof recorderState.metering === 'number' ? recorderState.metering : null} /> : null}
           {coachResult ? <CoachResultCard result={coachResult} /> : null}
-          {canFitRecording ? <Pressable accessibilityRole="button" style={styles.fitButton} onPress={() => updateLine(line.id, { end: Number(fittedEnd.toFixed(2)) })}><Text style={styles.fitButtonText}>Aralığı konuşmama göre uzat ({formatTime(fittedEnd)})</Text></Pressable> : null}
+          {fittedSlot ? <Pressable accessibilityRole="button" style={styles.fitButton} onPress={() => updateLine(line.id, fittedSlot)}><Text style={styles.fitButtonText}>Aralığı konuşmama göre ayarla ({formatPreciseTime(fittedSlot.start)} – {formatPreciseTime(fittedSlot.end)})</Text></Pressable> : null}
         </> : null}
       </View>;})}
       <View style={styles.row}>
