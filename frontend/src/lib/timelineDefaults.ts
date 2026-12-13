@@ -1,4 +1,5 @@
 import type { TimelineLine } from '../types'
+import { findFreeSlot, type Slot } from './lineTiming'
 
 const DEFAULT_LINE_DURATION_SECONDS = 3
 
@@ -13,19 +14,12 @@ export function createInitialTimelineLines(duration: number): TimelineLine[] {
   ]
 }
 
+/** A blank line after the last one, or in the widest gap when the end is taken. */
 export function createNextTimelineLine(
   duration: number,
-  lastEnd: number,
+  lines: Slot[],
   id: string,
 ): TimelineLine | null {
-  const start = Math.max(0, lastEnd)
-  if (start >= duration - 0.01) return null
-  const end = Math.min(duration, Math.max(start + 0.5, start + DEFAULT_LINE_DURATION_SECONDS))
-
-  return {
-    id,
-    start: Number(start.toFixed(2)),
-    end: Number(end.toFixed(2)),
-    text: '',
-  }
+  const slot = findFreeSlot(lines, duration, DEFAULT_LINE_DURATION_SECONDS)
+  return slot ? { id, ...slot, text: '' } : null
 }

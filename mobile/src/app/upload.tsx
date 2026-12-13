@@ -18,7 +18,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetwork } from '@/context/NetworkContext';
 import { api, voicePreviewUrl } from '@/lib/api';
 import { releaseExclusivePreview, toggleExclusivePreview } from '@/lib/exclusive-preview';
-import { applySlots, fitLineTo, moveLineTo } from '@/lib/line-timing';
+import { findTimingProblems, formatRange, formatSecond, MAX_LINE_CHARS, MAX_LINES, parseSeconds } from '@/lib/line-rules';
+import { applySlots, findFreeSlot, fitLineTo, moveLineTo } from '@/lib/line-timing';
 import { notifyDubReady } from '@/lib/notifications';
 import { uploadProgressLabel } from '@/lib/upload-progress';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
@@ -27,7 +28,8 @@ import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/ty
 
 const DEFAULT_OPTIONS = { muteOriginalAudio: true, burnSubtitles: true, applyLipSync: false };
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const newLine = (index: number, duration: number): TimelineLine => ({ id: `line-${Date.now()}-${index}`, start: index ? Math.min(duration, index * 2) : 0, end: Math.min(duration, (index + 1) * 2), text: '' });
+const NEW_LINE_SECONDS = 2;
+const firstLine = (duration: number): TimelineLine => ({ id: `line-${Date.now()}`, start: 0, end: Math.min(duration, NEW_LINE_SECONDS), text: '' });
 
 function VoiceChoice({ styleId, label, selected, onSelect }: { styleId: VoiceStyle; label: string; selected: boolean; onSelect: () => void }) {
   const preview = useAudioPlayer(voicePreviewUrl(styleId));
@@ -36,12 +38,6 @@ function VoiceChoice({ styleId, label, selected, onSelect }: { styleId: VoiceSty
     <Pressable style={styles.voiceSelect} onPress={onSelect}><Text style={styles.voiceChoiceText}>{selected ? '✓ ' : ''}{label}</Text></Pressable>
     <Pressable style={styles.voicePreview} onPress={() => toggleExclusivePreview(preview)}><Text style={styles.voicePreviewText}>▶ Dinle</Text></Pressable>
   </View>;
-}
-
-/** Kısa replikler aynı saniyede başlayıp bitebilir; aralık ondalıkla gösterilir. */
-function formatPreciseTime(seconds: number) {
-  const tenths = Math.round(Math.max(0, seconds) * 10);
-  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
 }
 
 /** Kayıttaki konuşmanın bittiği an (+0,1 sn pay); ses seviyesi ölçülemediyse kaydın tamamı. */
@@ -57,18 +53,17 @@ function CurrentTimeButton({ player, label, onPress }: { player: VideoPlayer; la
     const timer = setInterval(() => setSeconds(Math.round(player.currentTime * 10) / 10), 250);
     return () => clearInterval(timer);
   }, [player]);
-  return <Pressable style={styles.startHere} accessibilityLabel={label} onPress={onPress}><Text style={styles.startHereText}>⌖ Şu anki an ({formatPreciseTime(seconds)})</Text></Pressable>;
+  return <Pressable style={styles.startHere} accessibilityLabel={label} onPress={onPress}><Text style={styles.startHereText}>⌖ Şu anki an ({formatSecond(seconds)})</Text></Pressable>;
 }
 
 function DecimalTimeInput({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
   const [draft, setDraft] = useState(String(value));
 
   const commit = () => {
-    const parsed = Number(draft.replace(',', '.'));
-    if (Number.isFinite(parsed)) {
-      const safe = Math.max(0, parsed);
-      onCommit(safe);
-      setDraft(String(safe));
+    const parsed = parseSeconds(draft);
+    if (parsed !== null) {
+      onCommit(parsed);
+      setDraft(String(parsed));
     } else {
       setDraft(String(value));
     }
@@ -93,6 +88,7 @@ export default function UploadStudioScreen() {
   const alive = useRef(true);
   const countdownCancelledRef = useRef(false);
   const slotAlertedRef = useRef(false);
+  const startingRef = useRef(false);
   const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [localUri, setLocalUri] = useState<string | null>(null);
   const [upload, setUpload] = useState<UploadResponse | null>(null);
@@ -125,12 +121,10 @@ export default function UploadStudioScreen() {
     return () => { active = false; };
   }, []);
 
-  const validLines = useMemo(() => lines.length > 0 && lines.every((line) =>
-    ((mode === 'recording' && !options.burnSubtitles) || Boolean(line.text.trim()))
-    && line.start >= 0
-    && line.end > line.start
-    && (!upload || line.end <= upload.duration_seconds + 0.05)
-  ), [lines, mode, options.burnSubtitles, upload]);
+  const timingProblems = useMemo(() => findTimingProblems(lines, videoDuration), [lines, videoDuration]);
+  const validLines = useMemo(() => lines.length > 0 && timingProblems.size === 0 && lines.every((line) =>
+    (mode === 'recording' && !options.burnSubtitles) || Boolean(line.text.trim())
+  ), [lines, mode, options.burnSubtitles, timingProblems]);
   const allRecorded = useMemo(() => validLines && lines.every((line) => recordings[line.id]), [lines, recordings, validLines]);
   const currentSignature = useMemo(() => JSON.stringify({
     mode,
@@ -150,7 +144,7 @@ export default function UploadStudioScreen() {
     setBusy('Video güvenli biçimde yükleniyor…'); setError('');
     try {
       const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token, (fraction) => setBusy(uploadProgressLabel(fraction)));
-      setLocalUri(asset.uri); setUpload(next); setLines([newLine(0, next.duration_seconds)]); setRecordings({}); setTakes({}); setJob(null); setLastCompletedSignature(null);
+      setLocalUri(asset.uri); setUpload(next); setLines([firstLine(next.duration_seconds)]); setRecordings({}); setTakes({}); setJob(null); setLastCompletedSignature(null);
       dispatch(clearPendingVideo());
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
     finally { setBusy(''); }
@@ -165,7 +159,13 @@ export default function UploadStudioScreen() {
   }, [rightsConfirmed, uploadSelectedVideo]);
 
   const updateLine = useCallback((id: string, update: Partial<TimelineLine>) => setLines((current) => current.map((line) => line.id === id ? { ...line, ...update } : line)), []);
-  const addLine = useCallback(() => { if (!upload) return; setLines((current) => [...current, newLine(current.length, upload.duration_seconds)]); }, [upload]);
+  const addLine = useCallback(() => {
+    if (!upload) return;
+    if (lines.length >= MAX_LINES) { Alert.alert('Replik sınırı', `Bir videoya en fazla ${MAX_LINES} replik ekleyebilirsin.`); return; }
+    const slot = findFreeSlot(lines, upload.duration_seconds, NEW_LINE_SECONDS);
+    if (!slot) { Alert.alert('Videoda boş yer kalmadı', 'Yeni replik için önce bir repliğin süresini kısalt ya da repliği sil.'); return; }
+    setLines([...lines, { id: `line-${Date.now()}-${lines.length}`, text: '', ...slot }]);
+  }, [lines, upload]);
   // Videoyu istenen yerde durdurup repliği o saniyeye taşır; süresi (varsa kaydın süresi) korunur.
   const startAtVideoTime = useCallback((line: TimelineLine, spokenSeconds: number) => {
     if (!upload) return;
@@ -208,9 +208,16 @@ export default function UploadStudioScreen() {
     Alert.alert('Sıfırlansın mı?', 'Yazdığın metinler ve ses kayıtların silinir. Bu işlem geri alınamaz.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Video dahil hepsi', style: 'destructive', onPress: clearProject },
-      { text: 'Yalnızca replikler', style: 'destructive', onPress: () => { setLines([newLine(0, upload.duration_seconds)]); setRecordings({}); setTakes({}); setError(''); } },
+      { text: 'Yalnızca replikler', style: 'destructive', onPress: () => { setLines([firstLine(upload.duration_seconds)]); setRecordings({}); setTakes({}); setError(''); } },
     ], { cancelable: true });
   }, [clearProject, upload]);
+  const pickAnotherVideo = useCallback(() => {
+    if (!lines.some((line) => line.text.trim() || recordings[line.id])) { void pickVideo(); return; }
+    Alert.alert('Başka video seçilsin mi?', 'Yeni video yüklenince bu videonun metinleri ve ses kayıtları silinir.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Video seç', onPress: () => void pickVideo() },
+    ], { cancelable: true });
+  }, [lines, pickVideo, recordings]);
   const editingLocked = placing || Boolean(busy) || Boolean(activeLine) || Boolean(countdown);
 
   useEffect(() => {
@@ -242,29 +249,36 @@ export default function UploadStudioScreen() {
   }, [recorder]);
 
   const startRecording = useCallback(async (id: string) => {
-    const permission = await AudioModule.requestRecordingPermissionsAsync();
-    if (!permission.granted) { Alert.alert('Mikrofon izni gerekli', 'Kendi sesini kaydetmek için mikrofon izni vermelisin.'); return; }
+    // İzin ya da hazırlık sürerken ikinci dokunuş ikinci bir geri sayım başlatmasın.
+    if (startingRef.current) return;
+    startingRef.current = true;
     try {
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
-      // Kaydedici sayımdan önce hazırlanır; "Konuş!" anında başlatma gecikmesi olmaz.
-      await recorder.prepareToRecordAsync();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Mikrofon hazırlanamadı.');
-      return;
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) { Alert.alert('Mikrofon izni gerekli', 'Kendi sesini kaydetmek için mikrofon izni vermelisin.'); return; }
+      try {
+        await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+        // Kaydedici sayımdan önce hazırlanır; "Konuş!" anında başlatma gecikmesi olmaz.
+        await recorder.prepareToRecordAsync();
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'Mikrofon hazırlanamadı.');
+        return;
+      }
+      countdownCancelledRef.current = false;
+      for (let value = COUNTDOWN_FROM; value > 0; value -= 1) {
+        setCountdown({ lineId: id, value });
+        Vibration.vibrate(VIBRATION_MS.tick);
+        await wait(COUNTDOWN_STEP_MS);
+        if (countdownCancelledRef.current || !alive.current) return;
+      }
+      setCountdown(null);
+      samplesRef.current = [];
+      slotAlertedRef.current = false;
+      recorder.record();
+      Vibration.vibrate(VIBRATION_MS.go);
+      setActiveLine(id);
+    } finally {
+      startingRef.current = false;
     }
-    countdownCancelledRef.current = false;
-    for (let value = COUNTDOWN_FROM; value > 0; value -= 1) {
-      setCountdown({ lineId: id, value });
-      Vibration.vibrate(VIBRATION_MS.tick);
-      await wait(COUNTDOWN_STEP_MS);
-      if (countdownCancelledRef.current || !alive.current) return;
-    }
-    setCountdown(null);
-    samplesRef.current = [];
-    slotAlertedRef.current = false;
-    recorder.record();
-    Vibration.vibrate(VIBRATION_MS.go);
-    setActiveLine(id);
   }, [recorder]);
 
   const onRecordPress = useCallback((id: string) => {
@@ -361,8 +375,15 @@ export default function UploadStudioScreen() {
       />
     </View> : <>
       <VideoView player={player} style={styles.video} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} />
-      <Pressable onPress={() => void pickVideo()}><Text style={styles.change}>Başka video seç</Text></Pressable>
-      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} onPress={() => { if (!token || !user?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>AI ses · VIP</Text></Pressable></View>
+      <View style={styles.projectActions}>
+        <Pressable accessibilityRole="button" style={[styles.projectButton, editingLocked && styles.buttonDisabled]} disabled={editingLocked} onPress={pickAnotherVideo}>
+          <Ionicons name="film-outline" size={17} color={theme.purple} /><Text style={styles.projectButtonText}>Başka video seç</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Replikleri ve kayıtları sıfırla" style={[styles.projectButton, editingLocked && styles.buttonDisabled]} disabled={editingLocked} onPress={confirmReset}>
+          <Ionicons name="refresh" size={17} color={theme.danger} /><Text style={[styles.projectButtonText, { color: theme.danger }]}>Sıfırla</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} disabled={editingLocked} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} disabled={editingLocked} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} disabled={editingLocked} onPress={() => { if (!token || !user?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>AI ses · VIP</Text></Pressable></View>
       {mode === 'ai' ? <><View style={styles.voiceGrid}>{([
         ['announcer', 'Spiker'],
         ['robot', 'Robot'],
@@ -371,12 +392,7 @@ export default function UploadStudioScreen() {
         ['energetic', 'Enerjik'],
       ] as [VoiceStyle, string][]).map(([styleId, label]) => <VoiceChoice key={styleId} styleId={styleId} label={label} selected={voiceStyle === styleId} onSelect={() => setVoiceStyle(styleId)} />)}</View>
         <Text style={styles.aiHint}>İpucu: Repliği <Text style={styles.aiHintStrong}>Sincap: Bugün bu kelebek benim!</Text> gibi yazarsan her karakter ayrı bir sesle konuşur. <Text style={styles.aiHintStrong}>!</Text> ile biten replik coşkulu, <Text style={styles.aiHintStrong}>?!</Text> ile biten bağırarak okunur. Başa <Text style={styles.aiHintStrong}>[fısıldayarak]</Text>, <Text style={styles.aiHintStrong}>[gülerek]</Text>, <Text style={styles.aiHintStrong}>[öfkeyle]</Text> da ekleyebilirsin.</Text></> : null}
-      <View style={styles.headingRow}>
-        <Text style={styles.heading}>Zaman çizelgesi</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Replikleri ve kayıtları sıfırla" hitSlop={8} style={[styles.resetButton, editingLocked && styles.buttonDisabled]} disabled={editingLocked} onPress={confirmReset}>
-          <Ionicons name="refresh" size={15} color={theme.danger} /><Text style={styles.resetText}>Sıfırla</Text>
-        </Pressable>
-      </View>
+      <Text style={styles.heading}>Zaman çizelgesi</Text>
       {mode === 'recording' ? <DubbingCoachIntro /> : null}
       {lines.map((line, index) => {
         const recordingDuration = takes[line.id]?.seconds ?? 0;
@@ -388,8 +404,8 @@ export default function UploadStudioScreen() {
         // Video sonunda ya da sonraki replikten önce yer yoksa başlangıç da öne çekilir.
         const fittedSlot = recordingOverflows ? fitLineTo(lines, line.id, speechEnd, videoDuration) : null;
         return <View key={line.id} style={styles.line}>
-        <View style={styles.lineHead}><Text style={styles.lineLabel}>REPLİK {index + 1}</Text>{lines.length > 1 ? <Pressable onPress={() => { setLines((current) => current.filter((item) => item.id !== line.id)); setRecordings((current) => { const next = { ...current }; delete next[line.id]; return next; }); setTakes((current) => { const next = { ...current }; delete next[line.id]; return next; }); }}><Text style={styles.remove}>Sil</Text></Pressable> : null}</View>
-        <TextInput value={line.text} onChangeText={(text) => updateLine(line.id, { text })} maxLength={500} multiline placeholder={mode === 'recording' && !options.burnSubtitles ? 'Altyazı kapalı; metin isteğe bağlı' : 'Repliği yaz'} placeholderTextColor={theme.muted} style={styles.input} />
+        <View style={styles.lineHead}><Text style={styles.lineLabel}>REPLİK {index + 1}</Text>{lines.length > 1 ? <Pressable hitSlop={8} disabled={editingLocked} style={editingLocked && styles.buttonDisabled} onPress={() => { setLines((current) => current.filter((item) => item.id !== line.id)); setRecordings((current) => { const next = { ...current }; delete next[line.id]; return next; }); setTakes((current) => { const next = { ...current }; delete next[line.id]; return next; }); }}><Text style={styles.remove}>Sil</Text></Pressable> : null}</View>
+        <TextInput value={line.text} onChangeText={(text) => updateLine(line.id, { text })} maxLength={MAX_LINE_CHARS} multiline placeholder={mode === 'recording' && !options.burnSubtitles ? 'Altyazı kapalı; metin isteğe bağlı' : 'Repliği yaz'} placeholderTextColor={theme.muted} style={styles.input} />
         <Text style={styles.timingLabel}>{mode === 'subtitles' ? 'Altyazının videoda görüneceği aralık' : 'Kaydedilen sesin videoda çalacağı aralık'}</Text>
         <View style={styles.row}>
           <View style={styles.timeField}><Text style={styles.timeLabel}>Başlangıç (sn)</Text><DecimalTimeInput key={`start-${line.start}`} label={`Replik ${index + 1} başlangıç saniyesi`} value={line.start} onCommit={(start) => updateLine(line.id, { start })} /></View>
@@ -397,7 +413,8 @@ export default function UploadStudioScreen() {
           <View style={styles.timeField}><Text style={styles.timeLabel}>Bitiş (sn)</Text><DecimalTimeInput key={`end-${line.end}`} label={`Replik ${index + 1} bitiş saniyesi`} value={line.end} onCommit={(end) => updateLine(line.id, { end })} /></View>
         </View>
         <CurrentTimeButton player={player} label={`Replik ${index + 1} videonun şu anki saniyesinden başlasın`} onPress={() => startAtVideoTime(line, speechEnd)} />
-        <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatPreciseTime(line.start)} – {formatPreciseTime(line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
+        <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatRange(line.start, line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
+        {timingProblems.has(line.id) ? <Text style={styles.problemText}>⚠ {timingProblems.get(line.id)}</Text> : null}
         {mode === 'recording' ? <>
           {countdown?.lineId === line.id ? <CoachCountdown value={countdown.value} /> : null}
           <Pressable
@@ -410,7 +427,7 @@ export default function UploadStudioScreen() {
           {recordings[line.id] ? <Text style={[styles.durationText, recordingOverflows && styles.durationWarning]}>Kayıt: {recordingDuration.toFixed(1)} sn · Ayrılan aralık: {slotDuration.toFixed(1)} sn</Text> : null}
           {activeLine === line.id ? <LiveCoachMeter elapsedSeconds={recorderState.durationMillis / 1000} slotSeconds={slotDuration} levelDb={typeof recorderState.metering === 'number' ? recorderState.metering : null} /> : null}
           {coachResult ? <CoachResultCard result={coachResult} /> : null}
-          {fittedSlot ? <Pressable accessibilityRole="button" style={styles.fitButton} onPress={() => updateLine(line.id, fittedSlot)}><Text style={styles.fitButtonText}>Aralığı konuşmama göre ayarla ({formatPreciseTime(fittedSlot.start)} – {formatPreciseTime(fittedSlot.end)})</Text></Pressable> : null}
+          {fittedSlot ? <Pressable accessibilityRole="button" style={styles.fitButton} onPress={() => updateLine(line.id, fittedSlot)}><Text style={styles.fitButtonText}>Aralığı konuşmama göre ayarla ({formatRange(fittedSlot.start, fittedSlot.end)})</Text></Pressable> : null}
         </> : null}
       </View>;})}
       <Pressable accessibilityRole="button" style={[styles.add, editingLocked && styles.buttonDisabled]} disabled={editingLocked} onPress={addLine}>
@@ -425,17 +442,17 @@ export default function UploadStudioScreen() {
       </Pressable>
       <Text style={styles.heading}>Export ayarları</Text>
       {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı göm' }]), ...(mode !== 'subtitles' && lipSyncEnabled ? [{ key: 'applyLipSync', label: 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
-      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
+      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : timingProblems.size ? 'Önce replik uyarılarını düzelt' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
     </>}
     {error ? <Text style={styles.error}>{error}</Text> : null}
   </ScrollView></Screen>;
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 45 }, picker: { padding: 20, gap: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border }, pickerCopy: { color: theme.muted, lineHeight: 22 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' }, change: { color: theme.purple, textAlign: 'center', fontWeight: '800', padding: 12 },
+  content: { padding: 20, paddingBottom: 45 }, picker: { padding: 20, gap: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border }, pickerCopy: { color: theme.muted, lineHeight: 22 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' },
   heading: { color: theme.text, fontSize: 19, fontWeight: '900', marginTop: 20, marginBottom: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, choice: { flex: 1, padding: 13, borderRadius: 13, alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, active: { borderColor: theme.green, backgroundColor: theme.greenDark }, choiceText: { color: theme.text, fontWeight: '900' },
   ethics: { padding: 15, gap: 10, borderRadius: 16, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 5 }, checkbox: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: theme.muted }, checkboxChecked: { backgroundColor: theme.green, borderColor: theme.green }, checkboxText: { color: theme.background, fontWeight: '900' }, confirmText: { flex: 1, color: theme.text, lineHeight: 19, fontSize: 13 }, legalLink: { color: theme.green, textAlign: 'center', fontWeight: '800', padding: 10 },
-  line: { padding: 15, borderRadius: 17, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, lineHead: { flexDirection: 'row', justifyContent: 'space-between' }, lineLabel: { color: theme.purple, fontSize: 11, fontWeight: '900' }, remove: { color: '#fda4af', fontWeight: '800' }, input: { minHeight: 65, color: theme.text, textAlignVertical: 'top', marginVertical: 10, padding: 11, borderRadius: 12, backgroundColor: theme.background }, timingLabel: { color: theme.text, fontSize: 13, fontWeight: '800', marginTop: 4, marginBottom: 8 }, timeField: { gap: 5 }, timeLabel: { color: theme.muted, fontSize: 11, fontWeight: '700' }, time: { width: 100, color: theme.text, textAlign: 'center', padding: 10, borderRadius: 10, backgroundColor: theme.background }, to: { color: theme.muted, marginTop: 17 }, record: { alignItems: 'center', marginTop: 11, padding: 12, borderRadius: 12, backgroundColor: theme.surfaceRaised }, recording: { backgroundColor: '#4c101d' }, recordText: { color: theme.text, fontWeight: '900' }, add: { flexDirection: 'row', justifyContent: 'center', gap: 6, alignItems: 'center', padding: 13, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, borderColor: theme.green }, addText: { color: theme.green, fontWeight: '900' }, autoPlace: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, padding: 14, borderRadius: 13, borderWidth: 1, borderColor: theme.purple, backgroundColor: theme.surface }, autoPlaceBody: { flex: 1, gap: 3 }, autoPlaceTitle: { color: theme.purple, fontWeight: '900', fontSize: 15 }, autoPlaceHint: { color: theme.muted, fontSize: 12, lineHeight: 17 }, headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }, resetButton: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface }, resetText: { color: theme.danger, fontWeight: '800', fontSize: 13 }, startHere: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceRaised }, startHereText: { color: theme.text, fontSize: 12, fontWeight: '800' },
+  line: { padding: 15, borderRadius: 17, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, lineHead: { flexDirection: 'row', justifyContent: 'space-between' }, lineLabel: { color: theme.purple, fontSize: 11, fontWeight: '900' }, remove: { color: '#fda4af', fontWeight: '800' }, input: { minHeight: 65, color: theme.text, textAlignVertical: 'top', marginVertical: 10, padding: 11, borderRadius: 12, backgroundColor: theme.background }, timingLabel: { color: theme.text, fontSize: 13, fontWeight: '800', marginTop: 4, marginBottom: 8 }, timeField: { gap: 5 }, timeLabel: { color: theme.muted, fontSize: 11, fontWeight: '700' }, time: { width: 100, color: theme.text, textAlign: 'center', padding: 10, borderRadius: 10, backgroundColor: theme.background }, to: { color: theme.muted, marginTop: 17 }, record: { alignItems: 'center', marginTop: 11, padding: 12, borderRadius: 12, backgroundColor: theme.surfaceRaised }, recording: { backgroundColor: '#4c101d' }, recordText: { color: theme.text, fontWeight: '900' }, add: { flexDirection: 'row', justifyContent: 'center', gap: 6, alignItems: 'center', padding: 13, borderRadius: 13, borderStyle: 'dashed', borderWidth: 1, borderColor: theme.green }, addText: { color: theme.green, fontWeight: '900' }, autoPlace: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, padding: 14, borderRadius: 13, borderWidth: 1, borderColor: theme.purple, backgroundColor: theme.surface }, autoPlaceBody: { flex: 1, gap: 3 }, autoPlaceTitle: { color: theme.purple, fontWeight: '900', fontSize: 15 }, autoPlaceHint: { color: theme.muted, fontSize: 12, lineHeight: 17 }, projectActions: { flexDirection: 'row', gap: 10, marginTop: 12 }, projectButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 12, borderRadius: 13, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface }, projectButtonText: { color: theme.purple, fontWeight: '800', fontSize: 14 }, problemText: { color: '#fcd34d', fontSize: 13, lineHeight: 18, marginTop: 10, fontWeight: '700' }, startHere: { alignSelf: 'flex-start', marginTop: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceRaised }, startHereText: { color: theme.text, fontSize: 12, fontWeight: '800' },
   setting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 13, borderRadius: 13, backgroundColor: theme.surface, marginBottom: 8 }, settingText: { color: theme.text, fontWeight: '800' }, error: { color: '#fecdd3', backgroundColor: '#3f1019', borderRadius: 14, padding: 13, lineHeight: 20, marginTop: 12 },
   voiceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, voiceCard: { width: '48%', borderRadius: 13, overflow: 'hidden', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, voiceCardSelected: { borderColor: theme.green, backgroundColor: theme.greenDark }, voiceSelect: { padding: 12 }, voiceChoiceText: { color: theme.text, fontWeight: '900', fontSize: 13 }, voicePreview: { alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border, backgroundColor: theme.surfaceRaised }, voicePreviewText: { color: theme.green, fontWeight: '900', fontSize: 12 }, aiHint: { color: theme.muted, fontSize: 12, lineHeight: 18, marginTop: 8 }, aiHintStrong: { color: theme.text, fontWeight: '800' },
   rangeText: { color: theme.green, fontSize: 12, lineHeight: 18, marginTop: 10 }, seekBarTouch: { height: 32, justifyContent: 'center', marginTop: 4 }, seekBarTrack: { height: 5, borderRadius: 3, backgroundColor: theme.border }, seekBarFill: { height: 5, borderRadius: 3, backgroundColor: theme.green }, seekBarThumb: { position: 'absolute', top: -5, width: 15, height: 15, marginLeft: -7, borderRadius: 8, backgroundColor: theme.green, borderWidth: 2, borderColor: theme.text }, seekRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }, seekButton: { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10, backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border }, seekText: { color: theme.text, fontWeight: '900', fontSize: 12 }, seekStatus: { flex: 1, alignItems: 'center' }, seekStatusText: { color: theme.muted, fontVariant: ['tabular-nums'], fontSize: 12 },

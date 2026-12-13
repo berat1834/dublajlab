@@ -265,10 +265,9 @@ export function TimelineRecorder({
       onError(t('timeline.max_lines'))
       return
     }
-    const lastEnd = Math.max(0, ...lines.map((line) => line.end))
     const nextLine = createNextTimelineLine(
       duration,
-      lastEnd,
+      lines,
       `line-${crypto.randomUUID()}`,
     )
     if (!nextLine) {

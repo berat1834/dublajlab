@@ -46,3 +46,27 @@ export function applySlots(lines: TimelineLine[], slots: Map<string, Slot>, spok
   }
   return placed;
 }
+
+/** Bundan kısa boşluğa yeni replik eklenmez. */
+const MIN_FREE_SECONDS = 0.5;
+
+/**
+ * Yeni replik için boş aralık: önce son replikten sonrası, orada yer yoksa en geniş boşluk.
+ * Son replik video sonuna taşınmış olsa da öndeki boş yere replik eklenebilir.
+ */
+export function findFreeSlot(lines: Slot[], duration: number, seconds: number): Slot | null {
+  const ordered = [...lines].sort((left, right) => left.start - right.start);
+  const gaps: Slot[] = [];
+  let cursor = 0;
+  for (const line of ordered) {
+    if (line.start > cursor) gaps.push({ start: cursor, end: line.start });
+    cursor = Math.max(cursor, line.end);
+  }
+  const tail = { start: cursor, end: duration };
+  const widest = gaps.reduce<Slot>((best, gap) => (gap.end - gap.start > best.end - best.start ? gap : best), { start: 0, end: 0 });
+  const gap = tail.end - tail.start >= MIN_FREE_SECONDS ? tail : widest;
+  if (gap.end - gap.start < MIN_FREE_SECONDS) return null;
+  // Boşluğun içine doğru yuvarlanır; aşağı yuvarlanan başlangıç önceki replikle çakışırdı.
+  const start = Math.max(0, Math.ceil(gap.start * 100 - 1e-6) / 100);
+  return { start, end: Math.min(gap.end, round2(start + seconds)) };
+}

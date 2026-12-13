@@ -17,7 +17,7 @@ describe('timeline defaults', () => {
   })
 
   it('adds another blank line after the previous interval', () => {
-    expect(createNextTimelineLine(10, 3, 'line-new')).toEqual({
+    expect(createNextTimelineLine(10, [{ start: 0, end: 3 }], 'line-new')).toEqual({
       id: 'line-new',
       start: 3,
       end: 6,
@@ -26,6 +26,10 @@ describe('timeline defaults', () => {
   })
 
   it('does not create an overlapping line when no video time remains', () => {
-    expect(createNextTimelineLine(5.21, 5.21, 'line-new')).toBeNull()
+    expect(createNextTimelineLine(5.21, [{ start: 0, end: 5.21 }], 'line-new')).toBeNull()
+  })
+
+  it('uses the free time before a line that sits at the end of the video', () => {
+    expect(createNextTimelineLine(16.77, [{ start: 14.77, end: 16.77 }], 'line-new')).toMatchObject({ start: 0, end: 3 })
   })
 })

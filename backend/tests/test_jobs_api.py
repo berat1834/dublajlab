@@ -743,3 +743,13 @@ def test_ai_request_rejects_overlapping_timeline() -> None:
                 {"id": "b", "start": 2, "end": 4, "text": "İki"},
             ],
         )
+
+
+def test_recording_timeline_accepts_the_rounded_end_of_the_video() -> None:
+    # The client only knows 16.77; the real duration is 16.7655 s.
+    timeline = '[{"id": "a", "start": 14.37, "end": 16.77, "text": "Olamaz"}]'
+    lines, _ids = jobs_router.validate_recording_timeline(timeline, '["a"]', 16.7655, True)
+    assert lines[0].end == 16.7655
+
+    with pytest.raises(HTTPException):
+        jobs_router.validate_recording_timeline(timeline.replace("16.77", "16.9"), '["a"]', 16.7655, True)

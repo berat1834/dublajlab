@@ -106,8 +106,7 @@ export function AiTimelineEditor({
       onError(t('timeline.max_lines'))
       return
     }
-    const lastEnd = Math.max(0, ...lines.map((line) => line.end))
-    const nextLine = createNextTimelineLine(duration, lastEnd, `line-${crypto.randomUUID()}`)
+    const nextLine = createNextTimelineLine(duration, lines, `line-${crypto.randomUUID()}`)
     if (!nextLine) {
       onError(t('timeline.no_space'))
       return

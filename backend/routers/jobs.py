@@ -38,7 +38,9 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 from datetime import datetime, timedelta, timezone
 
-TIMELINE_DURATION_EPSILON_SECONDS = 0.001
+# Clients see the duration rounded to 2 decimals, so a line that ends exactly at
+# the end of the video may be up to 5 ms "too late". It is clamped right after.
+TIMELINE_DURATION_EPSILON_SECONDS = 0.006
 LIP_SYNC_VIP_REQUIRED_ERROR = "Bu özellik sadece VIP kullanıcılara özeldir."
 TIMELINE_DURATION_ERROR = (
     "Replik bitiş zamanı video süresini aşıyor. "
