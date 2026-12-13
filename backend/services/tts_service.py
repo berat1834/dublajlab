@@ -14,6 +14,7 @@ from gtts import gTTS
 
 from backend.config import FFMPEG_BINARY
 from backend.models import VoiceStyle
+from backend.services.voice_budget import voice_budget
 from backend.services.voice_script import ScriptLine, assign_speaker_slots, parse_script
 
 
@@ -152,9 +153,11 @@ class TTSService:
     ) -> str:
         """Voice one line; returns the provider used. Order: ElevenLabs, Edge, gTTS."""
 
-        if elevenlabs_api_key():
+        characters = len(line.expressive_text)
+        if elevenlabs_api_key() and await voice_budget.allows(characters):
             try:
                 await self._generate_elevenlabs(line, voice_style, speaker_slot, output_audio_path)
+                await voice_budget.add(characters)
                 return self._remember(output_audio_path, "elevenlabs")
             except Exception as error:
                 output_audio_path.unlink(missing_ok=True)

@@ -17,6 +17,7 @@ from backend.services.file_storage import FileStorageService
 from backend.services.lip_sync_service import LipSyncService
 from backend.services.subtitle_service import SubtitleService
 from backend.services.tts_service import TTSService
+from backend.services.voice_budget import limited_voice_budget
 from backend.services.voice_script import assign_speaker_slots, parse_line, parse_script
 
 
@@ -252,7 +253,8 @@ class DubbingJobService:
 
     async def run_ai_job(self, job_id: str, payload: ProcessRequest, membership_tier: str = "free") -> None:
         async with self.export_slots.slot(lambda: self._mark_waiting(job_id)):
-            await self._run_ai_job(job_id, payload, membership_tier)
+            with limited_voice_budget(membership_tier != "vip"):
+                await self._run_ai_job(job_id, payload, membership_tier)
 
     async def _voice_timeline(
         self,
@@ -302,6 +304,7 @@ class DubbingJobService:
         lip_sync_video_path = self.storage_service.lip_sync_video_path(job_id)
         lip_sync_audio_path = self.storage_service.lip_sync_audio_path(job_id)
         temp_paths: list[Path] = []
+        max_video_width, max_video_height = (1920, 1080) if membership_tier == "vip" else (1280, 720)
         try:
             await self.registry.update(
                 job_id,
@@ -379,8 +382,8 @@ class DubbingJobService:
                     duration,
                     payload.mute_original_audio if not payload.apply_lip_sync else True,
                     bool(metadata.get("has_audio", False)) if not payload.apply_lip_sync else False,
-                    1920,
-                    1080,
+                    max_video_width,
+                    max_video_height,
                     add_watermark=(membership_tier != "vip"),
                 )
             else:
@@ -393,8 +396,8 @@ class DubbingJobService:
                     duration,
                     payload.mute_original_audio if not payload.apply_lip_sync else True,
                     bool(metadata.get("has_audio", False)) if not payload.apply_lip_sync else False,
-                    max_video_width=1920,
-                    max_video_height=1080,
+                    max_video_width=max_video_width,
+                    max_video_height=max_video_height,
                     add_watermark=(membership_tier != "vip")
                 )
             await self.registry.update(job_id, progress=90, message="MP4 çıktısı kaydediliyor.")

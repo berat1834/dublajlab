@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { Globe, MessageSquare, Crown, Download, Menu, X, User as UserIcon, LogOut, Diamond } from 'lucide-react'
 import type { Tab, User } from '../types'
 import { useLanguage } from '../LanguageContext'
+import { useBetaAccess } from '../lib/betaAccess'
 import { clearAdminMfaSession, logout } from '../lib/api'
 import { clearCachedSessionUser, clearSessionExpiry } from '../lib/session'
 
@@ -25,6 +26,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showIosInstall, setShowIosInstall] = useState(false)
   const { language, setLanguage, t } = useLanguage()
+  const beta = useBetaAccess()
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -176,18 +178,22 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                         </div>
                       </div>
                       
-                      <div className="px-4 py-3 border-b border-white/10">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Diamond className="h-3 w-3 text-amber-500" />
-                          <span className="text-xs font-black text-white">{currentUser.has_active_vip ? t('nav.vip_active') : t('nav.vip_join')}</span>
+                      {!beta && (
+                        <div className="px-4 py-3 border-b border-white/10">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Diamond className="h-3 w-3 text-amber-500" />
+                            <span className="text-xs font-black text-white">{currentUser.has_active_vip ? t('nav.vip_active') : t('nav.vip_join')}</span>
+                          </div>
+                          <p className="text-[10px] text-zinc-500">{currentUser.has_active_vip ? t('nav.vip_active_desc') : t('nav.vip_join_desc')}</p>
                         </div>
-                        <p className="text-[10px] text-zinc-500">{currentUser.has_active_vip ? t('nav.vip_active_desc') : t('nav.vip_join_desc')}</p>
-                      </div>
+                      )}
 
                       <div className="py-2">
                         <div className="px-4 py-1.5 text-[10px] font-black text-zinc-600 uppercase tracking-widest">{t('nav.account_section')}</div>
                         <button onClick={() => handleDropdownNav('profile')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.profile')}</button>
-                        <button onClick={() => handleDropdownNav('membership')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.membership')}</button>
+                        {!beta && (
+                          <button onClick={() => handleDropdownNav('membership')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.membership')}</button>
+                        )}
                         <button onClick={() => handleDropdownNav('library')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.library')}</button>
                         <button onClick={() => handleDropdownNav('account')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.account')}</button>
                       </div>
@@ -207,9 +213,11 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                 <button onClick={() => setActiveTab('register')} className="rounded-lg bg-white/5 px-4 py-1.5 text-sm font-bold text-white transition hover:bg-white/10">{t('nav.register')}</button>
               </>
             )}
-            <button onClick={() => setActiveTab('membership')} className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-bold transition ${currentUser?.has_active_vip ? 'border-amber-300/30 bg-amber-300/10 text-amber-200 hover:bg-amber-300/15' : 'border-lime/30 bg-lime/10 text-lime hover:bg-lime/20'}`}>
-              <Crown className="h-4 w-4" /> {currentUser?.has_active_vip ? t('nav.vip_active') : t('vip.button')}
-            </button>
+            {!beta && (
+              <button onClick={() => setActiveTab('membership')} className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-bold transition ${currentUser?.has_active_vip ? 'border-amber-300/30 bg-amber-300/10 text-amber-200 hover:bg-amber-300/15' : 'border-lime/30 bg-lime/10 text-lime hover:bg-lime/20'}`}>
+                <Crown className="h-4 w-4" /> {currentUser?.has_active_vip ? t('nav.vip_active') : t('vip.button')}
+              </button>
+            )}
           </div>
           <button aria-label={mobileMenuOpen ? t("nav.close_menu") : t("nav.open_menu")} className="md:hidden text-white" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X /> : <Menu />}
@@ -259,7 +267,9 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                 <button onClick={() => { setActiveTab('register'); setMobileMenuOpen(false); }} className="text-left">{t('nav.register')}</button>
               </>
             )}
-            <button onClick={() => { setActiveTab('membership'); setMobileMenuOpen(false); }} className="text-left text-lime flex items-center gap-2 py-3 text-sm font-bold transition"><Crown className="h-4 w-4" /> {currentUser?.has_active_vip ? t('nav.vip_active') : t('vip.button')}</button>
+            {!beta && (
+              <button onClick={() => { setActiveTab('membership'); setMobileMenuOpen(false); }} className="text-left text-lime flex items-center gap-2 py-3 text-sm font-bold transition"><Crown className="h-4 w-4" /> {currentUser?.has_active_vip ? t('nav.vip_active') : t('vip.button')}</button>
+            )}
           </div>
         </div>
       )}

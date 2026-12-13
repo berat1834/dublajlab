@@ -20,9 +20,9 @@ const previews = {
   },
   credits: {
     title: 'Kredi sistemi henüz aktif değil',
-    description: 'Kullanılabilir kredi veya işlem geçmişi bulunmuyor. Güncel Free/VIP özelliklerini üyelik sayfasında inceleyebilirsin.',
-    action: 'Üyelikleri incele',
-    route: '/membership',
+    description: 'Kullanılabilir kredi veya işlem geçmişi bulunmuyor. Beta süresince dublaj yapmak için krediye ihtiyacın yok.',
+    action: 'Stüdyoya git',
+    route: '/upload',
   },
   room: {
     title: 'Çok oyunculu odalar henüz aktif değil',

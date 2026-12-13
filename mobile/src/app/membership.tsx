@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 
 import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import type { MembershipPlan } from '@/types';
+import { useBeta } from '@/lib/use-beta';
 
 const mobileCheckoutEnabled = process.env.EXPO_PUBLIC_MOBILE_CHECKOUT_ENABLED === 'true';
 
@@ -17,6 +18,7 @@ function formatPrice(plan: MembershipPlan) {
 }
 
 export default function MembershipScreen() {
+  const { beta, dailyAiLimit } = useBeta();
   const { user, token, refreshUser } = useAuth();
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,21 @@ export default function MembershipScreen() {
       Alert.alert('Ödeme açılamadı', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
     }
   }, [token]);
+
+  if (beta) {
+    return (
+      <Screen>
+        <BackBar label="Hesabım" fallback="/(tabs)/account" />
+        <ScrollView contentContainerStyle={styles.content}>
+          <BrandHeader eyebrow="Ücretsiz beta" title="Şu an her şey ücretsiz" />
+          <View style={styles.card}>
+            <Text style={styles.betaCopy}>{`Kendi sesinle dublaj ve altyazı ücretsiz. Giriş yaparsan günde ${dailyAiLimit} videoyu AI sesle de dublajlayabilirsin. Videolar 720p ve DublajLab filigranıyla hazırlanır.`}</Text>
+            <ActionButton label="Stüdyoya git" onPress={() => router.navigate('/upload' as Href)} />
+          </View>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   if (loading) {
     return <Screen><BackBar label="Hesabım" fallback="/(tabs)/account" /><ActivityIndicator style={styles.loader} color={theme.green} /></Screen>;
@@ -135,6 +152,7 @@ export default function MembershipScreen() {
 const styles = StyleSheet.create({
   content: { paddingBottom: 36 },
   loader: { flex: 1 },
+  betaCopy: { color: theme.text, lineHeight: 22, marginBottom: 16 },
   description: { color: theme.muted, lineHeight: 22, marginHorizontal: 20, marginBottom: 16 },
   card: { marginHorizontal: 20, marginBottom: 14, padding: 20, gap: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 20, backgroundColor: theme.surface },
   vipCard: { borderColor: '#fbbf24', backgroundColor: '#20190c' },

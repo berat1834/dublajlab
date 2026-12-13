@@ -43,6 +43,7 @@ import {
   takeAnalyzed,
 } from '@/store/coachSlice';
 import type { JobResponse, VideoTemplate, VoiceStyle } from '@/types';
+import { useBeta } from '@/lib/use-beta';
 
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -64,6 +65,7 @@ function VoiceChoice({ item, selected, onSelect }: { item: { id: VoiceStyle; lab
 }
 
 export default function SceneStudioScreen() {
+  const { beta, dailyAiLimit } = useBeta();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token, user, refreshUser } = useAuth();
   const recorder = useAudioRecorder(COACH_RECORDING_OPTIONS);
@@ -184,14 +186,16 @@ export default function SceneStudioScreen() {
     Boolean(busyMessage) || (job?.status !== 'completed' && Object.keys(recordings).length > 0),
     busyMessage ? 'İşlem sürüyor. Çıkarsan sonucunu burada göremezsin.' : 'Ses kayıtların silinir.',
   );
-  const canExport = mode === 'ai' ? Boolean(token && user?.has_active_vip) : mode === 'subtitles' ? true : allRecorded;
+  const canUseAi = Boolean(token) && (Boolean(user?.has_active_vip) || beta);
+  const canExport = mode === 'ai' ? canUseAi : mode === 'subtitles' ? true : allRecorded;
 
   const chooseAiMode = useCallback(async () => {
-    if (!token) { Alert.alert('Giriş gerekli', 'AI ses modu hesabına bağlıdır.', [{ text: 'Tamam' }]); return; }
+    if (!token) { Alert.alert('Giriş gerekli', beta ? `AI ses beta süresince ücretsiz. Günde ${dailyAiLimit} video için Hesabım sekmesinden giriş yap.` : 'AI ses modu hesabına bağlıdır.', [{ text: 'Tamam' }]); return; }
+    if (beta) { setMode('ai'); return; }
     const refreshed = await refreshUser();
     if (!refreshed?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses ve lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; }
     setMode('ai');
-  }, [refreshUser, token]);
+  }, [beta, dailyAiLimit, refreshUser, token]);
 
   const startRecording = useCallback(async (lineId: string) => {
     if (!template) return;
@@ -369,9 +373,10 @@ export default function SceneStudioScreen() {
         <View style={styles.modeRow}>
           <Pressable style={[styles.modeButton, mode === 'recording' && styles.modeActive]} onPress={() => setMode('recording')}><Text style={styles.modeText}>Kendi sesim</Text></Pressable>
           <Pressable style={[styles.modeButton, mode === 'subtitles' && styles.modeActive]} onPress={() => { setMode('subtitles'); setMuteOriginalAudio(false); setBurnSubtitles(true); setApplyLipSync(false); }}><Text style={styles.modeText}>Sadece altyazı</Text></Pressable>
-          <Pressable style={[styles.modeButton, mode === 'ai' && styles.modeActive]} onPress={() => void chooseAiMode()}><Text style={styles.modeText}>AI ses · VIP</Text></Pressable>
+          <Pressable style={[styles.modeButton, mode === 'ai' && styles.modeActive]} onPress={() => void chooseAiMode()}><Text style={styles.modeText}>{beta ? 'AI ses' : 'AI ses · VIP'}</Text></Pressable>
         </View>
         {mode === 'ai' ? <View style={styles.voiceGrid}>{voiceStyles.map((item) => <VoiceChoice key={item.id} item={item} selected={voiceStyle === item.id} onSelect={() => setVoiceStyle(item.id)} />)}</View> : null}
+        {mode === 'ai' && beta && !user?.has_active_vip ? <Text style={styles.settingHint}>{`Beta süresince günde ${dailyAiLimit} AI dublaj ücretsiz. Replikler, seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.`}</Text> : null}
 
         {mode === 'recording' ? <><Text style={styles.sectionTitle}>Replik kayıtları</Text><DubbingCoachIntro onOpenHistory={() => router.push('/coach-history' as Href)} /></> : null}
         {mode === 'recording' ? template.lines.map((line, index) => {
@@ -422,7 +427,7 @@ export default function SceneStudioScreen() {
         <View style={styles.settingsPanel}>
           <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Orijinal sesi kapat</Text><Text style={styles.settingHint}>Dublajın net duyulmasını sağlar.</Text></View><Switch value={muteOriginalAudio} onValueChange={setMuteOriginalAudio} trackColor={{ true: theme.greenDark }} thumbColor={muteOriginalAudio ? theme.green : theme.muted} /></View>
           {mode !== 'subtitles' ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı göm</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View> : null}
-          {mode !== 'subtitles' && lipSyncEnabled ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Lip-sync · VIP</Text><Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text></View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
+          {mode !== 'subtitles' && lipSyncEnabled && (user?.has_active_vip || !beta) ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>{beta ? 'Lip-sync' : 'Lip-sync · VIP'}</Text>{beta ? null : <Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text>}</View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -433,7 +438,7 @@ export default function SceneStudioScreen() {
           </View>
         ) : null}
         <ActionButton
-          label={busyMessage || (canExport ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : mode === 'ai' ? 'VIP ve giriş gerekli' : `${template.lines.length - recordedCount} kayıt kaldı`)}
+          label={busyMessage || (canExport ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : mode === 'ai' ? beta ? 'AI ses için giriş yap' : 'VIP ve giriş gerekli' : `${template.lines.length - recordedCount} kayıt kaldı`)}
           disabled={!canExport || Boolean(busyMessage) || Boolean(activeLineId)}
           requiresOnline
           onPress={() => void exportDub()}

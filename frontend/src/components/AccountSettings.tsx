@@ -4,6 +4,7 @@ import type { User as UserType, Tab } from '../types'
 import { deleteAccount, updateProfile } from '../lib/api'
 import { markOAuthStarted } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
+import { useBetaAccess } from '../lib/betaAccess'
 import { AdminMfaSettings } from './AdminMfaSettings'
 import { StudioLocationCard } from './StudioLocationCard'
 
@@ -16,6 +17,7 @@ interface AccountSettingsProps {
 
 export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiveTab }: AccountSettingsProps) {
   const { t } = useLanguage()
+  const beta = useBetaAccess()
   const [username, setUsername] = useState(currentUser.display_name)
   const [avatar, setAvatar] = useState(currentUser.avatar_url || '')
   const [isSaving, setIsSaving] = useState(false)
@@ -111,25 +113,27 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
           <AdminMfaSettings currentUser={currentUser} setCurrentUser={setCurrentUser} onToast={onToast} />
         )}
         {/* Membership Card (Custom Lab Theme) */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent p-6">
-          <div className={`absolute top-0 left-0 w-1 h-full ${currentUser.has_active_vip ? 'bg-amber-300' : 'bg-zinc-700'}`}></div>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <h3 className="text-xs font-black uppercase tracking-widest text-zinc-500 mb-1">{t('account.status_title')}</h3>
-              <div className="text-xl font-bold text-white mb-2">{currentUser.has_active_vip ? t('account.vip_access') : t('account.free_access')}</div>
-              <p className="text-sm text-zinc-400 max-w-xl">
-                {currentUser.has_active_vip
-                  ? t('account.vip_desc')
-                  : t('account.free_desc')}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button onClick={() => setActiveTab('membership')} className="px-5 py-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 text-sm font-bold hover:bg-amber-500/20 transition flex items-center gap-2">
-                <Diamond className="h-4 w-4" /> {currentUser.has_active_vip ? t('account.vip_details') : t('account.go_vip')}
-              </button>
+        {!beta && (
+          <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent p-6">
+            <div className={`absolute top-0 left-0 w-1 h-full ${currentUser.has_active_vip ? 'bg-amber-300' : 'bg-zinc-700'}`}></div>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-500 mb-1">{t('account.status_title')}</h3>
+                <div className="text-xl font-bold text-white mb-2">{currentUser.has_active_vip ? t('account.vip_access') : t('account.free_access')}</div>
+                <p className="text-sm text-zinc-400 max-w-xl">
+                  {currentUser.has_active_vip
+                    ? t('account.vip_desc')
+                    : t('account.free_desc')}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button onClick={() => setActiveTab('membership')} className="px-5 py-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 text-sm font-bold hover:bg-amber-500/20 transition flex items-center gap-2">
+                  <Diamond className="h-4 w-4" /> {currentUser.has_active_vip ? t('account.vip_details') : t('account.go_vip')}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Profile Settings */}
         <div className="rounded-2xl border border-white/10 bg-[#0f0f0f] overflow-hidden">

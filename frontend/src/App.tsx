@@ -54,6 +54,7 @@ import { AdminOpsPanel } from './components/AdminOpsPanel'
 import { AdminMfaGate } from './components/AdminMfaGate'
 import { AccountSettings } from './components/AccountSettings'
 import { PublicProfile } from './components/PublicProfile'
+import { BetaInfo } from './components/BetaInfo'
 import { Membership } from './components/Membership'
 import { UserScenes } from './components/UserScenes'
 import { UserFavorites } from './components/UserFavorites'
@@ -72,6 +73,7 @@ import {
   trackProductEvent,
 } from './lib/api'
 import { shouldShowLipSync } from './lib/lipSync'
+import { BetaAccessContext } from './lib/betaAccess'
 import { refreshMembershipUser } from './lib/membershipAccess'
 import {
   AUTH_UNAUTHORIZED_EVENT,
@@ -247,6 +249,9 @@ function localizeServerMessage(
   if (normalized.includes('sunucu şu anda çok yoğun')) {
     return t('error.busy_message')
   }
+  if (normalized.includes('ai dublaj hakkını doldurdun')) {
+    return t('error.ai_daily_message')
+  }
   if (normalized.includes('export hakkınızı doldurdunuz')) {
     return t('error.account_daily_message')
   }
@@ -338,6 +343,9 @@ function App() {
   const [detailTemplateId, setDetailTemplateId] = useState<string | null>(initialRoute.templateId)
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const hasVip = Boolean(currentUser?.has_active_vip)
+  const beta = demoPolicy?.beta_access ?? true
+  const dailyAiLimit = demoPolicy?.beta_daily_ai_limit ?? 3
+  const canUseAi = hasVip || (beta && Boolean(currentUser))
   const aiDraftSignature = JSON.stringify([
     upload?.video_id ?? '',
     aiLines.map(({ start, end, text: lineText }) => [start, end, lineText.trim()]),
@@ -788,9 +796,9 @@ function App() {
       showToast(t('network.online_required'), 'warning')
       return
     }
-    if (!hasVip) {
-      setError(t('action.ai_vip'))
-      setActiveTab('membership')
+    if (!canUseAi) {
+      setError(t(beta ? 'studio.ai.beta_login_title' : 'action.ai_vip'))
+      setActiveTab(beta ? 'login' : 'membership')
       return
     }
     if (!upload) {
@@ -830,6 +838,12 @@ function App() {
   }
 
   const selectAiVoiceMode = async () => {
+    if (beta) {
+      // Guests see a login card in the panel; their video and lines stay in place.
+      setMode('ai-voice')
+      clearFeedback()
+      return
+    }
     if (!currentUser) {
       showToast(t('studio.ai.login_vip'))
       setActiveTab('membership')
@@ -911,6 +925,7 @@ function App() {
   const projectReady = Boolean(upload || selectedTemplate)
 
   return (
+    <BetaAccessContext.Provider value={beta}>
     <div className="flex min-h-screen flex-col">
       {/* NAVBAR */}
       <PlatformNavbar 
@@ -1285,7 +1300,9 @@ function App() {
                 </p>
                 <h2 className="mt-1 text-xl font-bold">{t('studio.editor.title')}</h2>
                 <p className={`mt-1 text-xs font-bold ${hasVip ? 'text-amber-200' : 'text-zinc-500'}`}>
-                  {hasVip ? t('studio.plan.vip') : t('studio.plan.free')}
+                  {beta
+                    ? t(hasVip ? 'studio.plan.beta_full' : 'studio.plan.beta')
+                    : t(hasVip ? 'studio.plan.vip' : 'studio.plan.free')}
                 </p>
               </div>
               <div className="grid w-full grid-cols-2 rounded-xl border border-white/10 bg-black/20 p-1 text-xs font-semibold sm:w-auto">
@@ -1306,12 +1323,12 @@ function App() {
                   disabled={busy || Boolean(selectedTemplate && !upload)}
                   className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 transition ${mode === 'ai-voice' ? 'bg-violet text-white' : 'text-zinc-500 hover:text-white'}`}
                 >
-                  {hasVip ? <Bot className="h-3.5 w-3.5" /> : <Crown className="h-3.5 w-3.5 text-amber-300" />} {t('studio.mode.ai')}
+                  {hasVip || beta ? <Bot className="h-3.5 w-3.5" /> : <Crown className="h-3.5 w-3.5 text-amber-300" />} {t(beta ? 'studio.mode.ai_beta' : 'studio.mode.ai')}
                 </button>
               </div>
             </div>
 
-            {shouldShowLipSync(demoPolicy) && (
+            {shouldShowLipSync(demoPolicy) && (hasVip || !beta) && (
               <div className="mb-5">
                 <Toggle
                   checked={applyLipSync}
@@ -1380,7 +1397,16 @@ function App() {
                 onError={showEditorError}
                 onProcess={handleRecordingProcess}
               />
-            ) : !hasVip ? (
+            ) : !canUseAi && beta ? (
+              <div className="grid min-h-72 place-items-center rounded-2xl border border-violet/20 bg-violet/5 p-6 text-center">
+                <div className="max-w-sm">
+                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-violet/10 text-violet"><Bot className="h-7 w-7" /></span>
+                  <h3 className="mt-4 text-lg font-black text-white">{t('studio.ai.beta_login_title')}</h3>
+                  <p className="mt-2 text-sm leading-6 text-zinc-400">{t('studio.ai.beta_login').replace('{limit}', String(dailyAiLimit))}</p>
+                  <button type="button" onClick={() => setActiveTab('login')} className="mt-5 rounded-xl bg-violet px-5 py-3 text-sm font-black text-white hover:brightness-110">{t('nav.login')}</button>
+                </div>
+              </div>
+            ) : !canUseAi ? (
               <div className="grid min-h-72 place-items-center rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-6 text-center">
                 <div className="max-w-sm">
                   <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-300/10 text-amber-200"><Crown className="h-7 w-7" /></span>
@@ -1394,6 +1420,9 @@ function App() {
                 <div className="mb-4 rounded-xl border border-violet/20 bg-violet/5 p-3 text-xs leading-5 text-zinc-400">
                   {t('studio.ai.notice')}
                   <span className="mt-1.5 block text-zinc-300">{t('studio.ai.tips')}</span>
+                  {beta && !hasVip && (
+                    <span className="mt-1.5 block text-violet">{t('studio.ai.beta_quota').replace('{limit}', String(dailyAiLimit))}</span>
+                  )}
                 </div>
                 <AiTimelineEditor
                   key={upload?.video_id ?? selectedTemplate?.id}
@@ -1403,6 +1432,7 @@ function App() {
                   videoAvailable={Boolean(inputPreview)}
                   disabled={busy}
                   videoId={upload?.video_id}
+                  smartPlacement={hasVip}
                   onChange={handleAiLinesChange}
                   onError={showEditorError}
                   onNotice={(message) => showToast(message, 'success')}
@@ -1537,7 +1567,7 @@ function App() {
                     IG Reels
                   </button>
                 </div>
-                {!hasVip && (
+                {!hasVip && !beta && (
                   <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-3 flex items-center justify-between gap-3">
                     <div>
                       <h4 className="text-xs font-bold text-amber-300">{t('studio.export.vip_title')}</h4>
@@ -1610,6 +1640,8 @@ function App() {
             <AccountSettings currentUser={currentUser} setCurrentUser={setCurrentUser} onToast={showToast} setActiveTab={setActiveTab} />
           ) : activeTab === 'profile' && currentUser ? (
             <PublicProfile currentUser={currentUser} setActiveTab={setActiveTab} />
+          ) : beta && (activeTab === 'membership' || activeTab === 'user_credits') ? (
+            <BetaInfo dailyAiLimit={dailyAiLimit} setActiveTab={setActiveTab} />
           ) : activeTab === 'membership' ? (
             <Membership currentUser={currentUser} setCurrentUser={setCurrentUser} setActiveTab={setActiveTab} onToast={showToast} />
           ) : activeTab === 'user_scenes' ? (
@@ -1638,6 +1670,7 @@ function App() {
 
       <PlatformFooter setActiveTab={setActiveTab} handleLegalLink={setActiveLegalPage} setShowHowTo={setShowHowTo} currentUser={currentUser} onToast={showToast} />
     </div>
+    </BetaAccessContext.Provider>
   )
 }
 

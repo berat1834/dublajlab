@@ -150,6 +150,24 @@ def user_daily_export_limit() -> int:
     return _positive_int_setting("USER_DAILY_EXPORT_LIMIT", 15)
 
 
+def is_beta_access() -> bool:
+    """Free beta: AI voice for every signed-in account; clients hide VIP and prices."""
+
+    return _boolean_setting("BETA_ACCESS", False)
+
+
+def beta_daily_ai_limit() -> int:
+    """AI dubs per account and UTC day during the beta (VIP and admin are not limited)."""
+
+    return _positive_int_setting("BETA_DAILY_AI_DUBS", 3)
+
+
+def elevenlabs_monthly_char_limit() -> int:
+    """ElevenLabs characters per month after which non-VIP dubs use Edge voices."""
+
+    return _positive_int_setting("ELEVENLABS_MONTHLY_CHAR_LIMIT", 30000)
+
+
 def active_max_file_size_bytes() -> int:
     policy = public_demo_policy()
     return policy.max_file_size_bytes if policy.enabled else MAX_FILE_SIZE

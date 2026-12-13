@@ -28,6 +28,7 @@ const legalPages = {
       'Ses ve video dosyaları işleme amacıyla sunucuya iletilir; geçici kopyalar işlem sonrasında silinir.',
       'Dışa aktarılan MP4 dosyalarının saklama süresi hesap türüne göre değişir. Kütüphanem ekranındaki tarih kesin sona erme zamanını gösterir.',
       'Verilerin reklam şirketlerine satılmaz; hizmeti sunmak için gerekli bulut sağlayıcıları kullanılabilir.',
+      'AI ses kullanırsan yazdığın metin seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.',
     ],
   },
   terms: {

@@ -8,7 +8,7 @@ from threading import RLock
 from typing import Callable
 
 from fastapi import HTTPException, Request, status
-from backend.config import public_demo_policy, get_redis_url, user_daily_export_limit
+from backend.config import beta_daily_ai_limit, public_demo_policy, get_redis_url, user_daily_export_limit
 from backend.services.membership_service import has_active_vip
 import redis.asyncio as redis
 
@@ -91,6 +91,25 @@ class DailyExportRateLimiter:
             self._counts[mem_key] = current
             return RateLimitResult(True, limit - current, retry_after)
 
+    async def refund(self, client_id: str, *, namespace: str) -> None:
+        """Gives back one use from today, e.g. when the job failed on our side."""
+
+        day = self._clock().astimezone(timezone.utc).date().isoformat()
+        client_key = hashlib.sha256(client_id.encode("utf-8")).hexdigest()
+        if self._redis:
+            try:
+                redis_key = f"rate_limit:{namespace}:{client_key}:{day}"
+                if int(await self._redis.get(redis_key) or 0) > 0:
+                    await self._redis.decr(redis_key)
+                return
+            except Exception as e:
+                import logging
+                logging.getLogger(__name__).error(f"Redis rate limit error: {e}")
+        with self._lock:
+            mem_key = (namespace, client_key, day)
+            if self._counts.get(mem_key, 0) > 0:
+                self._counts[mem_key] -= 1
+
     async def reset(self) -> None:
         """Clears counters for tests and controlled application maintenance."""
 
@@ -153,6 +172,26 @@ async def enforce_user_export_limit(current_user: object) -> None:
         detail=(
             f"Bugünlük export hakkınızı doldurdunuz ({limit} export/gün). "
             "Yarın tekrar deneyebilirsiniz."
+        ),
+        headers={"Retry-After": str(result.retry_after_seconds)},
+    )
+
+
+AI_DUB_NAMESPACE = "betaai"
+
+
+async def enforce_beta_ai_limit(current_user: object) -> None:
+    """Applies the daily AI dub quota of beta accounts (no VIP)."""
+
+    limit = beta_daily_ai_limit()
+    result = await export_rate_limiter.consume(str(current_user.id), limit, namespace=AI_DUB_NAMESPACE)
+    if result.allowed:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=(
+            f"Bugünlük AI dublaj hakkını doldurdun (günde {limit}). "
+            "Yarın tekrar deneyebilir ya da kendi sesinle dublaj yapabilirsin."
         ),
         headers={"Retry-After": str(result.retry_after_seconds)},
     )

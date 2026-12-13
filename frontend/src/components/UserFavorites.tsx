@@ -1,6 +1,7 @@
 import { ArrowRight, Heart } from 'lucide-react'
 import type { Tab } from '../types'
 import { useLanguage } from '../LanguageContext'
+import { useBetaAccess } from '../lib/betaAccess'
 
 interface UserFavoritesProps {
   setActiveTab: (tab: Tab) => void
@@ -8,6 +9,7 @@ interface UserFavoritesProps {
 
 export function UserFavorites({ setActiveTab }: UserFavoritesProps) {
   const { t } = useLanguage()
+  const beta = useBetaAccess()
   return (
     <div className="py-8 max-w-4xl mx-auto pb-24 px-4 sm:px-0">
       <div className="mb-12">
@@ -28,18 +30,20 @@ export function UserFavorites({ setActiveTab }: UserFavoritesProps) {
         </button>
       </div>
 
-      <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">
-            {t('membership.lab_vip')}
+      {!beta && (
+        <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">
+              {t('membership.lab_vip')}
+            </div>
+            <h2 className="text-2xl font-black text-white">{t('membership.hero')}</h2>
+            <p className="text-sm text-zinc-400 mt-2">{t('promo.vip_desc')}</p>
           </div>
-          <h2 className="text-2xl font-black text-white">{t('membership.hero')}</h2>
-          <p className="text-sm text-zinc-400 mt-2">{t('promo.vip_desc')}</p>
+          <button onClick={() => setActiveTab('membership')} className="px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-black text-sm font-bold hover:brightness-110 transition shrink-0">
+            {t('vip.button_short')} <ArrowRight className="inline h-4 w-4 ml-1" />
+          </button>
         </div>
-        <button onClick={() => setActiveTab('membership')} className="px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-black text-sm font-bold hover:brightness-110 transition shrink-0">
-          {t('vip.button_short')} <ArrowRight className="inline h-4 w-4 ml-1" />
-        </button>
-      </div>
+      )}
     </div>
   )
 }

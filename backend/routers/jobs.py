@@ -27,7 +27,12 @@ from backend.services.job_service import (
     ensure_export_capacity,
     job_registry,
 )
-from backend.services.rate_limit_service import enforce_public_demo_export_limit
+from backend.services.rate_limit_service import (
+    AI_DUB_NAMESPACE,
+    enforce_beta_ai_limit,
+    enforce_public_demo_export_limit,
+    export_rate_limiter,
+)
 from backend.services.membership_service import has_active_vip, require_active_vip
 from backend.services.public_demo_service import resolve_media_request_policy
 from backend import config as app_config
@@ -105,13 +110,26 @@ async def _run_and_finalize(job_id: str, project_id: str | None, membership_tier
             _finalize_project(project_id, await job_registry.get(job_id), membership_tier)
 
 
-async def run_ai_job_with_db(job_id: str, payload: ProcessRequest, project_id: str | None = None, membership_tier: str = "vip"):
-    await _run_and_finalize(
-        job_id,
-        project_id,
-        membership_tier,
-        lambda: dubbing_job_service.run_ai_job(job_id, payload, membership_tier),
-    )
+async def run_ai_job_with_db(
+    job_id: str,
+    payload: ProcessRequest,
+    project_id: str | None = None,
+    membership_tier: str = "vip",
+    refund_user_id: str | None = None,
+):
+    try:
+        await _run_and_finalize(
+            job_id,
+            project_id,
+            membership_tier,
+            lambda: dubbing_job_service.run_ai_job(job_id, payload, membership_tier),
+        )
+    finally:
+        # A dub that failed on the server does not use up the daily beta quota.
+        if refund_user_id:
+            job = await job_registry.get(job_id)
+            if job is None or job.status != "completed":
+                await export_rate_limiter.refund(str(refund_user_id), namespace=AI_DUB_NAMESPACE)
 
 
 async def run_recording_job_with_db(
@@ -274,12 +292,16 @@ async def create_ai_job(
 ) -> JobResponse:
     template = validated_template(payload.template_id)
     enforce_lip_sync_vip(payload.apply_lip_sync, current_user)
-    require_active_vip(current_user)
+    vip_enabled = has_active_vip(current_user)
+    if not app_config.is_beta_access():
+        require_active_vip(current_user)
     ensure_media_tools()
     dubbing_job_service.storage_service.get_video_path(payload.video_id)
     metadata = dubbing_job_service.storage_service.get_video_metadata(payload.video_id)
     ensure_video_owner(metadata, current_user)
     ensure_export_capacity()
+    if not vip_enabled:
+        await enforce_beta_ai_limit(current_user)
     await enforce_public_demo_export_limit(request, current_user)
     job = await job_registry.create("AI dublaj export sırasına alındı.")
 
@@ -298,7 +320,14 @@ async def create_ai_job(
         db.refresh(project)
         project_id = project.id
 
-    background_tasks.add_task(run_ai_job_with_db, job.job_id, payload, project_id, "vip")
+    background_tasks.add_task(
+        run_ai_job_with_db,
+        job.job_id,
+        payload,
+        project_id,
+        "vip" if vip_enabled else "free",
+        refund_user_id=None if vip_enabled else current_user.id,
+    )
     return job
 
 

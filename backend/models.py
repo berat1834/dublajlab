@@ -42,6 +42,9 @@ class DemoPolicyResponse(BaseModel):
     media_ttl_hours: int
     files_are_temporary: bool = True
     lipsync_enabled: bool = False
+    beta_access: bool = False
+    """Free beta: clients offer AI voice to signed-in users and hide VIP and prices."""
+    beta_daily_ai_limit: int = 3
 
 
 class UploadResponse(BaseModel):

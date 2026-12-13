@@ -19,6 +19,8 @@ interface AiTimelineEditorProps {
   disabled?: boolean
   /** Uploaded video id; without it "Otomatik yerleştir" is unavailable. */
   videoId?: string
+  /** Speech and video analysis are available to this account. */
+  smartPlacement?: boolean
   onChange: (lines: TimelineLine[], valid: boolean) => void
   onError: (message: string) => void
   onNotice?: (message: string) => void
@@ -47,6 +49,7 @@ export function AiTimelineEditor({
   videoAvailable = true,
   disabled = false,
   videoId,
+  smartPlacement = false,
   onChange,
   onError,
   onNotice,
@@ -153,7 +156,7 @@ export function AiTimelineEditor({
             type="button"
             onClick={() => void autoPlace()}
             disabled={!canAutoPlace}
-            title={t('studio.ai.auto_hint')}
+            title={t(smartPlacement ? 'studio.ai.auto_hint' : 'studio.ai.auto_hint_length')}
             className="inline-flex items-center gap-1.5 rounded-lg border border-violet/40 bg-violet/10 px-3 py-2 text-xs font-semibold text-violet transition hover:bg-violet/20 disabled:opacity-40"
           >
             {placing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}

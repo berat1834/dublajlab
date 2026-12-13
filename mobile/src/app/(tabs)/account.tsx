@@ -8,6 +8,7 @@ import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import type { EngagementProgress } from '@/types';
+import { useBeta } from '@/lib/use-beta';
 
 const taskLabels: Record<string, string> = {
   complete_dub: 'Bir dublaj tamamla',
@@ -18,6 +19,7 @@ const taskLabels: Record<string, string> = {
 const discordAuthEnabled = process.env.EXPO_PUBLIC_DISCORD_AUTH_ENABLED === 'true';
 
 export default function AccountScreen() {
+  const { beta, dailyAiLimit } = useBeta();
   const { user, token, loading, login, loginWithProvider, logout, refreshUser } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -208,7 +210,7 @@ export default function AccountScreen() {
         {!user ? (
           <View style={styles.panel}>
             <View style={styles.authTabs}><Pressable style={[styles.authTab, authMode === 'login' && styles.authTabActive]} onPress={() => setAuthMode('login')}><Text style={styles.authTabText}>Giriş</Text></Pressable><Pressable style={[styles.authTab, authMode === 'register' && styles.authTabActive]} onPress={() => setAuthMode('register')}><Text style={styles.authTabText}>Kayıt ol</Text></Pressable></View>
-            <Text style={styles.copy}>{authMode === 'login' ? 'Web hesabınla giriş yap; VIP durumun ve günlük ilerlemen mobilde de görünsün.' : 'Web ve mobilde kullanacağın tek hesabı oluştur.'}</Text>
+            <Text style={styles.copy}>{authMode === 'login' ? 'Web hesabınla giriş yap; dublajların ve günlük ilerlemen mobilde de görünsün.' : 'Web ve mobilde kullanacağın tek hesabı oluştur.'}</Text>
             {authMode === 'register' ? <TextInput placeholder="Görünen ad" placeholderTextColor={theme.muted} value={displayName} onChangeText={setDisplayName} style={styles.input} /> : null}
             <TextInput
               autoCapitalize="none"
@@ -289,14 +291,14 @@ export default function AccountScreen() {
               <View style={styles.identityCopy}>
                 <Text style={styles.identityName}>{user.display_name}</Text>
                 <Text style={styles.identityEmail}>{user.email}</Text>
-                <Text style={styles.identityTier}>{user.has_active_vip ? 'VIP üye' : 'Acemi Denek · Ücretsiz'}</Text>
+                <Text style={styles.identityTier}>{beta ? 'Beta kullanıcısı' : user.has_active_vip ? 'VIP üye' : 'Acemi Denek · Ücretsiz'}</Text>
               </View>
               <Pressable onPress={() => router.navigate('/profile' as Href)} style={styles.profileLink}>
                 <Text style={styles.profileLinkText}>Profilim</Text>
               </Pressable>
             </View>
             <View style={styles.profile}>
-              <View><Text style={styles.label}>ÜYELİK</Text><Text style={styles.value}>{user.has_active_vip ? 'VIP' : 'Ücretsiz'}</Text></View>
+              <View><Text style={styles.label}>ÜYELİK</Text><Text style={styles.value}>{beta ? 'Beta' : user.has_active_vip ? 'VIP' : 'Ücretsiz'}</Text></View>
               <View><Text style={styles.label}>BUGÜN</Text><Text style={styles.value}>{progress?.today_xp ?? 0} XP</Text></View>
               <View><Text style={styles.label}>SERİ</Text><Text style={styles.value}>{progress?.current_streak ?? 0} gün</Text></View>
             </View>
@@ -323,9 +325,9 @@ export default function AccountScreen() {
               />
             </View>
             <View style={styles.panel}>
-              <Text style={styles.sectionTitle}>Üyelik ve güvenlik</Text>
-              <Text style={styles.copy}>{user.has_active_vip ? 'VIP özelliklerin aktif.' : 'Ücretsiz üyelik kullanıyorsun. VIP ile 1080p dışa aktarma ve AI ses özelliklerine erişebilirsin.'}</Text>
-              <ActionButton label="Üyelik ayrıntıları" onPress={() => router.navigate('/membership' as Href)} />
+              <Text style={styles.sectionTitle}>{beta ? 'Beta ve güvenlik' : 'Üyelik ve güvenlik'}</Text>
+              <Text style={styles.copy}>{beta ? `DublajLab şu an ücretsiz beta. Kendi sesinle dublajın yanında günde ${dailyAiLimit} videoyu AI sesle dublajlayabilirsin.` : user.has_active_vip ? 'VIP özelliklerin aktif.' : 'Ücretsiz üyelik kullanıyorsun. VIP ile 1080p dışa aktarma ve AI ses özelliklerine erişebilirsin.'}</Text>
+              {beta ? null : <ActionButton label="Üyelik ayrıntıları" onPress={() => router.navigate('/membership' as Href)} />}
               <Text style={user.email_verified ? styles.verified : styles.unverified}>
                 {user.email_verified ? '✓ E-posta adresin doğrulandı' : 'E-posta adresin henüz doğrulanmadı'}
               </Text>

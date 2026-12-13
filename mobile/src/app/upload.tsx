@@ -26,6 +26,7 @@ import { useDraftGuard } from '@/lib/use-draft-guard';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
 import { COUNTDOWN_FROM } from '@/store/coachSlice';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
+import { useBeta } from '@/lib/use-beta';
 
 const DEFAULT_OPTIONS = { muteOriginalAudio: true, burnSubtitles: true, applyLipSync: false };
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -79,6 +80,7 @@ function PendingVideoPreview({ uri }: { uri: string }) {
 }
 
 export default function UploadStudioScreen() {
+  const { beta, dailyAiLimit } = useBeta();
   const { token, user } = useAuth();
   const { isOnline } = useNetwork();
   const dispatch = useAppDispatch();
@@ -135,7 +137,9 @@ export default function UploadStudioScreen() {
     aiText: mode === 'ai' ? lines.map((line) => line.text).join('\n') : null,
     options,
   }), [lines, mode, options, recordings, voiceStyle]);
-  const ready = (mode === 'ai' ? Boolean(validLines && token && user?.has_active_vip) : mode === 'subtitles' ? Boolean(validLines) : allRecorded) && (job?.status !== 'completed' || currentSignature !== lastCompletedSignature);
+  const hasVip = Boolean(user?.has_active_vip);
+  const canUseAi = Boolean(token) && (hasVip || beta);
+  const ready = (mode === 'ai' ? Boolean(validLines && canUseAi) : mode === 'subtitles' ? Boolean(validLines) : allRecorded) && (job?.status !== 'completed' || currentSignature !== lastCompletedSignature);
 
   const uploadSelectedVideo = useCallback(async (asset: Pick<PendingVideo, 'uri' | 'name' | 'mimeType'>) => {
     if (!isOnline) {
@@ -386,7 +390,7 @@ export default function UploadStudioScreen() {
           <Ionicons name="refresh" size={17} color={theme.danger} /><Text style={[styles.projectButtonText, { color: theme.danger }]}>Sıfırla</Text>
         </Pressable>
       </View>
-      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} disabled={editingLocked} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} disabled={editingLocked} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} disabled={editingLocked} onPress={() => { if (!token || !user?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>AI ses · VIP</Text></Pressable></View>
+      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} disabled={editingLocked} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} disabled={editingLocked} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} disabled={editingLocked} onPress={() => { if (!canUseAi) { if (beta) Alert.alert('Giriş gerekli', `AI ses beta süresince ücretsiz. Günde ${dailyAiLimit} video için Hesabım sekmesinden giriş yap.`); else Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>{beta ? 'AI ses' : 'AI ses · VIP'}</Text></Pressable></View>
       {mode === 'ai' ? <><View style={styles.voiceGrid}>{([
         ['announcer', 'Spiker'],
         ['robot', 'Robot'],
@@ -394,7 +398,7 @@ export default function UploadStudioScreen() {
         ['documentary', 'Belgesel'],
         ['energetic', 'Enerjik'],
       ] as [VoiceStyle, string][]).map(([styleId, label]) => <VoiceChoice key={styleId} styleId={styleId} label={label} selected={voiceStyle === styleId} onSelect={() => setVoiceStyle(styleId)} />)}</View>
-        <Text style={styles.aiHint}>İpucu: Repliği <Text style={styles.aiHintStrong}>Sincap: Bugün bu kelebek benim!</Text> gibi yazarsan her karakter ayrı bir sesle konuşur. <Text style={styles.aiHintStrong}>!</Text> ile biten replik coşkulu, <Text style={styles.aiHintStrong}>?!</Text> ile biten bağırarak okunur. Başa <Text style={styles.aiHintStrong}>[fısıldayarak]</Text>, <Text style={styles.aiHintStrong}>[gülerek]</Text>, <Text style={styles.aiHintStrong}>[öfkeyle]</Text> da ekleyebilirsin.</Text></> : null}
+        <Text style={styles.aiHint}>İpucu: Repliği <Text style={styles.aiHintStrong}>Sincap: Bugün bu kelebek benim!</Text> gibi yazarsan her karakter ayrı bir sesle konuşur. <Text style={styles.aiHintStrong}>!</Text> ile biten replik coşkulu, <Text style={styles.aiHintStrong}>?!</Text> ile biten bağırarak okunur. Başa <Text style={styles.aiHintStrong}>[fısıldayarak]</Text>, <Text style={styles.aiHintStrong}>[gülerek]</Text>, <Text style={styles.aiHintStrong}>[öfkeyle]</Text> da ekleyebilirsin.</Text>{beta && !hasVip ? <Text style={styles.aiHint}>{`Beta süresince günde ${dailyAiLimit} AI dublaj ücretsiz. Yazdığın metin, seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.`}</Text> : null}</> : null}
       <Text style={styles.heading}>Zaman çizelgesi</Text>
       {mode === 'recording' ? <DubbingCoachIntro /> : null}
       {lines.map((line, index) => {
@@ -440,12 +444,12 @@ export default function UploadStudioScreen() {
         <Ionicons name="color-wand-outline" size={22} color={theme.purple} />
         <View style={styles.autoPlaceBody}>
           <Text style={styles.autoPlaceTitle}>{placing ? 'Yerleştiriliyor…' : 'Otomatik yerleştir'}</Text>
-          <Text style={styles.autoPlaceHint}>{user?.has_active_vip ? 'Yapay zekâ videoyu inceler, replikleri uygun anlara koyar. Analiz için ElevenLabs ve Google Gemini kullanılır.' : 'Replikleri uzunluklarına göre videoya yayar. VIP hesapta videoyu yapay zekâ inceler.'}</Text>
+          <Text style={styles.autoPlaceHint}>{hasVip ? 'Yapay zekâ videoyu inceler, replikleri uygun anlara koyar. Analiz için ElevenLabs ve Google Gemini kullanılır.' : `Replikleri uzunluklarına göre videoya yayar.${beta ? ' Sonra ince ayar yapabilirsin.' : ' VIP hesapta videoyu yapay zekâ inceler.'}`}</Text>
         </View>
       </Pressable>
       <Text style={styles.heading}>Export ayarları</Text>
-      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı göm' }]), ...(mode !== 'subtitles' && lipSyncEnabled ? [{ key: 'applyLipSync', label: 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
-      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : timingProblems.size ? 'Önce replik uyarılarını düzelt' : mode === 'ai' ? 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
+      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı göm' }]), ...(mode !== 'subtitles' && lipSyncEnabled && (hasVip || !beta) ? [{ key: 'applyLipSync', label: beta ? 'Lip-sync' : 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
+      <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : timingProblems.size ? 'Önce replik uyarılarını düzelt' : mode === 'ai' ? canUseAi ? 'Replik metnini yaz' : beta ? 'AI ses için giriş yap' : 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
     </>}
     {error ? <Text style={styles.error}>{error}</Text> : null}
   </ScrollView></Screen>;

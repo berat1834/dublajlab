@@ -9,6 +9,7 @@ import { fetchTemplate } from '../lib/api'
 import type { VideoTemplate, Tab } from '../types'
 import { VipPromo } from './VipPromo'
 import { useLanguage } from '../LanguageContext'
+import { useBetaAccess } from '../lib/betaAccess'
 import { localizeTemplate } from '../lib/templateUtils'
 
 interface SceneDetailProps {
@@ -30,6 +31,7 @@ function thumbClass(category: string): string {
 
 export function SceneDetail({ templateId, onBack, onPlay, onToast }: SceneDetailProps) {
   const { t, language } = useLanguage()
+  const beta = useBetaAccess()
   const [template, setTemplate] = useState<VideoTemplate | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -186,7 +188,9 @@ export function SceneDetail({ templateId, onBack, onPlay, onToast }: SceneDetail
       </div>
 
       {/* VIP Promo Banner */}
-      <VipPromo onToast={onToast} />
+      {!beta && (
+        <VipPromo onToast={onToast} />
+      )}
 
     </div>
   )

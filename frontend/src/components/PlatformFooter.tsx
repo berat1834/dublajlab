@@ -1,5 +1,6 @@
 import type { Tab, User } from '../types'
 import { useLanguage } from '../LanguageContext'
+import { useBetaAccess } from '../lib/betaAccess'
 
 type LegalPageId = 'about' | 'contact' | 'privacy' | 'terms' | 'copyright' | 'refund' | 'distance_selling'
 
@@ -13,6 +14,7 @@ interface PlatformFooterProps {
 
 export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, currentUser, onToast }: PlatformFooterProps) {
   const { t } = useLanguage()
+  const beta = useBetaAccess()
 
   const handleNav = (tab: Tab) => {
     setActiveTab(tab)
@@ -86,7 +88,9 @@ export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, cu
             <ul className="mt-4 space-y-3 text-sm text-zinc-500">
               <li><button onClick={() => handleLegalLink('about')} className="hover:text-white">{t('footer.links.about')}</button></li>
               <li><button onClick={() => handleLegalLink('contact')} className="hover:text-white">{t('footer.links.contact')}</button></li>
-              <li><button onClick={() => handleNav('membership')} className="hover:text-white">{t('drop.membership')}</button></li>
+              {!beta && (
+                <li><button onClick={() => handleNav('membership')} className="hover:text-white">{t('drop.membership')}</button></li>
+              )}
             </ul>
           </div>
           <div>
@@ -95,8 +99,8 @@ export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, cu
               <li><button onClick={() => handleLegalLink('privacy')} className="hover:text-white">{t('footer.links.privacy')}</button></li>
               <li><button onClick={() => handleLegalLink('terms')} className="hover:text-white">{t('footer.links.terms')}</button></li>
               <li><button onClick={() => handleLegalLink('copyright')} className="hover:text-white">{t('footer.links.copyright')}</button></li>
-              <li><button onClick={() => handleLegalLink('refund')} className="hover:text-white">{t('footer.links.refund')}</button></li>
-              <li><button onClick={() => handleLegalLink('distance_selling')} className="hover:text-white">{t('footer.links.distance')}</button></li>
+              {!beta && <li><button onClick={() => handleLegalLink('refund')} className="hover:text-white">{t('footer.links.refund')}</button></li>}
+              {!beta && <li><button onClick={() => handleLegalLink('distance_selling')} className="hover:text-white">{t('footer.links.distance')}</button></li>}
             </ul>
           </div>
         </div>

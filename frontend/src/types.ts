@@ -41,6 +41,9 @@ export interface DemoPolicy {
   media_ttl_hours: number
   files_are_temporary: boolean
   lipsync_enabled: boolean
+  /** Free beta; missing on older servers. */
+  beta_access?: boolean
+  beta_daily_ai_limit?: number
 }
 
 export interface ApiErrorBody {

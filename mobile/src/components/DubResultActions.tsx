@@ -7,6 +7,7 @@ import Feather from '@expo/vector-icons/Feather';
 
 import { theme } from '@/constants/app-theme';
 import { absoluteApiUrl, api } from '@/lib/api';
+import { useBeta } from '@/lib/use-beta';
 
 const SHARE_TEXT = 'Dublajım hazır!';
 
@@ -21,6 +22,7 @@ type Props = {
 
 /** Post-export action panel, mirroring the website's "Sırada ne var?" block. */
 export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetrySame, onNewVideo }: Props) {
+  const { beta } = useBeta();
   const [sharing, setSharing] = useState(false);
   const outputUrl = absoluteApiUrl(downloadUrl);
 
@@ -86,7 +88,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       </Pressable>
     </View>
 
-    {!hasVip ? (
+    {!hasVip && !beta ? (
       <View style={styles.vip}>
         <View style={styles.vipCopy}>
           <Text style={styles.vipTitle}>VIP ile daha fazlası</Text>

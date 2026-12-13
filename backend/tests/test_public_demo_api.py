@@ -62,6 +62,8 @@ def test_demo_policy_endpoint_returns_runtime_limits(
         "media_ttl_hours": 12,
         "files_are_temporary": True,
         "lipsync_enabled": False,
+        "beta_access": False,
+        "beta_daily_ai_limit": 3,
     }
 
 

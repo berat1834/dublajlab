@@ -9,9 +9,11 @@ interface UserLibraryProps {
   setActiveTab: (tab: Tab) => void
 }
 import { useLanguage } from '../LanguageContext'
+import { useBetaAccess } from '../lib/betaAccess'
 
 export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
   const { t, language } = useLanguage()
+  const beta = useBetaAccess()
   const [projects, setProjects] = useState<DubbingProject[]>([])
   const [exports, setExports] = useState<DubbingExport[]>([])
   const [loading, setLoading] = useState(true)
@@ -116,18 +118,20 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
           </button>
         </div>
 
-        <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">
-              {t('membership.lab_vip')}
+        {!beta && (
+          <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">
+                {t('membership.lab_vip')}
+              </div>
+              <h2 className="text-2xl font-black text-white">{t('membership.hero')}</h2>
+              <p className="text-sm text-zinc-400 mt-2">{t('promo.vip_desc')}</p>
             </div>
-            <h2 className="text-2xl font-black text-white">{t('membership.hero')}</h2>
-            <p className="text-sm text-zinc-400 mt-2">{t('promo.vip_desc')}</p>
+            <button onClick={() => setActiveTab('membership')} className="px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-black text-sm font-bold hover:brightness-110 transition shrink-0">
+              {t('nav.vip_join')}
+            </button>
           </div>
-          <button onClick={() => setActiveTab('membership')} className="px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-black text-sm font-bold hover:brightness-110 transition shrink-0">
-            {t('nav.vip_join')}
-          </button>
-        </div>
+        )}
       </div>
     )
   }
@@ -286,18 +290,20 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
         })}
       </div>
 
-      <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent p-8 flex flex-col md:flex-row items-center justify-between gap-6 mt-12">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">
-            {t('membership.lab_vip')}
+      {!beta && (
+        <div className="rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/10 to-transparent p-8 flex flex-col md:flex-row items-center justify-between gap-6 mt-12">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-500 mb-3">
+              {t('membership.lab_vip')}
+            </div>
+            <h2 className="text-2xl font-black text-white">{t('membership.hero')}</h2>
+            <p className="text-sm text-zinc-400 mt-2">{t('promo.vip_desc')}</p>
           </div>
-          <h2 className="text-2xl font-black text-white">{t('membership.hero')}</h2>
-          <p className="text-sm text-zinc-400 mt-2">{t('promo.vip_desc')}</p>
+          <button onClick={() => setActiveTab('membership')} className="px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-black text-sm font-bold hover:brightness-110 transition shrink-0">
+            {t('nav.vip_join')}
+          </button>
         </div>
-        <button onClick={() => setActiveTab('membership')} className="px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 text-black text-sm font-bold hover:brightness-110 transition shrink-0">
-          {t('nav.vip_join')}
-        </button>
-      </div>
+      )}
     </div>
   )
 }

@@ -4,8 +4,10 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
+import { useBeta } from '@/lib/use-beta';
 
 export default function ProfileScreen() {
+  const { beta } = useBeta();
   const { user, loading } = useAuth();
 
   if (!user) {
@@ -38,7 +40,7 @@ export default function ProfileScreen() {
             </View>
           )}
           <Text style={styles.name}>{user.display_name}</Text>
-          <Text style={styles.tier}>{user.has_active_vip ? 'VIP' : 'Free'} · DublajLab</Text>
+          <Text style={styles.tier}>{beta ? 'Beta' : user.has_active_vip ? 'VIP' : 'Free'} · DublajLab</Text>
         </View>
         <View style={styles.preview}>
           <Text style={styles.badge}>YAKINDA</Text>
