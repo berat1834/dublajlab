@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, type Href } from 'expo-router';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ScenePoster } from '@/components/ScenePoster';
 import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useNetwork } from '@/context/NetworkContext';
 import { api } from '@/lib/api';
 import { cacheScenes, readCachedScenes } from '@/lib/scene-cache';
+import { filterScenes, sceneCategories, type SceneSort } from '@/lib/scene-filter';
 import type { VideoTemplate } from '@/types';
-
-type SortMode = 'popular' | 'short';
 
 export default function ScenesScreen() {
   const { isOnline } = useNetwork();
   const wasOnline = useRef(isOnline);
   const [templates, setTemplates] = useState<VideoTemplate[]>([]);
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<SortMode>('popular');
+  const [sort, setSort] = useState<SceneSort>('popular');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -56,14 +57,11 @@ export default function ScenesScreen() {
   }, [isOnline, loadTemplates]);
 
   // useMemo recalculates the filtered order only when its inputs change.
-  const visibleTemplates = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase('tr-TR');
-    return templates
-      .filter((item) => `${item.title} ${item.category}`.toLocaleLowerCase('tr-TR').includes(normalized))
-      .sort((a, b) => sort === 'short'
-        ? a.duration_seconds - b.duration_seconds
-        : (b.play_count ?? 0) - (a.play_count ?? 0));
-  }, [query, sort, templates]);
+  const categories = useMemo(() => sceneCategories(templates), [templates]);
+  // Yenilenen katalogda artık olmayan bir kategori listeyi boş bırakmasın.
+  const category = selectedCategory && categories.includes(selectedCategory) ? selectedCategory : null;
+  const visibleTemplates = useMemo(() => filterScenes(templates, { query, category, sort }), [category, query, sort, templates]);
+  const clearFilters = () => { setQuery(''); setSelectedCategory(null); };
 
   return (
     <Screen>
@@ -86,10 +84,25 @@ export default function ScenesScreen() {
               placeholderTextColor={theme.muted}
               style={styles.search}
             />
+            {categories.length > 1 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.categoryRow}>
+                {[null, ...categories].map((item) => (
+                  <Pressable
+                    key={item ?? 'all'}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: category === item }}
+                    onPress={() => setSelectedCategory(item)}
+                    style={[styles.pill, category === item && styles.pillActive]}>
+                    <Text style={[styles.pillText, category === item && styles.pillTextActive]}>{item ?? 'Tümü'}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
             <View style={styles.sortRow}>
+              <Text style={styles.sortLabel}>Sırala</Text>
               {(['popular', 'short'] as const).map((mode) => (
-                <Pressable key={mode} onPress={() => setSort(mode)} style={[styles.pill, sort === mode && styles.pillActive]}>
-                  <Text style={[styles.pillText, sort === mode && styles.pillTextActive]}>
+                <Pressable key={mode} accessibilityRole="button" accessibilityState={{ selected: sort === mode }} hitSlop={8} onPress={() => setSort(mode)}>
+                  <Text style={[styles.sortText, sort === mode && styles.pillTextActive]}>
                     {mode === 'popular' ? 'Popüler' : 'En kısa'}
                   </Text>
                 </Pressable>
@@ -103,8 +116,8 @@ export default function ScenesScreen() {
             icon="search-outline"
             title={error ? 'Sahneler yüklenemedi' : 'Sonuç bulunamadı'}
             message={error || 'Aramana uygun sahne bulunamadı. Farklı bir kelime deneyebilirsin.'}
-            actionLabel={error ? 'Tekrar dene' : query ? 'Aramayı temizle' : undefined}
-            onAction={error ? () => void loadTemplates() : query ? () => setQuery('') : undefined}
+            actionLabel={error ? 'Tekrar dene' : query || category ? 'Filtreleri temizle' : undefined}
+            onAction={error ? () => void loadTemplates() : query || category ? clearFilters : undefined}
           />
         }
         renderItem={({ item }) => (
@@ -112,6 +125,8 @@ export default function ScenesScreen() {
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/scene/[id]', params: { id: item.id } })}
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+            <ScenePoster videoUrl={item.video_url} />
+            <View style={styles.cardBody}>
             <View style={styles.cardTop}>
               <Text style={styles.category}>{item.category}</Text>
               <Text style={styles.duration}>{item.duration_seconds.toFixed(0)} sn</Text>
@@ -123,6 +138,7 @@ export default function ScenesScreen() {
               <Text style={styles.meta}>{item.play_count ?? 0} oynatma</Text>
             </View>
             <Text style={styles.open}>Sahneyi aç  →</Text>
+            </View>
           </Pressable>
         )}
       />
@@ -136,12 +152,16 @@ const styles = StyleSheet.create({
   lead: { color: theme.muted, fontSize: 15, lineHeight: 22, paddingHorizontal: 20, marginBottom: 16 },
   notice: { color: '#fde68a', backgroundColor: '#3a2c08', borderColor: '#6b5310', borderWidth: 1, borderRadius: 14, marginHorizontal: 20, marginBottom: 14, padding: 12, lineHeight: 19 },
   search: { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: 16, minHeight: 52, marginHorizontal: 20, paddingHorizontal: 16, fontSize: 15 },
-  sortRow: { flexDirection: 'row', gap: 9, padding: 14, paddingHorizontal: 20 },
+  categoryRow: { gap: 9, paddingTop: 14, paddingHorizontal: 20 },
+  sortRow: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingVertical: 14, paddingHorizontal: 20 },
+  sortLabel: { color: theme.muted, fontSize: 13 },
+  sortText: { color: theme.muted, fontWeight: '800' },
   pill: { paddingVertical: 9, paddingHorizontal: 16, borderRadius: 999, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   pillActive: { backgroundColor: theme.greenDark, borderColor: theme.green },
   pillText: { color: theme.muted, fontWeight: '700' },
   pillTextActive: { color: theme.green },
-  card: { marginHorizontal: 20, marginBottom: 12, padding: 18, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  card: { marginHorizontal: 20, marginBottom: 14, borderRadius: 20, overflow: 'hidden', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  cardBody: { padding: 18 },
   cardPressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 9 },
   category: { color: theme.green, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 },

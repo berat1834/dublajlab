@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type NetworkContextValue = { isOnline: boolean };
 const NetworkContext = createContext<NetworkContextValue>({ isOnline: true });
@@ -22,8 +23,10 @@ export function useNetwork() {
 
 export function OfflineBanner() {
   const { isOnline } = useNetwork();
+  const { top } = useSafeAreaInsets();
   if (isOnline) return null;
-  return <View accessibilityRole="alert" style={styles.banner}>
+  // Yazı, saat ve pil simgelerinin altında kalmasın.
+  return <View accessibilityRole="alert" style={[styles.banner, { paddingTop: top + 8 }]}>
     <Text style={styles.text}>Çevrimdışısın · Önceden açılan sahneler kullanılabilir; kütüphane ve diğer çevrimiçi işlemler bağlantı gelince yenilenir.</Text>
   </View>;
 }

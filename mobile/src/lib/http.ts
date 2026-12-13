@@ -59,10 +59,17 @@ http.interceptors.response.use(
   (reason: unknown) => Promise.reject(normalizeApiError(reason)),
 );
 
-export type RequestOptions = { method?: Method; body?: unknown; token?: string | null };
+export type RequestOptions = {
+  method?: Method;
+  body?: unknown;
+  token?: string | null;
+  /** Uzun süren işler için varsayılan 20 saniyelik sınırın yerine geçer. */
+  timeoutMs?: number;
+  signal?: AbortSignal;
+};
 
-export async function request<T>(path: string, { method = 'GET', body, token }: RequestOptions = {}): Promise<T> {
-  const response = await http.request<T>({ url: path, method, data: body, authToken: token });
+export async function request<T>(path: string, { method = 'GET', body, token, timeoutMs, signal }: RequestOptions = {}): Promise<T> {
+  const response = await http.request<T>({ url: path, method, data: body, authToken: token, signal, ...(timeoutMs ? { timeout: timeoutMs } : {}) });
   // 204 yanıtlarında axios boş string döndürür; çağıranlar `undefined` bekler.
   return (response.status === 204 ? undefined : response.data) as T;
 }

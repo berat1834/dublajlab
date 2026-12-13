@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { applySlots, fitLineTo, moveLineTo } from '../line-timing';
+import { applySlots, fitLineTo, moveLineTo, shrinkLineTo } from '../line-timing';
 
 const line = (id: string, start: number, end: number) => ({ id, start, end, text: 'Olamaz, o da ne?!' });
 
@@ -49,5 +49,22 @@ describe('applySlots', () => {
   it('keeps the suggestion for lines without a recording or without room', () => {
     const placed = applySlots([line('a', 0, 2), line('b', 2, 4)], slots, new Map([['a', 12]]), 16.77);
     expect(placed.map(({ start, end }) => [start, end])).toEqual([[7.59, 9.18], [10, 12]]);
+  });
+});
+
+describe('shrinkLineTo', () => {
+  it('ends the line together with speech that stops early', () => {
+    expect(shrinkLineTo({ start: 4, end: 9.49 }, 2.135)).toEqual({ start: 4, end: 6.14 });
+  });
+
+  it('offers nothing for a small difference or speech longer than the slot', () => {
+    expect(shrinkLineTo({ start: 0, end: 3 }, 2.8)).toBeNull();
+    expect(shrinkLineTo({ start: 0, end: 3 }, 5)).toBeNull();
+  });
+
+  it('never leaves the text on screen too briefly, and settles after one use', () => {
+    const slot = shrinkLineTo({ start: 1, end: 4 }, 0.2);
+    expect(slot).toEqual({ start: 1, end: 1.5 });
+    expect(shrinkLineTo(slot!, 0.2)).toBeNull();
   });
 });

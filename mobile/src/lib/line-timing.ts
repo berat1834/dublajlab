@@ -32,6 +32,18 @@ export function fitLineTo(lines: TimelineLine[], lineId: string, seconds: number
   return { start, end: Math.min(to, round2(start + seconds)) };
 }
 
+/** Konuşma aralıktan bu kadar erken biterse yazı sesten sonra fark edilir biçimde ekranda kalır. */
+const SHORT_SPEECH_SECONDS = 0.3;
+/** Kısaltılan aralık bundan kısa olmaz; yazı okunamadan kaybolurdu. */
+const MIN_FITTED_SECONDS = 0.5;
+
+/** Konuşma aralıktan kısaysa yazıyla sesin birlikte biteceği aralık; fark küçükse null. */
+export function shrinkLineTo(line: Slot, seconds: number): Slot | null {
+  const length = Math.max(MIN_FITTED_SECONDS, seconds);
+  if (line.end - line.start - length < SHORT_SPEECH_SECONDS) return null;
+  return { start: line.start, end: round2(line.start + length) };
+}
+
 /**
  * Önerilen aralıkları repliklere uygular. Kaydı olan repliğin aralığı kaydından kısaysa,
  * komşu replikler izin verdiği ölçüde kayda göre genişletilir (`spoken`: replik → saniye).

@@ -122,11 +122,14 @@ async function submitAi(payload: { videoId: string; templateId?: string | null; 
   return request<JobResponse>('/api/jobs/dubbing-ai', { method: 'POST', body: { video_id: payload.videoId, template_id: payload.templateId || null, text: aiScriptText(payload.timeline), timeline: payload.timeline.filter((line) => line.text.trim()).map(({ id, start, end, text }) => ({ id, start, end, text })), voice_style: payload.voiceStyle, mute_original_audio: payload.options.muteOriginalAudio, burn_subtitles: payload.options.burnSubtitles, apply_lip_sync: payload.options.applyLipSync }, token: payload.token });
 }
 
+export const AUTO_PLACE_TIMEOUT_MS = 90_000;
+
 export type AutoTimelineResult = { method: 'speech' | 'vision' | 'estimate'; slots: { start: number; end: number }[] };
 
 /** "Otomatik yerleştir": sunucu replikleri videodaki konuşmaya (VIP) ya da uzunluklarına göre yerleştirir. */
-function suggestTimeline(videoId: string, lines: string[], token?: string | null) {
-  return request<AutoTimelineResult>('/api/video/auto-timeline', { method: 'POST', body: { video_id: videoId, lines }, token });
+function suggestTimeline(videoId: string, lines: string[], token?: string | null, signal?: AbortSignal) {
+  // Sunucudaki yapay zekâ analizi bir dakikayı bulabilir; genel 20 saniyelik sınır yetmez.
+  return request<AutoTimelineResult>('/api/video/auto-timeline', { method: 'POST', body: { video_id: videoId, lines }, token, timeoutMs: AUTO_PLACE_TIMEOUT_MS, signal });
 }
 
 async function submitSubtitles(payload: { videoId: string; templateId?: string | null; timeline: TimelineLine[]; token?: string | null; muteOriginalAudio?: boolean }) {

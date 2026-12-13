@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 
-import { ApiError, http, messageFromErrorBody, normalizeApiError, request } from '../http';
+import { ApiError, http, messageFromErrorBody, normalizeApiError, REQUEST_TIMEOUT_MS, request } from '../http';
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown): AxiosResponse {
   return { config, status, statusText: String(status), headers: {}, data };
@@ -84,5 +84,15 @@ describe('request', () => {
     const failure = request('/api/auth/me', { token: 'expired' });
     await expect(failure).rejects.toBeInstanceOf(ApiError);
     await expect(failure).rejects.toMatchObject({ status: 401, message: 'Oturum süresi doldu.' });
+  });
+
+  it('uses the general time limit unless a long job asks for more, and passes the cancel signal', async () => {
+    const seen = useAdapter((config) => respond(config, 200, {}));
+    const controller = new AbortController();
+    await request('/api/templates');
+    await request('/api/video/auto-timeline', { method: 'POST', timeoutMs: 90_000, signal: controller.signal });
+    expect(seen[0].timeout).toBe(REQUEST_TIMEOUT_MS);
+    expect(seen[1].timeout).toBe(90_000);
+    expect(seen[1].signal).toBe(controller.signal);
   });
 });
