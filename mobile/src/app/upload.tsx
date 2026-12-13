@@ -4,7 +4,7 @@ import type { ScrollViewInstance } from 'react-native';
 import { router, type Href } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import { AudioModule, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 
 import { ActionButton, BackBar, BrandHeader, Screen } from '@/components/ui';
 import { DubResultActions } from '@/components/DubResultActions';
@@ -17,7 +17,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNetwork } from '@/context/NetworkContext';
 import { api, voicePreviewUrl } from '@/lib/api';
 import { releaseExclusivePreview, toggleExclusivePreview } from '@/lib/exclusive-preview';
-import { fitLineTo, moveLineTo } from '@/lib/line-timing';
+import { applySlots, fitLineTo, moveLineTo } from '@/lib/line-timing';
 import { notifyDubReady } from '@/lib/notifications';
 import { uploadProgressLabel } from '@/lib/upload-progress';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
@@ -40,6 +40,22 @@ function VoiceChoice({ styleId, label, selected, onSelect }: { styleId: VoiceSty
 function formatPreciseTime(seconds: number) {
   const tenths = Math.round(Math.max(0, seconds) * 10);
   return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+}
+
+/** Kayıttaki konuşmanın bittiği an (+0,1 sn pay); ses seviyesi ölçülemediyse kaydın tamamı. */
+function spokenSeconds(line: TimelineLine, take: { samples: LevelSample[]; seconds: number }) {
+  const result = analyzeTake({ samples: take.samples, recordingSeconds: take.seconds, slotSeconds: Math.max(0.1, line.end - line.start), text: line.text });
+  return result.speechDetected ? result.speechEnd + 0.1 : take.seconds;
+}
+
+/** "Şu anki an" butonu: video yukarıda kaldığı için alınacak saniyeyi butonun üstünde gösterir. */
+function CurrentTimeButton({ player, label, onPress }: { player: VideoPlayer; label: string; onPress: () => void }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds(Math.round(player.currentTime * 10) / 10), 250);
+    return () => clearInterval(timer);
+  }, [player]);
+  return <Pressable style={styles.startHere} accessibilityLabel={label} onPress={onPress}><Text style={styles.startHereText}>⌖ Şu anki an ({formatPreciseTime(seconds)})</Text></Pressable>;
 }
 
 function DecimalTimeInput({ label, value, onCommit }: { label: string; value: number; onCommit: (value: number) => void }) {
@@ -165,18 +181,16 @@ export default function UploadStudioScreen() {
       const ordered = [...lines].sort((a, b) => a.start - b.start);
       const result = await api.suggestTimeline(upload.video_id, ordered.map((line) => line.text.trim()), token);
       const byId = new Map(ordered.map((line, index) => [line.id, result.slots[index]]));
-      setLines((current) => current.map((line) => {
-        const slot = byId.get(line.id);
-        return slot ? { ...line, start: slot.start, end: slot.end } : line;
-      }));
-      setRecordings({}); setTakes({});
+      // Kayıtlar korunur: kayıt repliğe aittir, zamana değil. Aralık kayda yetmiyorsa genişletilir.
+      const spoken = new Map(lines.flatMap((line) => takes[line.id] ? [[line.id, spokenSeconds(line, takes[line.id])] as const] : []));
+      setLines((current) => applySlots(current, byId, spoken, upload.duration_seconds));
       Alert.alert('Replikler yerleştirildi', result.method === 'speech' ? 'Replikler videodaki konuşmalara yerleştirildi.' : result.method === 'vision' ? 'Replikler yapay zekânın video analizine göre yerleştirildi. İstersen zamanlara ince ayar yapabilirsin.' : 'Replikler uzunluklarına göre videoya yayıldı. İstersen zamanlara ince ayar yapabilirsin.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Replikler otomatik yerleştirilemedi.');
     } finally {
       setPlacing(false);
     }
-  }, [lines, token, upload]);
+  }, [lines, takes, token, upload]);
 
   useEffect(() => {
     alive.current = true;
@@ -356,7 +370,7 @@ export default function UploadStudioScreen() {
           <Text style={styles.to}>–</Text>
           <View style={styles.timeField}><Text style={styles.timeLabel}>Bitiş (sn)</Text><DecimalTimeInput key={`end-${line.end}`} label={`Replik ${index + 1} bitiş saniyesi`} value={line.end} onCommit={(end) => updateLine(line.id, { end })} /></View>
         </View>
-        <Pressable style={styles.startHere} accessibilityLabel={`Replik ${index + 1} videonun şu anki saniyesinden başlasın`} onPress={() => startAtVideoTime(line, speechEnd)}><Text style={styles.startHereText}>⌖ Şu anki an</Text></Pressable>
+        <CurrentTimeButton player={player} label={`Replik ${index + 1} videonun şu anki saniyesinden başlasın`} onPress={() => startAtVideoTime(line, speechEnd)} />
         <Text style={styles.rangeText}>{mode === 'subtitles' ? 'Bu altyazı' : 'Bu repliğin sesi'} videoda {formatPreciseTime(line.start)} – {formatPreciseTime(line.end)} arasında {mode === 'subtitles' ? 'görünür' : 'çalar'}.</Text>
         {mode === 'recording' ? <>
           {countdown?.lineId === line.id ? <CoachCountdown value={countdown.value} /> : null}

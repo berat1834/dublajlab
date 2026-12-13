@@ -31,3 +31,18 @@ export function fitLineTo(lines: TimelineLine[], lineId: string, seconds: number
   const start = Math.max(from, round2(Math.min(Math.max(line.start, from), to - seconds)));
   return { start, end: Math.min(to, round2(start + seconds)) };
 }
+
+/**
+ * Önerilen aralıkları repliklere uygular. Kaydı olan repliğin aralığı kaydından kısaysa,
+ * komşu replikler izin verdiği ölçüde kayda göre genişletilir (`spoken`: replik → saniye).
+ */
+export function applySlots(lines: TimelineLine[], slots: Map<string, Slot>, spoken: Map<string, number>, duration: number): TimelineLine[] {
+  let placed = lines.map((line) => ({ ...line, ...slots.get(line.id) }));
+  for (const [lineId, seconds] of spoken) {
+    const line = placed.find((item) => item.id === lineId);
+    if (!line || line.end - line.start >= seconds) continue;
+    const fitted = fitLineTo(placed, lineId, seconds, duration);
+    if (fitted) placed = placed.map((item) => (item.id === lineId ? { ...item, ...fitted } : item));
+  }
+  return placed;
+}

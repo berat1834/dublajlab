@@ -24,6 +24,18 @@ interface AiTimelineEditorProps {
   onNotice?: (message: string) => void
 }
 
+/** The video is often scrolled out of view, so show the second that will be used. */
+function CurrentVideoTime({ videoRef }: { videoRef: RefObject<HTMLVideoElement | null> }) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const read = () => setSeconds(Math.round((videoRef.current?.currentTime ?? 0) * 10) / 10)
+    read()
+    const timer = window.setInterval(read, 250)
+    return () => window.clearInterval(timer)
+  }, [videoRef])
+  return <span className="tabular-nums">({seconds.toFixed(1)})</span>
+}
+
 /**
  * AI mode script editor: one card per line with its own start and end time,
  * so each line is voiced at that moment of the video ("Sincap: …" picks a voice per speaker).
@@ -243,7 +255,7 @@ export function AiTimelineEditor({
                   title={t('studio.ai.start_here_hint')}
                   className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-semibold text-zinc-300 transition hover:border-violet/40 hover:bg-violet/10 disabled:opacity-40 sm:col-span-1"
                 >
-                  <Crosshair className="h-3.5 w-3.5" /> {t('studio.ai.start_here')}
+                  <Crosshair className="h-3.5 w-3.5" /> {t('studio.ai.start_here')} <CurrentVideoTime videoRef={videoRef} />
                 </button>
               </div>
               {isInvalid && (

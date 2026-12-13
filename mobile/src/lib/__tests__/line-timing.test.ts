@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { fitLineTo, moveLineTo } from '../line-timing';
+import { applySlots, fitLineTo, moveLineTo } from '../line-timing';
 
 const line = (id: string, start: number, end: number) => ({ id, start, end, text: 'Olamaz, o da ne?!' });
 
@@ -35,5 +35,19 @@ describe('fitLineTo', () => {
     const lines = [line('next', 6, 8), line('a', 4.5, 5), line('previous', 0, 3)];
     expect(fitLineTo(lines, 'a', 2, 16.77)).toEqual({ start: 4, end: 6 });
     expect(fitLineTo(lines, 'a', 3.5, 16.77)).toBeNull();
+  });
+});
+
+describe('applySlots', () => {
+  const slots = new Map([['a', { start: 7.59, end: 9.18 }], ['b', { start: 10, end: 12 }]]);
+
+  it('widens a suggested slot that is shorter than the recording', () => {
+    const placed = applySlots([line('a', 0, 2), line('b', 2, 4)], slots, new Map([['a', 2.2]]), 16.77);
+    expect(placed.map(({ start, end }) => [start, end])).toEqual([[7.59, 9.79], [10, 12]]);
+  });
+
+  it('keeps the suggestion for lines without a recording or without room', () => {
+    const placed = applySlots([line('a', 0, 2), line('b', 2, 4)], slots, new Map([['a', 12]]), 16.77);
+    expect(placed.map(({ start, end }) => [start, end])).toEqual([[7.59, 9.18], [10, 12]]);
   });
 });
