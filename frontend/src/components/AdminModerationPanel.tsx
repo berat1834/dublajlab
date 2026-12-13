@@ -1,7 +1,7 @@
 import { useLanguage } from '../LanguageContext'
 import { useCallback, useEffect, useState } from 'react'
-import { getAdminComments, getAdminReports, hideAdminComment, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
-import { Check, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'lucide-react'
+import { getAdminComments, getAdminReports, hideAdminComment, restoreHiddenProject, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
+import { Check, Eye, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'lucide-react'
 
 interface AdminModerationPanelProps {
   onToast: (msg: string) => void
@@ -49,6 +49,20 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
   const handleHideProject = async (reportId: string) => {
     if (!window.confirm(t('mod.hide_confirm'))) return
     await handleUpdateStatus(reportId, 'action_taken', t('mod.hidden_success'))
+    // Aynı dublajın diğer bildirimleri de artık "gizli" görünmeli.
+    await loadReports()
+  }
+
+  const handleRestoreProject = async (projectId: string) => {
+    if (!window.confirm(t('mod.restore_confirm'))) return
+    try {
+      await restoreHiddenProject(projectId)
+      onToast(t('mod.restored'))
+    } catch {
+      onToast(t('mod.action_failed'))
+      return
+    }
+    await loadReports()
   }
 
   const handleHideComment = async (commentId: string) => {
@@ -120,6 +134,7 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     {report.project_owner_name && <p className="mt-1 text-xs text-zinc-400">{t('mod.owner')} {report.project_owner_name}</p>}
                     <p className="mt-1 font-mono text-[10px] text-zinc-500" title={report.project_id}>{report.project_id.split('-')[0]}...</p>
                     {report.content_deleted_at && <p className="mt-1 text-xs font-semibold text-amber-400">{t('mod.content_deleted')}</p>}
+                    {report.project_hidden && <p className="mt-1 text-xs font-semibold text-red-400">{t('mod.content_hidden')}</p>}
                   </td>
                   <td className="px-6 py-4">
                     <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
@@ -132,9 +147,17 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
-                    {report.status === 'pending' && (
-                      <div className="flex justify-end gap-2">
-                        {report.content_deleted_at ? (
+                    <div className="flex justify-end gap-2">
+                      {report.project_hidden && (
+                        <button
+                          onClick={() => handleRestoreProject(report.project_id)}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-200 transition-colors hover:bg-white/5"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> {t('mod.restore_project')}
+                        </button>
+                      )}
+                      {report.status === 'pending' && <>
+                        {report.content_deleted_at || report.project_hidden ? (
                           <button
                             onClick={() => handleUpdateStatus(report.id, 'reviewed')}
                             className="p-2 text-white/60 hover:text-lime-400 hover:bg-lime-400/10 rounded-lg transition-colors"
@@ -161,8 +184,8 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                         >
                           <X className="w-4 h-4" />
                         </button>
-                      </div>
-                    )}
+                      </>}
+                    </div>
                   </td>
                 </tr>
               ))}

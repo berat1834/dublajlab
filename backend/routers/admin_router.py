@@ -118,24 +118,27 @@ def get_reports(db: Session = Depends(get_db), admin: models_db.User = Depends(g
         case((models_db.ContentReport.status == "pending", 0), else_=1),
         models_db.ContentReport.created_at.desc()
     ).all()
-    # Reports made before the snapshot columns existed take title and owner from the live dub.
-    missing = {report.project_id for report in reports if report.project_title is None}
+    project_ids = {report.project_id for report in reports}
     live = {
         row.id: row
         for row in db.query(
             models_db.DubbingProject.id,
             models_db.DubbingProject.title,
+            models_db.DubbingProject.moderation_status,
             models_db.User.display_name,
         ).outerjoin(
             models_db.User, models_db.User.id == models_db.DubbingProject.user_id
-        ).filter(models_db.DubbingProject.id.in_(missing))
-    } if missing else {}
+        ).filter(models_db.DubbingProject.id.in_(project_ids))
+    } if project_ids else {}
     items = []
     for report in reports:
         item = schemas.ContentReportResponse.model_validate(report)
-        if report.project_id in live and report.project_title is None:
-            row = live[report.project_id]
-            item.project_title, item.project_owner_name = row.title, row.display_name
+        row = live.get(report.project_id)
+        if row:
+            item.project_hidden = row.moderation_status == "hidden"
+            # Reports made before the snapshot columns existed have no title and owner.
+            if report.project_title is None:
+                item.project_title, item.project_owner_name = row.title, row.display_name
         items.append(item)
     return items
 
@@ -184,6 +187,15 @@ def update_project_moderation(
         raise HTTPException(status_code=404, detail="Proje bulunamadı.")
 
     project.moderation_status = moderation_status
+    if moderation_status == "visible":
+        # A restored dub must not keep reports that say it was taken down.
+        db.query(models_db.ContentReport).filter(
+            models_db.ContentReport.project_id == project.id,
+            models_db.ContentReport.status == "action_taken",
+        ).update(
+            {"status": "reviewed", "reviewed_at": datetime.now(timezone.utc), "reviewed_by": admin.id},
+            synchronize_session=False,
+        )
     _record_audit(
         db, admin, "project_moderation_updated", "project", project.id,
         f"moderation_status={moderation_status}",

@@ -145,6 +145,7 @@ class ContentReportResponse(BaseModel):
     project_title: Optional[str] = None
     project_owner_name: Optional[str] = None
     content_deleted_at: Optional[datetime] = None
+    project_hidden: bool = False
     status: str
     created_at: datetime
     reviewed_at: Optional[datetime] = None

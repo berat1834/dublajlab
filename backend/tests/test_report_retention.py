@@ -1,4 +1,5 @@
 import asyncio
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import httpx
@@ -9,7 +10,8 @@ from fastapi.testclient import TestClient
 from backend import auth
 from backend.database import get_db
 from backend.main import app
-from backend.models_db import ContentReport, DubbingProject, User
+from backend.models_db import ContentReport, DubbingExport, DubbingProject, User
+from backend.routers import public_router
 from backend.routers.auth_router import get_current_user
 from backend.services import report_service
 from backend.services.rate_limit_service import export_rate_limiter
@@ -157,3 +159,42 @@ def test_mail_failure_does_not_lose_the_report(db_session, monkeypatch):
     project = make_project(db_session, make_user(db_session))
     assert report(project.id).status_code == 201
     assert db_session.query(ContentReport).filter_by(project_id=project.id).count() == 1
+
+
+def test_hidden_dub_can_be_restored_from_its_report(db_session, monkeypatch):
+    project = make_project(db_session, make_user(db_session))
+    db_session.add(DubbingExport(project_id=project.id, output_video_id="out", download_url="/out"))
+    db_session.commit()
+    monkeypatch.setattr(public_router, "storage", MagicMock(
+        get_output_metadata=lambda *args: {"stored_filename": "out.mp4"}
+    ))
+    provider = MagicMock()
+    provider.file_exists.return_value = True
+    provider.get_public_url.return_value = "https://media.example.com/out.mp4"
+    monkeypatch.setattr(public_router, "get_storage_provider", lambda: provider)
+
+    def is_public() -> bool:
+        listed = any(item["project_id"] == project.id for item in client.get("/api/public/dubs").json())
+        opened = client.get(f"/api/public/dubs/{project.id}").status_code == 200
+        assert listed == opened
+        return opened
+
+    assert is_public()
+    assert report(project.id).status_code == 201
+    assert report(project.id, "ikinci").status_code == 201
+    first = admin_reports(db_session, project.id)[0]
+    admin = app.dependency_overrides[get_current_user]()
+    headers = {"Authorization": f"Bearer {auth.create_access_token({'sub': admin.id, 'amr': 'totp'})}"}
+
+    client.patch(f"/api/admin/reports/{first['id']}?status=action_taken", headers=headers)
+    assert not is_public()
+    assert all(item["project_hidden"] for item in admin_reports(db_session, project.id))
+
+    restored = client.patch(
+        f"/api/admin/projects/{project.id}/moderation?moderation_status=visible", headers=headers
+    )
+    assert restored.status_code == 200
+    assert is_public()
+    after = admin_reports(db_session, project.id)
+    assert not any(item["project_hidden"] for item in after)
+    assert sorted(item["status"] for item in after) == ["pending", "reviewed"]

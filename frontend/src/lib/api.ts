@@ -663,6 +663,7 @@ export interface ContentReport {
   project_owner_name?: string | null
   /** Dolu ise kullanıcı bildirilen dublajı silmiştir; bildirim kayıt olarak kalır. */
   content_deleted_at?: string | null
+  project_hidden?: boolean
   status: string
   created_at: string
 }
@@ -708,6 +709,14 @@ export async function updateReportStatus(reportId: string, status: string): Prom
     headers: getAuthHeaders(),
   })
   return parseResponse<ContentReport>(response)
+}
+
+export async function restoreHiddenProject(projectId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/admin/projects/${projectId}/moderation?moderation_status=visible`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+  })
+  await parseResponse<unknown>(response)
 }
 
 export interface AdminOpsMetrics {

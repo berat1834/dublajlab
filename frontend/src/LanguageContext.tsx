@@ -880,6 +880,10 @@ const translations: Record<string, Record<Language, string>> = {
   'report.details': { TR: 'Ek açıklama (isteğe bağlı)', EN: 'Additional details (optional)' },
   // AdminModerationPanel
   'mod.reports_error': { TR: 'Raporlar yüklenemedi.', EN: 'Failed to load reports.' },
+  'mod.restore_project': { TR: 'Geri aç', EN: 'Restore' },
+  'mod.restore_confirm': { TR: 'Bu dublaj yeniden herkese görünsün mü?', EN: 'Make this dub visible to everyone again?' },
+  'mod.restored': { TR: 'Dublaj yeniden yayında.', EN: 'The dub is visible again.' },
+  'mod.content_hidden': { TR: 'Şu an gizli', EN: 'Currently hidden' },
   'mod.refresh': { TR: 'Yenile', EN: 'Refresh' },
   'mod.content': { TR: 'Bildirilen video', EN: 'Reported video' },
   'mod.owner': { TR: 'Sahibi:', EN: 'Owner:' },

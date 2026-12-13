@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   getAdminReports: vi.fn(),
   getAdminComments: vi.fn(),
   hideAdminComment: vi.fn(),
+  restoreHiddenProject: vi.fn(),
   updateReportStatus: vi.fn(),
 }))
 vi.mock('../lib/api', () => api)
@@ -80,6 +81,21 @@ it('says the dub was hidden only when the server did it', async () => {
   await act(async () => button('Projeyi gizle')?.click())
   expect(api.updateReportStatus).toHaveBeenLastCalledWith('r1', 'action_taken')
   expect(onToast).toHaveBeenLastCalledWith('Proje gizlendi ve rapor kapatıldı.')
+})
+
+it('restores a hidden dub after confirmation', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await show([report({ status: 'action_taken', project_hidden: true })])
+  expect(container.textContent).toContain('Şu an gizli')
+  await act(async () => button('Geri aç')?.click())
+  expect(api.restoreHiddenProject).not.toHaveBeenCalled()
+
+  confirm.mockReturnValue(true)
+  api.getAdminReports.mockResolvedValue([report({ status: 'reviewed', project_hidden: false })])
+  await act(async () => button('Geri aç')?.click())
+  expect(api.restoreHiddenProject).toHaveBeenCalledWith('abcd-1')
+  expect(onToast).toHaveBeenLastCalledWith('Dublaj yeniden yayında.')
+  expect(button('Geri aç')).toBeUndefined()
 })
 
 it('loads new reports with the refresh button', async () => {
