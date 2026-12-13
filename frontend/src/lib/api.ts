@@ -160,14 +160,15 @@ export interface AutoTimelineResult {
 }
 
 /** Ask the server where each line should go in the video ("Otomatik yerleştir"). */
-export async function suggestTimeline(videoId: string, lines: string[]): Promise<AutoTimelineResult> {
+export async function suggestTimeline(videoId: string, lines: string[], signal?: AbortSignal): Promise<AutoTimelineResult> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/video/auto-timeline`, {
       method: 'POST',
       headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ video_id: videoId, lines }),
+      signal,
     })
-    return parseResponse<AutoTimelineResult>(response)
+    return await parseResponse<AutoTimelineResult>(response)
   } catch (error) {
     if (error instanceof TypeError) {
       throw backendConnectionError()

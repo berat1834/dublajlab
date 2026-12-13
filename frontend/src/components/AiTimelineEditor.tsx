@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Clock3, Crosshair, LoaderCircle, Play, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Clock3, Crosshair, LoaderCircle, Play, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import type { RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
@@ -11,6 +11,8 @@ import { moveLineTo } from '../lib/lineTiming'
 import { CurrentVideoTime } from './CurrentVideoTime'
 
 const MAX_LINES = 20
+/** The server gives up after about a minute; this covers a connection that never answers. */
+const AUTO_PLACE_TIMEOUT_MS = 90_000
 
 interface AiTimelineEditorProps {
   duration: number
@@ -57,6 +59,8 @@ export function AiTimelineEditor({
   }, [lines, onChange, valid])
 
   const [placing, setPlacing] = useState(false)
+  const placementRef = useRef<AbortController | null>(null)
+  useEffect(() => () => placementRef.current?.abort(), [])
   const canAutoPlace = Boolean(videoId) && lines.every((line) => line.text.trim()) && !disabled && !placing
 
   const autoPlace = async () => {
@@ -66,9 +70,16 @@ export function AiTimelineEditor({
       return
     }
     setPlacing(true)
+    const controller = new AbortController()
+    placementRef.current = controller
+    let timedOut = false
+    const timer = window.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, AUTO_PLACE_TIMEOUT_MS)
     try {
       const ordered = [...lines].sort((a, b) => a.start - b.start)
-      const result = await suggestTimeline(videoId, ordered.map((line) => line.text.trim()))
+      const result = await suggestTimeline(videoId, ordered.map((line) => line.text.trim()), controller.signal)
       const byId = new Map(ordered.map((line, index) => [line.id, result.slots[index]]))
       setLines((current) =>
         current.map((line) => {
@@ -84,8 +95,10 @@ export function AiTimelineEditor({
             : t('studio.ai.auto_done_estimate'),
       )
     } catch (error) {
-      onError(error instanceof Error ? error.message : t('studio.ai.auto_failed'))
+      if (timedOut) onError(t('studio.ai.auto_timeout'))
+      else if (!controller.signal.aborted) onError(error instanceof Error ? error.message : t('studio.ai.auto_failed'))
     } finally {
+      window.clearTimeout(timer)
       setPlacing(false)
     }
   }
@@ -151,6 +164,15 @@ export function AiTimelineEditor({
             {placing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             {placing ? t('studio.ai.auto_running') : t('studio.ai.auto_place')}
           </button>
+          {placing && (
+            <button
+              type="button"
+              onClick={() => placementRef.current?.abort()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-400/40 px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-400/10"
+            >
+              <X className="h-3.5 w-3.5" /> {t('studio.ai.auto_cancel')}
+            </button>
+          )}
           <button
             type="button"
             onClick={addLine}

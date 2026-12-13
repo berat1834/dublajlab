@@ -196,6 +196,9 @@ async def test_vision_slots_sends_inline_video_and_reads_json(monkeypatch: pytes
     assert video_part["video_metadata"] == {"fps": auto_timeline.VISION_FPS}
     assert "Tavşan: Hey?!" in text_part["text"]
     assert request["json"]["generationConfig"]["responseMimeType"] == "application/json"
+    assert request["json"]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "low"}
+    # Google deprecated the sampling parameters; newer models answer them with HTTP 400.
+    assert "temperature" not in request["json"]["generationConfig"]
 
 
 def test_vip_silent_clip_uses_vision_and_caches(monkeypatch: pytest.MonkeyPatch, auth_headers_factory) -> None:
@@ -239,3 +242,39 @@ def test_vision_failure_falls_back_to_estimate(monkeypatch: pytest.MonkeyPatch, 
         json={"video_id": video_id, "lines": ["Bir", "İki"]},
     )
     assert response.json()["method"] == "estimate"
+
+
+def test_slow_services_do_not_keep_the_user_waiting(monkeypatch: pytest.MonkeyPatch, auth_headers_factory) -> None:
+    import asyncio
+    import time
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "e-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "g-key")
+    monkeypatch.setattr(video_router, "SPEECH_ANALYSIS_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(video_router, "VISION_ANALYSIS_TIMEOUT_SECONDS", 0.05)
+    started: list[str] = []
+
+    async def slow_speech(*_args):
+        started.append("speech")
+        await asyncio.sleep(30)
+
+    async def slow_vision(*_args):
+        started.append("vision")
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr(auto_timeline, "transcribe_words", slow_speech)
+    monkeypatch.setattr(auto_timeline, "vision_slots", slow_vision)
+    monkeypatch.setattr(video_router.ffmpeg_service, "extract_speech_audio", lambda _video, out: out)
+    monkeypatch.setattr(video_router.ffmpeg_service, "make_analysis_video", lambda _video, out: out)
+    video_id = _video(monkeypatch, {"duration_seconds": 18.0, "has_audio": True})
+
+    before = time.monotonic()
+    response = client.post(
+        "/api/video/auto-timeline",
+        headers=auth_headers_factory(membership_tier="vip"),
+        json={"video_id": video_id, "lines": ["Bir"]},
+    )
+
+    assert response.json()["method"] == "estimate"
+    assert started == ["speech", "vision"]
+    assert time.monotonic() - before < 10

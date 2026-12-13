@@ -134,4 +134,46 @@ describe('AiTimelineEditor auto placement', () => {
     expect(lines.map((line: TimelineLine) => [line.start, line.end])).toEqual([[2, 4], [15, 17.5]])
     expect(onNotice).toHaveBeenCalledWith('Replikler videodaki konuşmalara yerleştirildi.')
   })
+
+  it.each(['cancel', 'timeout'])('leaves the times unchanged on %s and can be used again', async (reason) => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+      })))
+      const onChange = vi.fn()
+      const onError = vi.fn()
+      await act(async () => {
+        root.render(
+          <LanguageProvider>
+            <AiTimelineEditor
+              duration={18}
+              videoRef={createRef<HTMLVideoElement>()}
+              videoId="video-1"
+              initialLines={[{ id: 'a', start: 0, end: 3, text: 'Oo, kuşlara bak!' }]}
+              onChange={onChange}
+              onError={onError}
+            />
+          </LanguageProvider>,
+        )
+      })
+      const find = (label: string) => [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(label))
+      expect(find('İptal')).toBeUndefined()
+      await act(async () => find('Otomatik yerleştir')?.click())
+      expect(find('Yerleştiriliyor')).toBeDefined()
+
+      await act(async () => {
+        if (reason === 'cancel') find('İptal')?.click()
+        else await vi.advanceTimersByTimeAsync(90_000)
+      })
+
+      expect(find('Otomatik yerleştir')?.disabled).toBe(false)
+      expect(find('İptal')).toBeUndefined()
+      expect(onChange.mock.calls[onChange.mock.calls.length - 1][0][0]).toMatchObject({ start: 0, end: 3 })
+      if (reason === 'cancel') expect(onError).not.toHaveBeenCalled()
+      else expect(onError).toHaveBeenCalledWith(expect.stringContaining('çok uzun sürdü'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

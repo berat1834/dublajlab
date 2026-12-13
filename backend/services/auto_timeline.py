@@ -275,7 +275,8 @@ async def vision_slots(video_path: Path, texts: list[str], duration: float, api_
     body = {
         "contents": [{"parts": [video_part, {"text": build_vision_prompt(texts, duration)}]}],
         "generationConfig": {
-            "temperature": 0.2,
+            # Timing a few lines needs little reasoning; the default level is much slower.
+            "thinkingConfig": {"thinkingLevel": "low"},
             "responseMimeType": "application/json",
             "responseJsonSchema": VISION_SCHEMA,
         },
@@ -283,8 +284,10 @@ async def vision_slots(video_path: Path, texts: list[str], duration: float, api_
     url = f"{GEMINI_API_URL}/{gemini_model()}:generateContent"
     async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
         response = await client.post(url, headers={"x-goog-api-key": api_key}, json=body)
-        if response.status_code == 400 and "responseJsonSchema" in response.text:
-            # Older API surface: keep JSON mode, describe the shape in the prompt only.
+        if response.status_code == 400:
+            # A model or API surface without these options: keep JSON mode, describe the shape
+            # in the prompt only.
+            body["generationConfig"].pop("thinkingConfig")
             body["generationConfig"].pop("responseJsonSchema")
             body["contents"][0]["parts"][1]["text"] += (
                 ' Answer only with JSON: {"lines": [{"index": 1, "start": 0.0, "end": 1.0}, ...]}.'

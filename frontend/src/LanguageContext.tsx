@@ -236,6 +236,8 @@ const translations: Record<string, Record<Language, string>> = {
   'studio.ai.lines_title': { TR: 'Replikler ve zamanları', EN: 'Lines and timing' },
   'studio.ai.auto_place': { TR: 'Otomatik yerleştir', EN: 'Auto place' },
   'studio.ai.auto_running': { TR: 'Yerleştiriliyor…', EN: 'Placing…' },
+  'studio.ai.auto_cancel': { TR: 'İptal', EN: 'Cancel' },
+  'studio.ai.auto_timeout': { TR: 'Otomatik yerleştirme çok uzun sürdü ve durduruldu. Tekrar deneyebilir ya da saniyeleri elle yazabilirsin.', EN: 'Auto placement took too long and was stopped. You can try again or enter the times yourself.' },
   'studio.ai.auto_hint': { TR: 'Replikleri videodaki konuşmalara ya da yapay zekânın video analizine göre yerleştirir (analiz için ElevenLabs ve Google Gemini kullanılır). Sonra ince ayar yapabilirsin.', EN: 'Places the lines on the video\'s speech or on an AI analysis of the video (uses ElevenLabs and Google Gemini). You can fine-tune afterwards.' },
   'studio.ai.auto_hint_length': { TR: 'Replikleri uzunluklarına göre videoya yayar. Sonra ince ayar yapabilirsin.', EN: 'Spreads the lines over the video by their length. You can fine-tune afterwards.' },
   'studio.ai.auto_needs_text': { TR: 'Otomatik yerleştirmeden önce her replik kartına metin yazın.', EN: 'Write text in every line card before auto placing.' },

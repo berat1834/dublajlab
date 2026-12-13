@@ -32,6 +32,9 @@ storage_service = FileStorageService()
 ffmpeg_service = FFmpegService()
 tts_service = TTSService()
 VOICE_PREVIEW_TEXT = "Merhaba! DublajLab'de hikâyene kendi tarzımla ses vermeye hazırım!"
+# The user waits for these; when one is slow, the next method places the lines instead.
+SPEECH_ANALYSIS_TIMEOUT_SECONDS = 20.0
+VISION_ANALYSIS_TIMEOUT_SECONDS = 40.0
 voice_preview_locks = {style: asyncio.Lock() for style in VoiceStyle}
 
 
@@ -103,10 +106,11 @@ async def _speech_words(
     audio_path = TEMP_DIR / f"{video_id}-speech.mp3"
     try:
         video_path = storage_service.get_video_path(video_id)
-        await asyncio.to_thread(ffmpeg_service.extract_speech_audio, video_path, audio_path)
-        words = await auto_timeline.transcribe_words(audio_path, api_key)
+        async with asyncio.timeout(SPEECH_ANALYSIS_TIMEOUT_SECONDS):
+            await asyncio.to_thread(ffmpeg_service.extract_speech_audio, video_path, audio_path)
+            words = await auto_timeline.transcribe_words(audio_path, api_key)
     except Exception as exc:  # STT is a best-effort hint; the estimate still works.
-        logger.warning("Speech analysis failed for %s: %s", video_id, exc)
+        logger.warning("Speech analysis failed for %s: %r", video_id, exc)
         return []
     finally:
         audio_path.unlink(missing_ok=True)
@@ -136,10 +140,11 @@ async def _vision_slots(
     analysis_path = TEMP_DIR / f"{video_id}-vision.mp4"
     try:
         video_path = storage_service.get_video_path(video_id)
-        await asyncio.to_thread(ffmpeg_service.make_analysis_video, video_path, analysis_path)
-        slots = await auto_timeline.vision_slots(analysis_path, lines, duration, api_key)
+        async with asyncio.timeout(VISION_ANALYSIS_TIMEOUT_SECONDS):
+            await asyncio.to_thread(ffmpeg_service.make_analysis_video, video_path, analysis_path)
+            slots = await auto_timeline.vision_slots(analysis_path, lines, duration, api_key)
     except Exception as exc:  # Vision is a best-effort hint; the estimate still works.
-        logger.warning("Vision timing failed for %s: %s", video_id, exc)
+        logger.warning("Vision timing failed for %s: %r", video_id, exc)
         return None
     finally:
         analysis_path.unlink(missing_ok=True)
