@@ -8,6 +8,7 @@ import { findOverlappingLineIds } from '../lib/timelineValidation'
 import { AI_TIMELINE_MAX_CHARS, findInvalidAiLines } from '../lib/aiTimeline'
 import { suggestTimeline } from '../lib/api'
 import { moveLineTo } from '../lib/lineTiming'
+import { CurrentVideoTime } from './CurrentVideoTime'
 
 const MAX_LINES = 20
 
@@ -24,18 +25,6 @@ interface AiTimelineEditorProps {
   onChange: (lines: TimelineLine[], valid: boolean) => void
   onError: (message: string) => void
   onNotice?: (message: string) => void
-}
-
-/** The video is often scrolled out of view, so show the second that will be used. */
-function CurrentVideoTime({ videoRef }: { videoRef: RefObject<HTMLVideoElement | null> }) {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const read = () => setSeconds(Math.round((videoRef.current?.currentTime ?? 0) * 10) / 10)
-    read()
-    const timer = window.setInterval(read, 250)
-    return () => window.clearInterval(timer)
-  }, [videoRef])
-  return <span className="tabular-nums">({seconds.toFixed(1)})</span>
 }
 
 /**

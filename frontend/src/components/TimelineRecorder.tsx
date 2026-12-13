@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   CircleStop,
   Clock3,
+  Crosshair,
   Headphones,
   Mic,
   Play,
@@ -16,10 +17,13 @@ import type { RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
-import { fitLineTo } from '../lib/lineTiming'
+import { fitLineTo, moveLineTo } from '../lib/lineTiming'
 import { findOverlappingLineIds, latestUsableEnd } from '../lib/timelineValidation'
+import { CurrentVideoTime } from './CurrentVideoTime'
 
 const TIMELINE_DURATION_EPSILON_SECONDS = 0.001
+/** Kayıt aralıktan bu kadar kısaysa altyazı sesten sonra fark edilir biçimde ekranda kalır. */
+const SHORT_RECORDING_SECONDS = 0.3
 
 interface RecordedClip {
   blob: Blob
@@ -155,6 +159,13 @@ export function TimelineRecorder({
     const minutes = Math.floor(safeSeconds / 60)
     const remainingSeconds = safeSeconds - minutes * 60
     return `${minutes}:${remainingSeconds.toFixed(1).padStart(4, '0')}`
+  }
+
+  const startAtVideoTime = (line: TimelineLine) => {
+    const video = videoRef.current
+    if (!video) return
+    // Kayıt varsa aralık ondan kısa kalmaz.
+    updateLine(line.id, moveLineTo(line, video.currentTime, duration, clips.get(line.id)?.durationSeconds))
   }
 
   const previewLine = (line: TimelineLine) => {
@@ -359,7 +370,8 @@ export function TimelineRecorder({
           const slotDuration = Math.max(0, line.end - line.start)
           const recordingOverflows = Boolean(clip && clip.durationSeconds > slotDuration + 0.1)
           // At the end of the video, or right before the next line, the start moves back too.
-          const fittedSlot = clip && recordingOverflows
+          const recordingIsShort = Boolean(clip && clip.durationSeconds < slotDuration - SHORT_RECORDING_SECONDS)
+          const fittedSlot = clip && (recordingOverflows || recordingIsShort)
             ? fitLineTo(lines, line.id, clip.durationSeconds, duration)
             : null
           return (
@@ -463,6 +475,15 @@ export function TimelineRecorder({
                   {Math.max(0, line.end - line.start).toFixed(1)} {t('upload.seconds')}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={() => startAtVideoTime(line)}
+                disabled={disabled || Boolean(activeLineId) || !videoAvailable}
+                title={t('studio.ai.start_here_hint')}
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-[11px] font-semibold text-zinc-300 transition hover:border-lime/40 hover:bg-lime/10 disabled:opacity-40 sm:w-auto"
+              >
+                <Crosshair className="h-3.5 w-3.5" /> {t('studio.ai.start_here')} <CurrentVideoTime videoRef={videoRef} />
+              </button>
 
               {isInvalid && (
                 <p className="mt-2 text-xs text-amber-300">
@@ -512,9 +533,9 @@ export function TimelineRecorder({
                         .replace('{duration}', clip.durationSeconds.toFixed(1))
                         .replace('{slot}', slotDuration.toFixed(1))}
                     </p>
-                    {recordingOverflows && (
+                    {(recordingOverflows || (recordingIsShort && fittedSlot)) && (
                       <div className="mt-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.06] p-2 text-[11px] leading-4 text-amber-200">
-                        <p>{fittedSlot ? t('timeline.recording_can_fit') : t('timeline.recording_will_trim')}</p>
+                        <p>{recordingIsShort ? t('timeline.recording_short') : fittedSlot ? t('timeline.recording_can_fit') : t('timeline.recording_will_trim')}</p>
                         {fittedSlot && (
                           <button
                             type="button"
