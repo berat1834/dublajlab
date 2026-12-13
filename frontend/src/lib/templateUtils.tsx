@@ -9,6 +9,56 @@ import {
 import type { VideoTemplate } from '../types'
 
 const ENGLISH_TEMPLATES: Record<string, { title: string; category: string; description: string; lines: string[] }> = {
+  'kmd-kayinpeder': {
+    title: 'Meeting Her Father', category: 'Comedy',
+    description: 'The boyfriend is at the door and her father is not smiling.',
+    lines: ['Who are you?', 'I am a friend of hers, sir.', 'Is that bottle for me, then?', 'It is for you, sir.', 'Shoes off, then come in.'],
+  },
+  'kmd-telefon-sifresi': {
+    title: 'The Phone Password', category: 'Comedy',
+    description: 'Her father has the phone and the boyfriend starts to sweat.',
+    lines: ['What is the password?', 'Tell me right now.', 'Password? What password?', 'I forgot it, I swear!', 'So who is Honey?', 'That is my mother, sir!', 'We can call her!'],
+  },
+  'kmd-ofis-dedikodusu': {
+    title: 'Office Gossip', category: 'Comedy',
+    description: 'The boss gave someone a raise. But who?',
+    lines: ['The boss gave a raise!', 'Who got it?', 'He did, of course!', 'Then I quit.', 'Wait for payday first.'],
+  },
+  'kmd-aci-tursu': {
+    title: 'The Hot Pickle', category: 'Comedy',
+    description: 'Her father tries a pickle and is too proud to complain.',
+    lines: ['Did you make this pickle?', 'Yes, do you like it?', 'It is good.', 'It has ten hot peppers.', 'Are you well? You are red.', 'Fine. Water.'],
+  },
+  'kmd-kira-gunu': {
+    title: 'Rent Day', category: 'Comedy',
+    description: 'Two flatmates, unpaid rent and one big misunderstanding.',
+    lines: ['Rent paid?', 'What rent?', 'The rent! It is three months!', 'I thought it was your flat.', 'I thought it was yours!', 'Let us leave.'],
+  },
+  'kmd-musteri-hizmetleri': {
+    title: 'Customer Service', category: 'Comedy',
+    description: 'A man on hold for three hours finally loses it.',
+    lines: ['Three hours I have waited!', 'And you say press one again!', 'I want a human voice!', 'Please, just one human!', 'This call is being recorded.'],
+  },
+  'kmd-kirilan-kupa': {
+    title: 'The Broken Trophy', category: 'Comedy',
+    description: 'A midnight confession: the trophy is now in two pieces.',
+    lines: ['I have to tell you something.', 'Your cup broke.', 'But how?', 'It fell by itself, I swear.', 'Maybe I threw it.', 'It was grandpa’s!', 'We can glue it.'],
+  },
+  'kmd-kotu-tavsiye': {
+    title: 'Terrible Advice', category: 'Comedy',
+    description: 'That friend with an answer for everything is at it again.',
+    lines: ['Look, I have three tips.', 'One: Never think!', 'Two: If you think, go to sleep!', 'Three: I forgot, but it was big!', 'Come on, trust me, order the tea!'],
+  },
+  'kmd-saka-yaptim': {
+    title: 'Just Kidding', category: 'Comedy',
+    description: 'Her father bursts out laughing. The boyfriend is not so sure.',
+    lines: ['Scared? I was joking!', 'You should see your face!', 'You are so funny, sir!', 'I am never coming back.'],
+  },
+  'kmd-zam-istegi': {
+    title: 'Asking for a Raise', category: 'Comedy',
+    description: 'The team wants a raise, but the boss has another offer.',
+    lines: ['So, you want a raise.', 'No raise, but I give you hope.', 'Hope is worth more than money.', 'Now, back to work, everyone!'],
+  },
   'tos-kopruda-ayrilik': {
     title: 'Breakup on the Bridge', category: 'Drama',
     description: 'Two former lovers argue on a bridge: a quick, emotional exchange.',

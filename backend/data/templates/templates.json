@@ -1,5 +1,459 @@
 [
   {
+    "id": "kmd-kayinpeder",
+    "title": "Kayınpederle Tanışma",
+    "category": "Komedi",
+    "description": "Damat adayı kapıda, kayınpeder ise hiç gülmüyor.",
+    "duration_seconds": 15.12,
+    "video_url": "/templates/kmd-kayinpeder.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
+    "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-kayinpeder-1",
+        "start": 0.2,
+        "end": 1.8,
+        "text": "Sen kimsin?"
+      },
+      {
+        "id": "kmd-kayinpeder-2",
+        "start": 2.1,
+        "end": 4.8,
+        "text": "Kızınızın arkadaşıyım efendim."
+      },
+      {
+        "id": "kmd-kayinpeder-3",
+        "start": 5.2,
+        "end": 9.2,
+        "text": "O şişe bana mı peki?"
+      },
+      {
+        "id": "kmd-kayinpeder-4",
+        "start": 9.7,
+        "end": 11.5,
+        "text": "Size aldım efendim."
+      },
+      {
+        "id": "kmd-kayinpeder-5",
+        "start": 11.9,
+        "end": 14.9,
+        "text": "Ayakkabılarını çıkar, öyle gir."
+      }
+    ]
+  },
+  {
+    "id": "kmd-telefon-sifresi",
+    "title": "Telefonun Şifresi",
+    "category": "Komedi",
+    "description": "Kayınpeder telefonu eline alır, damat adayı ter döker.",
+    "duration_seconds": 21.42,
+    "video_url": "/templates/kmd-telefon-sifresi.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
+    "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-telefon-sifresi-1",
+        "start": 0.5,
+        "end": 3.5,
+        "text": "Bu telefonun şifresi ne?"
+      },
+      {
+        "id": "kmd-telefon-sifresi-2",
+        "start": 4.0,
+        "end": 6.2,
+        "text": "Hemen söyle bakalım."
+      },
+      {
+        "id": "kmd-telefon-sifresi-3",
+        "start": 6.9,
+        "end": 9.6,
+        "text": "Şifre mi? Hangi şifre?"
+      },
+      {
+        "id": "kmd-telefon-sifresi-4",
+        "start": 9.9,
+        "end": 12.2,
+        "text": "Unuttum, vallahi unuttum!"
+      },
+      {
+        "id": "kmd-telefon-sifresi-5",
+        "start": 12.5,
+        "end": 14.3,
+        "text": "Peki Canım kim?"
+      },
+      {
+        "id": "kmd-telefon-sifresi-6",
+        "start": 14.7,
+        "end": 17.8,
+        "text": "O benim annem efendim!"
+      },
+      {
+        "id": "kmd-telefon-sifresi-7",
+        "start": 18.5,
+        "end": 21.2,
+        "text": "İsterseniz arayalım!"
+      }
+    ]
+  },
+  {
+    "id": "kmd-ofis-dedikodusu",
+    "title": "Ofis Dedikodusu",
+    "category": "Komedi",
+    "description": "Patron birine zam yapmış. Ama kime?",
+    "duration_seconds": 17.62,
+    "video_url": "/templates/kmd-ofis-dedikodusu.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
+    "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-ofis-dedikodusu-1",
+        "start": 0.5,
+        "end": 3.4,
+        "text": "Patron zam yapmış, duydun mu?"
+      },
+      {
+        "id": "kmd-ofis-dedikodusu-2",
+        "start": 4.4,
+        "end": 6.6,
+        "text": "Kime yapmış?"
+      },
+      {
+        "id": "kmd-ofis-dedikodusu-3",
+        "start": 7.4,
+        "end": 10.0,
+        "text": "Kendine yapmış tabii!"
+      },
+      {
+        "id": "kmd-ofis-dedikodusu-4",
+        "start": 10.8,
+        "end": 13.4,
+        "text": "Ben istifa ediyorum o zaman."
+      },
+      {
+        "id": "kmd-ofis-dedikodusu-5",
+        "start": 14.0,
+        "end": 17.2,
+        "text": "Dur, önce maaş yatsın."
+      }
+    ]
+  },
+  {
+    "id": "kmd-aci-tursu",
+    "title": "Acı Turşu",
+    "category": "Komedi",
+    "description": "Kayınpeder turşunun tadına bakar ve gururundan susar.",
+    "duration_seconds": 21.5,
+    "video_url": "/templates/kmd-aci-tursu.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
+    "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-aci-tursu-1",
+        "start": 0.3,
+        "end": 2.4,
+        "text": "Bu turşuyu sen mi yaptın?"
+      },
+      {
+        "id": "kmd-aci-tursu-2",
+        "start": 2.8,
+        "end": 5.6,
+        "text": "Evet, beğendiniz mi?"
+      },
+      {
+        "id": "kmd-aci-tursu-3",
+        "start": 6.4,
+        "end": 8.0,
+        "text": "Güzel olmuş."
+      },
+      {
+        "id": "kmd-aci-tursu-4",
+        "start": 8.5,
+        "end": 11.6,
+        "text": "İçinde on tane acı biber var."
+      },
+      {
+        "id": "kmd-aci-tursu-5",
+        "start": 12.2,
+        "end": 15.5,
+        "text": "İyi misiniz? Yüzünüz kızardı."
+      },
+      {
+        "id": "kmd-aci-tursu-6",
+        "start": 17.3,
+        "end": 18.8,
+        "text": "İyiyim. Su ver."
+      }
+    ]
+  },
+  {
+    "id": "kmd-kira-gunu",
+    "title": "Kira Günü",
+    "category": "Komedi",
+    "description": "İki ev arkadaşı, ödenmemiş bir kira ve büyük bir yanlış anlama.",
+    "duration_seconds": 13.42,
+    "video_url": "/templates/kmd-kira-gunu.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — BriTANicK | youtube.com/watch?v=3pyuFfKPCvY",
+    "source": "The Coach (2012), BriTANicK — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-kira-gunu-1",
+        "start": 0.1,
+        "end": 1.55,
+        "text": "Kirayı ödedin mi?"
+      },
+      {
+        "id": "kmd-kira-gunu-2",
+        "start": 1.7,
+        "end": 3.3,
+        "text": "Hangi kirayı?"
+      },
+      {
+        "id": "kmd-kira-gunu-3",
+        "start": 3.6,
+        "end": 6.6,
+        "text": "Evin kirasını! Üç ay oldu!"
+      },
+      {
+        "id": "kmd-kira-gunu-4",
+        "start": 7.0,
+        "end": 9.4,
+        "text": "Ben evi senin sanıyordum."
+      },
+      {
+        "id": "kmd-kira-gunu-5",
+        "start": 9.65,
+        "end": 11.85,
+        "text": "Ben de senin sandım!"
+      },
+      {
+        "id": "kmd-kira-gunu-6",
+        "start": 12.1,
+        "end": 13.35,
+        "text": "Hemen çıkalım."
+      }
+    ]
+  },
+  {
+    "id": "kmd-musteri-hizmetleri",
+    "title": "Müşteri Hizmetleri",
+    "category": "Komedi",
+    "description": "Üç saattir hatta bekleyen adamın sabrı sonunda taşar.",
+    "duration_seconds": 18.71,
+    "video_url": "/templates/kmd-musteri-hizmetleri.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
+    "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-musteri-hizmetleri-1",
+        "start": 0.4,
+        "end": 3.4,
+        "text": "Üç saattir sırada bekliyorum!"
+      },
+      {
+        "id": "kmd-musteri-hizmetleri-2",
+        "start": 4.0,
+        "end": 7.4,
+        "text": "Yine tuşa basın diyorsunuz!"
+      },
+      {
+        "id": "kmd-musteri-hizmetleri-3",
+        "start": 8.0,
+        "end": 11.0,
+        "text": "Ben insan sesi istiyorum!"
+      },
+      {
+        "id": "kmd-musteri-hizmetleri-4",
+        "start": 11.4,
+        "end": 14.6,
+        "text": "Lütfen, tek bir insan!"
+      },
+      {
+        "id": "kmd-musteri-hizmetleri-5",
+        "start": 15.6,
+        "end": 18.6,
+        "text": "Görüşmeniz kayıt altındadır."
+      }
+    ]
+  },
+  {
+    "id": "kmd-kirilan-kupa",
+    "title": "Kırılan Kupa",
+    "category": "Komedi",
+    "description": "Gecenin bir yarısı gelen itiraf: Kupa artık iki parça.",
+    "duration_seconds": 18.92,
+    "video_url": "/templates/kmd-kirilan-kupa.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — BriTANicK | youtube.com/watch?v=3pyuFfKPCvY",
+    "source": "The Coach (2012), BriTANicK — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-kirilan-kupa-1",
+        "start": 0.3,
+        "end": 2.8,
+        "text": "Sana bir şey söylemem lazım."
+      },
+      {
+        "id": "kmd-kirilan-kupa-2",
+        "start": 3.1,
+        "end": 5.0,
+        "text": "Kupan kırıldı."
+      },
+      {
+        "id": "kmd-kirilan-kupa-3",
+        "start": 5.3,
+        "end": 6.5,
+        "text": "Nasıl kırıldı?"
+      },
+      {
+        "id": "kmd-kirilan-kupa-4",
+        "start": 6.75,
+        "end": 9.4,
+        "text": "Kendi kendine düştü, yemin ederim."
+      },
+      {
+        "id": "kmd-kirilan-kupa-5",
+        "start": 11.0,
+        "end": 12.55,
+        "text": "Belki biraz attım."
+      },
+      {
+        "id": "kmd-kirilan-kupa-6",
+        "start": 12.8,
+        "end": 14.7,
+        "text": "O dedemindi!"
+      },
+      {
+        "id": "kmd-kirilan-kupa-7",
+        "start": 15.0,
+        "end": 16.5,
+        "text": "Yapıştırırız."
+      }
+    ]
+  },
+  {
+    "id": "kmd-kotu-tavsiye",
+    "title": "Kötü Tavsiye",
+    "category": "Komedi",
+    "description": "Her konuda fikri olan o arkadaş yine iş başında.",
+    "duration_seconds": 17.83,
+    "video_url": "/templates/kmd-kotu-tavsiye.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
+    "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-kotu-tavsiye-1",
+        "start": 0.3,
+        "end": 3.2,
+        "text": "Bak, sana üç tavsiyem var."
+      },
+      {
+        "id": "kmd-kotu-tavsiye-2",
+        "start": 3.7,
+        "end": 5.7,
+        "text": "Bir: Asla düşünme!"
+      },
+      {
+        "id": "kmd-kotu-tavsiye-3",
+        "start": 6.1,
+        "end": 9.3,
+        "text": "İki: Düşünürsen hemen uyu!"
+      },
+      {
+        "id": "kmd-kotu-tavsiye-4",
+        "start": 9.7,
+        "end": 12.3,
+        "text": "Üçü unuttum ama önemliydi!"
+      },
+      {
+        "id": "kmd-kotu-tavsiye-5",
+        "start": 13.2,
+        "end": 17.4,
+        "text": "Hadi, bana güven, çayları söyle!"
+      }
+    ]
+  },
+  {
+    "id": "kmd-saka-yaptim",
+    "title": "Şaka Yaptım",
+    "category": "Komedi",
+    "description": "Kayınpeder kahkahayı basar, damat adayı pek emin değildir.",
+    "duration_seconds": 13.21,
+    "video_url": "/templates/kmd-saka-yaptim.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
+    "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-saka-yaptim-1",
+        "start": 0.2,
+        "end": 2.8,
+        "text": "Korktun mu? Şaka yaptım!"
+      },
+      {
+        "id": "kmd-saka-yaptim-2",
+        "start": 3.2,
+        "end": 6.0,
+        "text": "Yüzünü bir görmeliydin!"
+      },
+      {
+        "id": "kmd-saka-yaptim-3",
+        "start": 6.7,
+        "end": 9.7,
+        "text": "Çok komiksiniz efendim!"
+      },
+      {
+        "id": "kmd-saka-yaptim-4",
+        "start": 10.5,
+        "end": 13.0,
+        "text": "Bir daha gelmem ben."
+      }
+    ]
+  },
+  {
+    "id": "kmd-zam-istegi",
+    "title": "Zam İsteği",
+    "category": "Komedi",
+    "description": "Çalışanlar zam ister, patronun ise başka bir teklifi vardır.",
+    "duration_seconds": 13.62,
+    "video_url": "/templates/kmd-zam-istegi.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
+    "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
+    "lines": [
+      {
+        "id": "kmd-zam-istegi-1",
+        "start": 0.4,
+        "end": 3.2,
+        "text": "Demek zam istiyorsunuz."
+      },
+      {
+        "id": "kmd-zam-istegi-2",
+        "start": 3.9,
+        "end": 7.0,
+        "text": "Size zam değil, moral vereceğim."
+      },
+      {
+        "id": "kmd-zam-istegi-3",
+        "start": 7.6,
+        "end": 10.4,
+        "text": "Moral, paradan değerlidir."
+      },
+      {
+        "id": "kmd-zam-istegi-4",
+        "start": 11.0,
+        "end": 13.4,
+        "text": "Şimdi herkes işinin başına!"
+      }
+    ]
+  },
+  {
     "id": "tos-kopruda-ayrilik",
     "title": "Köprüde Ayrılık",
     "category": "Dram",

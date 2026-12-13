@@ -74,7 +74,7 @@ export function TemplateCardMedia({ template }: { template: Pick<VideoTemplate, 
         alt=""
         aria-hidden="true"
         loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover object-[50%_25%]"
         onError={() => setPosterFailed(true)}
       />
       {template.video_url ? (
@@ -91,7 +91,7 @@ export function TemplateCardMedia({ template }: { template: Pick<VideoTemplate, 
           tabIndex={-1}
           onPlaying={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 h-full w-full object-cover object-[50%_25%] transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-0'}`}
         />
       ) : null}
     </div>
