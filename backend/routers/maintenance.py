@@ -6,8 +6,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 
-from backend.config import app_environment, maintenance_token, public_demo_policy
-from backend.services.cleanup_service import CleanupService
+from backend.config import app_environment, maintenance_token
+from backend.services.cleanup_service import CleanupService, default_cleanup_hours
 
 
 router = APIRouter(prefix="/api/maintenance", tags=["maintenance"])
@@ -44,11 +44,10 @@ async def cleanup_files(
     older_than_hours: int | None = Query(default=None, ge=1, le=8760),
     _: None = Depends(verify_maintenance_access),
 ) -> dict[str, int | str]:
-    policy = public_demo_policy()
     effective_hours = (
         older_than_hours
         if older_than_hours is not None
-        else policy.media_ttl_hours if policy.enabled else 24
+        else default_cleanup_hours()
     )
     result = await asyncio.to_thread(
         cleanup_service.cleanup_old_files,

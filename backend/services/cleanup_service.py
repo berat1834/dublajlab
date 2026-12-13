@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import logging
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,7 +16,14 @@ from backend.config import (
     TEMP_DIR,
     UPLOAD_DIR,
     ensure_media_directories,
+    public_demo_policy,
 )
+
+
+logger = logging.getLogger("dublajlab")
+
+CLEANUP_START_DELAY_SECONDS = 60
+CLEANUP_INTERVAL_SECONDS = 3600
 
 
 @dataclass(frozen=True)
@@ -130,3 +139,33 @@ class CleanupService:
             freed_bytes=freed_bytes,
             older_than_hours=older_than_hours,
         )
+
+
+def default_cleanup_hours() -> int:
+    policy = public_demo_policy()
+    return policy.media_ttl_hours if policy.enabled else 24
+
+
+async def run_periodic_cleanup(
+    service: CleanupService | None = None,
+    *,
+    start_delay: float = CLEANUP_START_DELAY_SECONDS,
+    interval: float = CLEANUP_INTERVAL_SECONDS,
+) -> None:
+    """Keeps the media volume from filling up. A failed run is logged and retried."""
+    cleaner = service or CleanupService()
+    await asyncio.sleep(start_delay)
+    while True:
+        try:
+            result = await asyncio.to_thread(
+                cleaner.cleanup_old_files, default_cleanup_hours()
+            )
+            # WARNING: INFO lines are not shown in the production log.
+            logger.warning(
+                "Media cleanup: %s file(s) deleted, %.1f MB freed.",
+                result.deleted_files,
+                result.freed_bytes / (1024 * 1024),
+            )
+        except Exception:
+            logger.exception("Media cleanup failed; it will be retried.")
+        await asyncio.sleep(interval)

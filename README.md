@@ -97,8 +97,8 @@ Gelecekteki ürün özeti: “Şarkı dosyanı yükle; tempo/ton değiştir, vok
   `MAX_PENDING_EXPORTS` (varsayılan 10) değerine ulaşınca yeni export'lar `503` alır. Giriş
   yapmış VIP olmayan hesaplar günde `USER_DAILY_EXPORT_LIMIT` (varsayılan 15) export yapabilir.
   Yoğun production kullanımı için ayrı worker'lı Celery/RQ ve retry politikası hâlâ gerekir.
-- Kaynak ve çıktı videolarının otomatik temizliği TTL policy'li cleanup endpoint'inin
-  cron/zamanlanmış görevle çağrılmasına bağlıdır. Aktif veya kalıcı export'lar silinmez;
+- Kaynak ve çıktı videoları `APP_ENV=production` iken saatte bir otomatik temizlenir (TTL
+  policy'sine göre); cleanup endpoint'i elle tetiklemek için durur. Aktif veya kalıcı export'lar silinmez;
   retention sorgusu başarısız olursa cleanup güvenli biçimde durur.
 - Hesap silme, kullanıcıya bağlı projeleri, proje çıktılarını ve ilişkili sosyal içerikleri
   temizler. Giriş yapmış kullanıcıların yeni video yüklemeleri kullanıcı kimliğiyle

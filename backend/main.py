@@ -15,6 +15,7 @@ from backend.middleware.security_headers import SecurityHeadersMiddleware
 from backend.models import DemoPolicyResponse, HealthResponse
 from backend.routers.jobs import fail_interrupted_projects, job_registry, router as jobs_router
 from backend.routers.maintenance import router as maintenance_router
+from backend.services.cleanup_service import run_periodic_cleanup
 from backend.routers.templates import router as templates_router
 from backend.routers.video import ffmpeg_service, router as video_router
 from backend.routers.membership import router as membership_router
@@ -55,7 +56,18 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         logger.info("Medya araçları hazır: %s", ffmpeg_status.version)
     else:
         logger.warning("Medya işlemleri devre dışı: %s", ffmpeg_status.message)
-    yield
+    # Yalnızca canlıda: geliştirme ve test ortamındaki dosyalara dokunulmaz.
+    cleanup_task = (
+        asyncio.create_task(run_periodic_cleanup())
+        if app_environment() == "production"
+        else None
+    )
+    try:
+        yield
+    finally:
+        if cleanup_task:
+            cleanup_task.cancel()
+            await asyncio.gather(cleanup_task, return_exceptions=True)
 
 
 # Canlıda API dokümantasyonu kapalıdır; tüm uç noktaların (admin dahil) listesi herkese açık olmaz.
