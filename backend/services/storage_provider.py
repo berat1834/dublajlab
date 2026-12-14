@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import time
 from abc import ABC, abstractmethod
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
 
@@ -115,6 +118,11 @@ class LocalStorageProvider(StorageAbstraction):
         return f"/api/video/download/{output_id}{suffix}"
 
 
+# A stored export is only removed through delete_file, so a recent "yes" can be trusted.
+EXISTS_CACHE_SECONDS = 600
+EXISTS_CACHE_MAX_ENTRIES = 5000
+
+
 class S3StorageProvider(StorageAbstraction):
     provider_name = "s3"
 
@@ -129,6 +137,7 @@ class S3StorageProvider(StorageAbstraction):
                 self.bucket,
             )
         )
+        self._exists_until: dict[str, float] = {}
         self.client = None
         if self._configured:
             self.client = boto3.client(
@@ -171,6 +180,7 @@ class S3StorageProvider(StorageAbstraction):
             return False
         try:
             key = _safe_object_key(remote_path)
+            self._exists_until.pop(key, None)
             self.client.delete_object(Bucket=self.bucket, Key=key)
             return True
         except (BotoCoreError, ClientError, OSError, ValueError):
@@ -181,7 +191,12 @@ class S3StorageProvider(StorageAbstraction):
             return False
         try:
             key = _safe_object_key(remote_path)
+            if self._exists_until.get(key, 0) > time.monotonic():
+                return True
             self.client.head_object(Bucket=self.bucket, Key=key)
+            if len(self._exists_until) >= EXISTS_CACHE_MAX_ENTRIES:
+                self._exists_until.clear()
+            self._exists_until[key] = time.monotonic() + EXISTS_CACHE_SECONDS
             return True
         except (BotoCoreError, ClientError, OSError, ValueError):
             return False
@@ -206,7 +221,23 @@ class S3StorageProvider(StorageAbstraction):
             return None
 
 
+def existing_files(provider: StorageAbstraction, names: list[str]) -> set[str]:
+    """Which files exist. Asked in parallel: one by one, a page of 24 dubs took seconds."""
+
+    unique = list(dict.fromkeys(names))
+    if not unique:
+        return set()
+    with ThreadPoolExecutor(max_workers=min(8, len(unique))) as pool:
+        return {name for name, exists in zip(unique, pool.map(provider.file_exists, unique)) if exists}
+
+
+@lru_cache(maxsize=1)
+def _shared_s3_provider() -> S3StorageProvider:
+    """Building an S3 client is slow, and the existence cache must outlive one request."""
+    return S3StorageProvider()
+
+
 def get_storage_provider() -> StorageAbstraction:
     if STORAGE_PROVIDER in {"s3", "r2"}:
-        return S3StorageProvider()
+        return _shared_s3_provider()
     return LocalStorageProvider()

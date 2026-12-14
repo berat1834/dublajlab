@@ -88,7 +88,7 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
 
   return (
     <div className="max-w-6xl mx-auto py-8 px-4">
-      <div className="flex items-center gap-3 mb-8">
+      <div className="flex flex-wrap items-center gap-3 mb-8">
         <div className="p-3 bg-violet-500/10 rounded-xl">
           <Shield className="w-6 h-6 text-violet-400" />
         </div>

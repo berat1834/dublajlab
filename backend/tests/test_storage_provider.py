@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from botocore.exceptions import ClientError
 
-from backend.services.storage_provider import LocalStorageProvider, S3StorageProvider
+from backend.services.storage_provider import LocalStorageProvider, S3StorageProvider, existing_files
 
 
 def _configured_provider(mock_boto: MagicMock) -> tuple[S3StorageProvider, MagicMock]:
@@ -129,3 +129,20 @@ def test_s3_provider_errors_do_not_expose_credentials(
     client.upload_file.side_effect = error
 
     assert provider.upload_file(output, "test.mp4") is False
+
+
+@patch("backend.services.storage_provider.boto3.client")
+def test_s3_provider_remembers_existing_files_until_deleted(mock_boto: MagicMock) -> None:
+    provider, client = _configured_provider(mock_boto)
+    assert existing_files(provider, ["a.mp4", "b.mp4", "a.mp4"]) == {"a.mp4", "b.mp4"}
+    assert provider.file_exists("a.mp4") is True
+    assert client.head_object.call_count == 2
+
+    provider.delete_file("a.mp4")
+    client.head_object.side_effect = OSError("missing")
+    assert provider.file_exists("a.mp4") is False
+    assert provider.file_exists("b.mp4") is True
+    # A missing file is asked again every time; it may have just been uploaded.
+    assert existing_files(provider, ["a.mp4"]) == set()
+    client.head_object.side_effect = None
+    assert existing_files(provider, ["a.mp4"]) == {"a.mp4"}

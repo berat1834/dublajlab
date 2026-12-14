@@ -104,10 +104,10 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
 
   const canInstall = Boolean(installPrompt) || showIosInstall
 
-  // Yöneticide iki düğme daha var; tek satır ancak 1300 pikselden sonra sığıyor.
+  // Menü tek satıra sığmadığında simgeye döner; yöneticide iki düğme daha vardır.
   const isAdmin = currentUser?.role === 'admin'
-  const wideOnly = isAdmin ? 'min-[1300px]:flex' : 'md:flex'
-  const narrowOnly = isAdmin ? 'min-[1300px]:hidden' : 'md:hidden'
+  const wideOnly = isAdmin ? 'min-[1300px]:flex' : 'lg:flex'
+  const narrowOnly = isAdmin ? 'min-[1300px]:hidden' : 'lg:hidden'
 
   return (
     <>
@@ -165,7 +165,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                     onClick={() => setDropdownOpen(!dropdownOpen)} 
                     className="flex items-center gap-2 hover:bg-white/5 p-1.5 rounded-lg transition"
                   >
-                    <span className="text-sm font-bold text-white">{currentUser.display_name}</span>
+                    <span className="max-w-[96px] truncate xl:max-w-[180px] text-sm font-bold text-white">{currentUser.display_name}</span>
                     <div className="grid h-8 w-8 place-items-center rounded-full bg-lime-400/20 text-lime-400">
                       <UserIcon className="h-4 w-4" />
                     </div>

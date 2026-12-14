@@ -10,7 +10,7 @@ import backend.schemas as schemas
 from backend.services import report_service, weekly_dub_service
 from backend.services.file_storage import FileStorageService
 from backend.routers.auth_router import get_current_user, get_current_user_optional
-from backend.services.storage_provider import get_storage_provider
+from backend.services.storage_provider import existing_files, get_storage_provider
 from backend.services.media_access import retention_has_expired
 from backend.config import public_demo_policy
 from backend.services.auth_rate_limit_service import comment_burst_limiter
@@ -64,8 +64,8 @@ def _dub_responses(
     comment_counts, top_comments = weekly_dub_service.comment_summaries(db, project_ids)
 
     provider = get_storage_provider()
-    result = []
-    for project, user in rows:
+    filenames: dict[str, str] = {}
+    for project, _ in rows:
         export = latest_exports.get(project.id)
         if not export or not export.output_video_id or retention_has_expired(export.retention_expires_at):
             continue
@@ -76,7 +76,13 @@ def _dub_responses(
         except HTTPException:
             if provider.provider_name != "s3":
                 continue
-        if not provider.file_exists(filename):
+        filenames[project.id] = filename
+
+    available = existing_files(provider, list(filenames.values()))
+    result = []
+    for project, user in rows:
+        filename = filenames.get(project.id)
+        if filename not in available:
             continue
         download_url = provider.get_public_url(filename)
         if not download_url:

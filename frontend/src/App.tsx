@@ -43,6 +43,7 @@ import { PlatformFooter } from './components/PlatformFooter'
 import { HowToModal } from './components/HowToModal'
 import { ShowcaseDubs } from './components/ShowcaseDubs'
 import { DailyDub } from './components/DailyDub'
+import { LoginRequired } from './components/LoginRequired'
 import { EthicsNotice } from './components/EthicsNotice'
 import { SceneDetail } from './components/SceneDetail'
 import { OdaKur } from './components/OdaKur'
@@ -294,6 +295,25 @@ const FEATURES = [
   { icon: ShieldCheck, labelKey: 'studio.feature.copyright' },
 ] as const
 
+const PRIVATE_TABS = new Set<Tab>(['library', 'account', 'profile', 'admin', 'admin_ops'])
+
+const TAB_TITLES: Partial<Record<Tab, string>> = {
+  scenes: 'nav.scenes',
+  scene_detail: 'nav.scenes',
+  dubs: 'nav.dubs',
+  daily: 'nav.daily',
+  login: 'nav.login',
+  register: 'nav.register',
+  forgot_password: 'auth.forgot.title',
+  reset_password: 'auth.reset.title',
+  library: 'nav.library',
+  account: 'drop.account',
+  profile: 'drop.profile',
+  admin: 'nav.moderation_panel',
+  admin_ops: 'nav.system_status',
+  not_found: 'not_found.title',
+}
+
 function App() {
   const { t, language } = useLanguage()
   const isOnline = useOnlineStatus()
@@ -343,6 +363,7 @@ function App() {
   const [showHowTo, setShowHowTo] = useState(false)
   const [detailTemplateId, setDetailTemplateId] = useState<string | null>(initialRoute.templateId)
   const [currentUser, setCurrentUser] = useState<User | null>(null)
+  const [sessionChecked, setSessionChecked] = useState(false)
   const hasVip = Boolean(currentUser?.has_active_vip)
   const beta = demoPolicy?.beta_access ?? true
   const dailyAiLimit = demoPolicy?.beta_daily_ai_limit ?? 3
@@ -409,6 +430,7 @@ function App() {
     if (!navigator.onLine) {
       const cachedUser = readCachedSessionUser<User>()
       if (cachedUser && getSessionExpiry() > Date.now()) setCurrentUser(cachedUser)
+      setSessionChecked(true)
       return
     }
 
@@ -421,7 +443,7 @@ function App() {
       })
       .catch(() => {
         if (!localStorage.getItem('token')) return
-        getMe()
+        return getMe()
           .then(user => {
             cacheSessionUser(user)
             setCurrentUser(user)
@@ -430,7 +452,14 @@ function App() {
             if (navigator.onLine) localStorage.removeItem('token')
           })
       })
+      .finally(() => setSessionChecked(true))
   }, [])
+
+  useEffect(() => {
+    // Tarayıcı sekmesi ve geçmişi hangi sayfada olunduğunu göstersin.
+    const key = TAB_TITLES[activeTab]
+    document.title = key ? `${t(key)} — DublajLab` : t('app.title')
+  }, [activeTab, t])
 
   useEffect(() => {
     // Bulunamayan adres olduğu gibi kalır; ziyaretçi hangi bağlantının bozuk olduğunu görebilir.
@@ -1621,8 +1650,10 @@ function App() {
             </div>
           ) : activeTab === 'dubs' ? (
             <ShowcaseDubs currentUser={currentUser} onToast={showToast} setActiveTab={setActiveTab} />
+          ) : !currentUser && PRIVATE_TABS.has(activeTab) ? (
+            <LoginRequired checking={!sessionChecked} setActiveTab={setActiveTab} />
           ) : activeTab === 'library' ? (
-            currentUser ? <UserLibrary onToast={showToast} setActiveTab={setActiveTab} /> : <div className="text-center text-white py-12">{t('studio.auth_required')}</div>
+            <UserLibrary onToast={showToast} setActiveTab={setActiveTab} />
           ) : activeTab === 'admin' ? (
             currentUser?.role === 'admin' ? (
               <AdminMfaGate mfaEnabled={currentUser.mfa_enabled} onSetup={() => setActiveTab('account')}>

@@ -264,6 +264,7 @@ def get_user_exports(db: Session = Depends(get_db), current_user: models_db.User
     provider = get_storage_provider()
 
     # Check if files still exist, if not set download_url to None
+    filenames: dict[str, str] = {}
     for exp in exports:
         if exp.output_video_id and exp.download_url:
             if retention_has_expired(exp.retention_expires_at):
@@ -277,9 +278,12 @@ def get_user_exports(db: Session = Depends(get_db), current_user: models_db.User
                 if provider.provider_name != "s3":
                     exp.download_url = None
                     continue
-            if not provider.file_exists(filename):
-                exp.download_url = None
-            else:
-                exp.download_url = provider.get_public_url(filename)
+            filenames[exp.id] = filename
+
+    available = storage_provider.existing_files(provider, list(filenames.values()))
+    for exp in exports:
+        if exp.id in filenames:
+            filename = filenames[exp.id]
+            exp.download_url = provider.get_public_url(filename) if filename in available else None
 
     return exports

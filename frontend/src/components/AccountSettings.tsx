@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { User, Shield, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond, Fingerprint } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
-import { deleteAccount, updateProfile } from '../lib/api'
+import { deleteAccount, forgotPassword, updateProfile } from '../lib/api'
 import { markOAuthStarted } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
@@ -16,7 +16,7 @@ interface AccountSettingsProps {
 }
 
 export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiveTab }: AccountSettingsProps) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const beta = useBetaAccess()
   const [username, setUsername] = useState(currentUser.display_name)
   const [avatar, setAvatar] = useState(currentUser.avatar_url || '')
@@ -25,6 +25,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
   const [deleteUsername, setDeleteUsername] = useState('')
   const [deletePassword, setDeletePassword] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isSendingReset, setIsSendingReset] = useState(false)
   const discordAuthEnabled = import.meta.env.VITE_DISCORD_AUTH_ENABLED
     ? import.meta.env.VITE_DISCORD_AUTH_ENABLED === 'true'
     : import.meta.env.DEV
@@ -39,6 +40,18 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
       onToast(err instanceof Error ? err.message : t('account.err_generic'), 'error')
     } finally {
       setIsSaving(false)
+    }
+  }
+
+  const handlePasswordReset = async () => {
+    setIsSendingReset(true)
+    try {
+      await forgotPassword(currentUser.email, language)
+      onToast(t('auth.forgot.sent'), 'success')
+    } catch (err: unknown) {
+      onToast(err instanceof Error ? err.message : t('account.err_generic'), 'error')
+    } finally {
+      setIsSendingReset(false)
     }
   }
 
@@ -185,12 +198,12 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
           <h3 className="text-lg font-bold text-white mb-4">{t('account.security_title')}</h3>
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-sm text-zinc-300">
-              <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
-              <span>{t('account.email_unverified')}</span>
+              <div className={`w-1.5 h-1.5 rounded-full ${currentUser.email_verified ? 'bg-lime-400' : 'bg-amber-500'}`}></div>
+              <span>{t(currentUser.email_verified ? 'account.email_verified' : 'account.email_unverified')}</span>
             </div>
             <div className="text-sm text-zinc-400">
               {t('account.pw_reset_prefix')}
-              <a href="mailto:destek@dublajlab.com.tr?subject=Şifre%20Sıfırlama" className="text-white font-bold underline hover:text-lime-400 transition">{t('account.contact_support')}</a>
+              <button type="button" disabled={isSendingReset} onClick={() => void handlePasswordReset()} className="text-white font-bold underline hover:text-lime-400 transition disabled:opacity-50">{t('account.pw_reset_send')}</button>
             </div>
           </div>
         </div>

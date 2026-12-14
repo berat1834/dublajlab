@@ -11,10 +11,12 @@ export default {
       colors: {
         ink: '#08090D',
         panel: '#111115',
-        lime: '#B8FF4D',
+        // Tek renk vermek Tailwind'in aynı adlı tonlarını siler; `bg-lime-400` gibi sınıflar
+        // hiç üretilmez ve üzerindeki siyah yazı koyu zeminde kaybolur. Tonlar da tanımlanmalı.
+        lime: { DEFAULT: '#B8FF4D', 300: '#CBFF7D', 400: '#B8FF4D', 500: '#A3E635', 950: '#1A2E05' },
         mint: '#22E6C3',
         'lime-dim': '#3a4a1a',
-        violet: '#a78bfa',
+        violet: { DEFAULT: '#a78bfa', 200: '#ddd6fe', 300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6' },
         'violet-dim': '#2e2250',
         surface: '#18181b',
       },
