@@ -39,7 +39,7 @@ VOICE_CONFIGS: dict[VoiceStyle, VoiceConfig] = {
 _EDGE_OTHER_VOICE = {"tr-TR-AhmetNeural": "tr-TR-EmelNeural", "tr-TR-EmelNeural": "tr-TR-AhmetNeural"}
 
 # ElevenLabs default (premade) voices. They are multilingual, so with
-# eleven_v3 they speak Turkish. Slot 0 of a script uses the selected style's
+# eleven_v4 and eleven_v3 they speak Turkish. Slot 0 of a script uses the selected style's
 # voice; further speakers take voices from ELEVENLABS_CHARACTER_VOICES.
 ELEVENLABS_STYLE_VOICES: dict[VoiceStyle, str] = {
     VoiceStyle.ANNOUNCER: "nPczCjzI2devNBz1zQrb",  # Brian
@@ -77,15 +77,23 @@ def elevenlabs_api_key() -> str:
     return os.getenv("ELEVENLABS_API_KEY", "").strip()
 
 
+ELEVENLABS_FALLBACK_MODEL = "eleven_v3"
+
+
 def elevenlabs_model_id() -> str:
-    return os.getenv("ELEVENLABS_MODEL_ID", "eleven_v3").strip() or "eleven_v3"
+    # v4 follows emotion tags more closely than v3.
+    return os.getenv("ELEVENLABS_MODEL_ID", "").strip() or "eleven_v4"
 
 
-def elevenlabs_stability() -> float:
+def elevenlabs_stability(model_id: str, intense: bool = False) -> float:
     try:
-        return min(max(float(os.getenv("ELEVENLABS_STABILITY", "0.5")), 0.0), 1.0)
+        value = min(max(float(os.getenv("ELEVENLABS_STABILITY", "0.5")), 0.0), 1.0)
     except ValueError:
-        return 0.5
+        value = 0.5
+    if intense:
+        # Lower values give a broader emotional range. v3 only has the steps 0, 0.5 and 1.
+        return 0.0 if model_id == "eleven_v3" else min(value, 0.25)
+    return value
 
 
 def elevenlabs_voice(voice_style: VoiceStyle, speaker_slot: int) -> str:
@@ -108,6 +116,8 @@ class TTSService:
         self._edge_retry_at = 0.0
         self._edge_probe_lock = asyncio.Lock()
         self._providers: dict[str, str] = {}
+        self._rejected_models: set[str] = set()
+        self.last_elevenlabs_model: str | None = None
 
     def provider_of(self, path: Path) -> str | None:
         """Provider that produced `path` in this process ("elevenlabs", "edge" or "gtts")."""
@@ -221,20 +231,35 @@ class TTSService:
         output_audio_path: Path,
     ) -> None:
         voice_id = elevenlabs_voice(voice_style, speaker_slot)
+        model_ids = [
+            model_id
+            for model_id in dict.fromkeys((elevenlabs_model_id(), ELEVENLABS_FALLBACK_MODEL))
+            if model_id not in self._rejected_models
+        ] or [ELEVENLABS_FALLBACK_MODEL]
         async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
-            response = await client.post(
-                f"{ELEVENLABS_API_URL}/{voice_id}",
-                params={"output_format": "mp3_44100_128"},
-                headers={"xi-api-key": elevenlabs_api_key(), "Accept": "audio/mpeg"},
-                json={
-                    "text": line.expressive_text,
-                    "model_id": elevenlabs_model_id(),
-                    "voice_settings": {"stability": elevenlabs_stability()},
-                },
-            )
+            for model_id in model_ids:
+                response = await client.post(
+                    f"{ELEVENLABS_API_URL}/{voice_id}",
+                    params={"output_format": "mp3_44100_128"},
+                    headers={"xi-api-key": elevenlabs_api_key(), "Accept": "audio/mpeg"},
+                    json={
+                        "text": line.expressive_text,
+                        "model_id": model_id,
+                        "voice_settings": {"stability": elevenlabs_stability(model_id, line.is_intense)},
+                    },
+                )
+                if response.status_code not in {400, 403, 404, 422} or model_id == model_ids[-1]:
+                    break
+                # The account or endpoint does not accept this model: use the next one until restart.
+                self._rejected_models.add(model_id)
+                logger.warning(
+                    "ElevenLabs rejected %s (HTTP %s: %s); using %s.",
+                    model_id, response.status_code, response.text[:200], ELEVENLABS_FALLBACK_MODEL,
+                )
         if response.status_code != 200 or not response.content:
             # The body names the reason (invalid key, quota_exceeded, ...); keys are never in it.
             raise RuntimeError(f"ElevenLabs HTTP {response.status_code}: {response.text[:200]}")
+        self.last_elevenlabs_model = model_id
         if voice_style is VoiceStyle.ROBOT:
             raw_path = output_audio_path.with_name(f"{output_audio_path.stem}-raw.mp3")
             raw_path.write_bytes(response.content)

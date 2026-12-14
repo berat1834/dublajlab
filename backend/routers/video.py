@@ -55,7 +55,8 @@ async def preview_ai_voice(voice_style: VoiceStyle) -> FileResponse | Response:
     # The cache file is per preferred provider, so adding an ElevenLabs key
     # replaces old Edge/gTTS samples instead of serving them forever.
     provider = "elevenlabs" if elevenlabs_api_key() else "edge"
-    preview_path = AUDIO_DIR / f"voice-preview-{voice_style.value}-{provider}-v2.mp3"
+    preview_path = AUDIO_DIR / f"voice-preview-{voice_style.value}-{provider}-v3.mp3"
+    headers = {"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"}
     lock = voice_preview_locks[voice_style]
     async with lock:
         if not preview_path.is_file() or preview_path.stat().st_size == 0:
@@ -77,13 +78,16 @@ async def preview_ai_voice(voice_style: VoiceStyle) -> FileResponse | Response:
                 content = preview_path.read_bytes()
                 preview_path.unlink(missing_ok=True)
                 return Response(content, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+            if produced_by == "elevenlabs" and tts_service.last_elevenlabs_model:
+                # Shows after a deployment which model the account accepts.
+                headers["X-Voice-Model"] = tts_service.last_elevenlabs_model
 
     return FileResponse(
         preview_path,
         media_type="audio/mpeg",
         filename=f"dublajlab-{voice_style.value}-preview.mp3",
         content_disposition_type="inline",
-        headers={"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"},
+        headers=headers,
     )
 
 

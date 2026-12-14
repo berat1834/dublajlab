@@ -23,6 +23,9 @@ _LEADING_TAGS_RE = re.compile(r"^\s*((?:\[[^\[\]]{1,40}\]\s*)+)(.*)$", re.DOTALL
 _NUMBER_WORDS = frozenset({"bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on"})
 _TAG_RE = re.compile(r"\[([^\[\]]{1,40})\]")
 
+# A bare "angry" often sounds only slightly annoyed; saying how the voice sounds is clearer.
+ANGRY_TAG = "angry, loud and harsh voice"
+
 # Turkish tag (lower-case, without the brackets) -> ElevenLabs v3 audio tag.
 TURKISH_TAGS: dict[str, str] = {
     "bağırarak": "shouting",
@@ -36,9 +39,11 @@ TURKISH_TAGS: dict[str, str] = {
     "kahkaha": "laughs",
     "ağlayarak": "crying",
     "ağlar": "crying",
-    "öfkeyle": "angry",
-    "sinirli": "angry",
-    "kızgın": "angry",
+    "öfkeyle": ANGRY_TAG,
+    "öfkeli": ANGRY_TAG,
+    "sinirli": ANGRY_TAG,
+    "sinirle": ANGRY_TAG,
+    "kızgın": ANGRY_TAG,
     "heyecanla": "excited",
     "heyecanlı": "excited",
     "alaycı": "sarcastic",
@@ -67,6 +72,12 @@ class ScriptLine:
     def spoken_text(self) -> str:
         """Text without audio tags: for subtitles and providers without tag support."""
         return strip_tags(self.body)
+
+    @property
+    def is_intense(self) -> bool:
+        """The line is angry or shouted, so the voice may vary more than usual."""
+        text = self.expressive_text
+        return f"[{ANGRY_TAG}]" in text or "[angry]" in text or "[shouting]" in text
 
     @property
     def expressive_text(self) -> str:

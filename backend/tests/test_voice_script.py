@@ -59,7 +59,8 @@ def test_panic_tag_and_spaced_punctuation() -> None:
 def test_speaker_is_found_after_a_leading_tag() -> None:
     line = parse_line("[sinirli] Kayınpeder: Sen kimsin?!")
     assert (line.speaker, line.spoken_text) == ("Kayınpeder", "Sen kimsin?!")
-    assert line.expressive_text == "[angry] Sen kimsin?!"
+    assert line.expressive_text == "[angry, loud and harsh voice] Sen kimsin?!"
+    assert line.is_intense and not parse_line("Merhaba.").is_intense
     assert parse_line("[sinirli] Sen kimsin?").speaker is None
 
 

@@ -52,9 +52,28 @@ async def test_elevenlabs_is_used_first_with_expressive_text(
     assert provider == "elevenlabs"
     assert output.read_bytes() == b"mp3"
     assert calls[0]["json"]["text"] == "[shouting] Ne yapıyorsunuz siz?!"
-    assert calls[0]["json"]["model_id"] == "eleven_v3"
+    assert calls[0]["json"]["model_id"] == "eleven_v4"
+    assert calls[0]["json"]["voice_settings"] == {"stability": 0.25}
     assert calls[0]["headers"]["xi-api-key"] == "test-key"
     assert calls[0]["url"].endswith("/" + elevenlabs_voice(VoiceStyle.DRAMATIC, 1))
+
+
+@pytest.mark.asyncio
+async def test_rejected_model_falls_back_to_v3_and_is_not_asked_again(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    calls: list[dict] = []
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+    replies = [FakeResponse(400, text="model_not_supported"), FakeResponse(200, b"one"), FakeResponse(200, b"two")]
+    monkeypatch.setattr(httpx, "AsyncClient", fake_client(replies, calls))
+    service = TTSService()
+
+    for text in ("[sinirli] Sen kimsin?", "Merhaba."):
+        assert await service.synthesize_line(parse_line(text), VoiceStyle.DRAMATIC, tmp_path / "a.mp3") == "elevenlabs"
+
+    sent = [(call["json"]["model_id"], call["json"]["voice_settings"]["stability"]) for call in calls]
+    assert sent == [("eleven_v4", 0.25), ("eleven_v3", 0.0), ("eleven_v3", 0.5)]
+    assert service.last_elevenlabs_model == "eleven_v3"
 
 
 @pytest.mark.asyncio
