@@ -251,6 +251,7 @@ class FileStorageService:
 
     @staticmethod
     def safe_download_name(original_filename: str) -> str:
-        stem = Path(original_filename).stem
+        # Only a video extension is dropped: a dub may be called "Bölüm 1.2".
+        stem = re.sub(r"\.(mp4|mov|webm)$", "", original_filename, flags=re.IGNORECASE)
         safe_stem = re.sub(r"[^\w.-]+", "-", stem, flags=re.UNICODE).strip("-.")
         return f"{safe_stem or 'meme'}-dublaj.mp4"

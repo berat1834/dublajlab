@@ -273,7 +273,9 @@ async def download_video(
     try:
         path = storage_service.get_output_path(safe_id)
         metadata = storage_service.get_output_metadata(safe_id)
-        filename = storage_service.safe_download_name(metadata.get("original_filename", "meme"))
+        filename = storage_service.safe_download_name(
+            project.title if project else metadata.get("original_filename", "meme")
+        )
         return FileResponse(
             path,
             media_type="video/mp4",

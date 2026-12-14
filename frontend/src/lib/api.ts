@@ -538,6 +538,15 @@ export async function deleteUserProject(projectId: string): Promise<void> {
   }
 }
 
+export async function renameProject(projectId: string, title: string): Promise<DubbingProject> {
+  const response = await fetch(`${API_BASE_URL}/api/me/projects/${projectId}`, {
+    method: 'PATCH',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  })
+  return parseResponse<DubbingProject>(response)
+}
+
 export async function updateProjectVisibility(projectId: string, visibility: 'public' | 'private'): Promise<DubbingProject> {
   const response = await fetch(`${API_BASE_URL}/api/me/projects/${projectId}`, {
     method: 'PATCH',

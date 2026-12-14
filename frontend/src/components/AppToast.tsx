@@ -40,7 +40,7 @@ export function AppToast({ message, kind = 'info', dismissLabel, onDismiss }: Ap
       <div
         role={kind === 'error' ? 'alert' : 'status'}
         aria-live={kind === 'error' ? 'assertive' : 'polite'}
-        className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border ${border} bg-[#15131d]/95 px-4 py-3.5 text-white shadow-[0_18px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl animate-in fade-in slide-in-from-top-3`}
+        className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border ${border} bg-[#15131d]/95 px-4 py-3.5 text-white shadow-[0_18px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl animate-fade-in-up`}
       >
         <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl ${icon}`}>
           <Icon className="h-4 w-4" aria-hidden="true" />

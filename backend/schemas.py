@@ -113,7 +113,7 @@ class ProjectResponse(BaseModel):
     # exports: list[ExportResponse] = []
 
 class ProjectUpdate(BaseModel):
-    title: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    title: Optional[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = None
     visibility: Optional[Literal["private", "public"]] = None
 
 class TopCommentResponse(BaseModel):

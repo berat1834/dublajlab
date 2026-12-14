@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Download, Play, Trash2, Clock, CheckCircle2, AlertCircle, Globe, Lock, Share2 } from 'lucide-react'
-import { getUserProjects, getUserExports, deleteUserProject, updateProjectVisibility, absoluteApiUrl, downloadFileUrl } from '../lib/api'
+import { Download, Play, Trash2, Clock, CheckCircle2, AlertCircle, Globe, Lock, Pencil, Share2 } from 'lucide-react'
+import { getUserProjects, getUserExports, deleteUserProject, renameProject, updateProjectVisibility, absoluteApiUrl, downloadFileUrl } from '../lib/api'
 import type { DubbingProject, DubbingExport, Tab } from '../types'
 import { VideoPreviewModal, VideoThumbnail } from './VideoPreviewModal'
 
@@ -17,6 +17,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
   const [projects, setProjects] = useState<DubbingProject[]>([])
   const [exports, setExports] = useState<DubbingExport[]>([])
   const [loading, setLoading] = useState(true)
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null)
   const [preview, setPreview] = useState<{
     sourceUrl: string
     title: string
@@ -57,6 +58,19 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
       } else {
         onToast(t('library.delete_error'))
       }
+    }
+  }
+
+  const saveTitle = async () => {
+    if (!renaming?.title.trim()) return
+    const { id, title } = renaming
+    try {
+      const updated = await renameProject(id, title.trim())
+      setProjects((items) => items.map((item) => item.id === id ? updated : item))
+      setRenaming(null)
+      onToast(t('library.renamed'))
+    } catch (err: unknown) {
+      onToast(err instanceof Error && err.message ? err.message : t('library.update_error'))
     }
   }
 
@@ -191,9 +205,30 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
 
               {/* Info */}
               <div className="flex-1 min-w-0">
-                <h3 className="break-words text-lg font-semibold leading-6 text-white sm:truncate" title={project.title}>
-                  {project.title}
-                </h3>
+                {renaming?.id === project.id ? (
+                  <form className="flex min-w-0 gap-2" onSubmit={(event) => { event.preventDefault(); void saveTitle() }}>
+                    <input
+                      autoFocus
+                      aria-label={t('library.rename')}
+                      value={renaming.title}
+                      maxLength={100}
+                      onChange={(event) => setRenaming({ id: project.id, title: event.target.value })}
+                      onKeyDown={(event) => { if (event.key === 'Escape') setRenaming(null) }}
+                      className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black px-3 py-2 text-sm text-white focus:border-lime-400/60 focus:outline-none"
+                    />
+                    <button type="submit" disabled={!renaming.title.trim()} className="rounded-lg bg-lime px-3 py-2 text-sm font-bold text-ink disabled:opacity-40">{t('library.rename_save')}</button>
+                    <button type="button" onClick={() => setRenaming(null)} className="rounded-lg border border-white/10 px-3 py-2 text-sm text-zinc-300">{t('account.cancel')}</button>
+                  </form>
+                ) : (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <h3 className="min-w-0 break-words text-lg font-semibold leading-6 text-white sm:truncate" title={project.title}>
+                      {project.title}
+                    </h3>
+                    <button type="button" onClick={() => setRenaming({ id: project.id, title: project.title })} className="shrink-0 rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white" title={t('library.rename')} aria-label={t('library.rename')}>
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
                 <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/50">
                   <span className="flex min-w-0 items-start gap-1.5">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0" />

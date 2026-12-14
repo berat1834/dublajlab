@@ -23,7 +23,10 @@ export default {
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
+      // `border-white/8` gibi sınıflar için; listede olmayan değerler sessizce atlanır.
+      opacity: { 8: '0.08' },
       boxShadow: {
+        'glow-sm': '0 0 14px rgba(184, 255, 77, 0.10)',
         glow: '0 0 28px rgba(184, 255, 77, 0.12)',
         'glow-lg': '0 0 48px rgba(184, 255, 77, 0.15), 0 0 12px rgba(184, 255, 77, 0.08)',
         card: '0 4px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.04)',

@@ -288,3 +288,29 @@ def test_deleting_dub_or_account_leaves_nothing_behind(db_session):
     sign_in(fan)
     assert client.request("DELETE", "/api/me/account", json={"confirmation": "Fan Kişi"}).status_code == 204
     assert db_session.query(CommentLike).count() == 0
+
+
+def test_owner_renames_a_dub_but_not_to_blank(db_session):
+    owner = make_user(db_session)
+    dub = make_dub(db_session, owner, "adalar_vapuru.mp4")
+    sign_in(owner)
+
+    def rename(title):
+        return client.patch(f"/api/me/projects/{dub}", json={"title": title})
+
+    assert rename("  Martılar  ").json()["title"] == "Martılar"
+    assert rename("   ").status_code == 422
+    assert rename("x" * 101).status_code == 422
+    assert titles() == ["Martılar"]
+
+
+@pytest.mark.parametrize("filename, title", [
+    ("adalar_vapuru_martilar.mp4", "adalar vapuru martilar"),
+    ("Bölüm 1.2.MOV", "Bölüm 1.2"),
+    ("_.mp4", "Yedek ad"),
+    (None, "Yedek ad"),
+])
+def test_default_title_is_readable(filename, title):
+    from backend.routers.jobs import title_from_filename
+
+    assert title_from_filename({"original_filename": filename}, "Yedek ad") == title

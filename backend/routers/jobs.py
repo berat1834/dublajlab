@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from fastapi import (
@@ -65,6 +66,12 @@ def validated_template(template_id: str | None):
     if template is None:
         raise HTTPException(status_code=422, detail="Hazır sahne kimliği geçersiz.")
     return template
+
+def title_from_filename(metadata: dict, fallback: str) -> str:
+    """'adalar_vapuru.mp4' is shown to everyone as 'adalar vapuru'; the owner can rename it."""
+    stem = re.sub(r"\.(mp4|mov|webm)$", "", str(metadata.get("original_filename") or ""), flags=re.IGNORECASE)
+    return " ".join(stem.replace("_", " ").split())[:100] or fallback
+
 
 def get_retention_date(membership_tier: str) -> datetime:
     if membership_tier == "vip":
@@ -311,7 +318,7 @@ async def create_ai_job(
             user_id=current_user.id,
             source_type="template" if template else "upload",
             template_id=template.id if template else None,
-            title=template.title if template else metadata.get("original_filename", "AI Dublaj Projesi"),
+            title=template.title if template else title_from_filename(metadata, "AI Dublaj Projesi"),
             duration_seconds=str(metadata.get("duration_seconds", "")),
             status="processing"
         )
@@ -369,7 +376,7 @@ async def create_subtitle_job(
             user_id=current_user.id,
             source_type="template" if template else "upload",
             template_id=template.id if template else None,
-            title=template.title if template else metadata.get("original_filename", "Altyazı Projesi"),
+            title=template.title if template else title_from_filename(metadata, "Altyazı Projesi"),
             duration_seconds=str(metadata.get("duration_seconds", "")),
             status="processing",
         )
@@ -443,7 +450,7 @@ async def create_recording_job(
             user_id=current_user.id,
             source_type="template" if template else "upload",
             template_id=template.id if template else None,
-            title=template.title if template else metadata.get("original_filename", "Kayıt Dublaj Projesi"),
+            title=template.title if template else title_from_filename(metadata, "Kayıt Dublaj Projesi"),
             duration_seconds=str(metadata.get("duration_seconds", "")),
             status="processing"
         )
