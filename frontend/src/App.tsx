@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowRight,
@@ -470,8 +470,29 @@ function App() {
     }
   }, [activeTab, detailTemplateId])
 
+  const routeKey = `${activeTab}:${activeTab === 'scene_detail' ? detailTemplateId : ''}`
+  const shownRouteRef = useRef(routeKey)
+  const keepScrollRef = useRef(false)
+  const openStudioRef = useRef(false)
+
+  useLayoutEffect(() => {
+    // Yeni sayfa baştan açılsın; yoksa uzun listeden seçilen sahne sayfanın altında kalıyor.
+    if (shownRouteRef.current === routeKey) return
+    shownRouteRef.current = routeKey
+    const keepScroll = keepScrollRef.current
+    const openStudio = openStudioRef.current
+    keepScrollRef.current = false
+    openStudioRef.current = false
+    // Geri/ileri tuşunda konumu tarayıcı geri yükler.
+    if (keepScroll) return
+    const studio = openStudio ? document.getElementById('studio-source-panel') : null
+    if (studio) studio.scrollIntoView({ behavior: 'instant', block: 'start' })
+    else window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [routeKey])
+
   useEffect(() => {
     const handlePopState = () => {
+      keepScrollRef.current = true
       const route = routeFromPath(window.location.pathname)
       setDetailTemplateId(route.templateId)
       setActiveTab(route.tab)
@@ -487,6 +508,7 @@ function App() {
   }
 
   const handlePlayFromDetail = (templateId: string) => {
+    openStudioRef.current = true
     setActiveTab('play');
     void handleTemplateSelect(templateId);
   }
@@ -1147,7 +1169,7 @@ function App() {
         {/* ═══════════════════════════ MAIN TWO-COLUMN LAYOUT ═══════════════════════════ */}
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] 3xl:gap-8">
           {/* ── LEFT: Source panel ── */}
-          <section id="studio-source-panel" className="glass-panel h-fit rounded-2xl border border-white/10 p-4 shadow-card sm:p-5 lg:sticky lg:top-5">
+          <section id="studio-source-panel" className="glass-panel scroll-mt-20 h-fit rounded-2xl border border-white/10 p-4 shadow-card sm:p-5 lg:sticky lg:top-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
@@ -1271,6 +1293,7 @@ function App() {
               )
             ) : !selectedTemplate ? (
               <TemplateGallery
+                compact
                 selectingId={selectingTemplateId}
                 onSelect={handleTabTemplateSelect}
               />

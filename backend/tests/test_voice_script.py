@@ -48,3 +48,9 @@ def test_strip_tags_gives_subtitle_text() -> None:
 def test_speaker_slots_are_stable_per_speaker() -> None:
     lines = parse_script("Sincap: A\nTavşan: B\nsincap: C\nAnlatıcı olmayan satır\nKelebek: D")
     assert assign_speaker_slots(lines) == [0, 1, 0, 0, 2]
+
+
+def test_panic_tag_and_spaced_punctuation() -> None:
+    assert expressive_text("[panikleyerek] Kızınızın arkadaşıyım.") == "[panicked] Kızınızın arkadaşıyım."
+    assert expressive_text("Sen kimsin? !") == "[shouting] Sen kimsin? !"
+    assert expressive_text("Sen kimsin? Söyle!") == "[excited] Sen kimsin? Söyle!"

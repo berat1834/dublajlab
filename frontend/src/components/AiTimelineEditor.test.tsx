@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LanguageProvider } from '../LanguageContext'
 import type { TimelineLine } from '../types'
 import { findInvalidAiLines } from '../lib/aiTimeline'
+import * as api from '../lib/api'
 import { AiTimelineEditor } from './AiTimelineEditor'
 
 function setTextareaValue(element: HTMLTextAreaElement, value: string) {
@@ -175,5 +176,24 @@ describe('AiTimelineEditor auto placement', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('keeps the times of a ready-made scene when the video could not be analysed', async () => {
+    vi.spyOn(api, 'suggestTimeline').mockResolvedValue({ method: 'estimate', slots: [{ start: 4, end: 5 }] })
+    const onChange = vi.fn()
+    const onNotice = vi.fn()
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AiTimelineEditor duration={10} videoRef={createRef<HTMLVideoElement>()} videoId="v1"
+            initialLines={[{ id: 'scene-1', start: 0.2, end: 1.8, text: 'Sen kimsin?' }]}
+            onChange={onChange} onError={vi.fn()} onNotice={onNotice} />
+        </LanguageProvider>,
+      )
+    })
+    const place = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Otomatik yerleştir'))
+    await act(async () => place?.click())
+    expect(onNotice).toHaveBeenCalledWith(expect.stringContaining('hazır zamanları korundu'))
+    expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ start: 0.2, end: 1.8 })
   })
 })

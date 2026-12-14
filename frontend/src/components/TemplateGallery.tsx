@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowDownAZ,
+  ChevronDown,
   Clock3,
   FileQuestion,
   Flame,
@@ -22,12 +23,17 @@ interface TemplateGalleryProps {
   selectedId?: string
   selectingId?: string
   onSelect: (templateId: string) => void
+  /** Show a few scenes first with a "show all" button, so the studio page stays short. */
+  compact?: boolean
 }
+
+const COMPACT_COUNT = 6
 
 export function TemplateGallery({
   selectedId,
   selectingId,
   onSelect,
+  compact = false,
 }: TemplateGalleryProps) {
   const { t, language } = useLanguage()
   const [templates, setTemplates] = useState<VideoTemplate[]>([])
@@ -37,6 +43,7 @@ export function TemplateGallery({
   const [sortOption, setSortOption] = useState<TemplateSortOption>('popular')
   const [loadError, setLoadError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -113,6 +120,10 @@ export function TemplateGallery({
     sortOption,
     language === 'TR' ? 'tr-TR' : 'en-US',
   )
+  const canCollapse = compact && filteredTemplates.length > COMPACT_COUNT
+  const visibleTemplates = canCollapse && !expanded
+    ? filteredTemplates.slice(0, COMPACT_COUNT)
+    : filteredTemplates
   const sortOptions = [
     { value: 'popular' as const, label: t('templates.popular'), Icon: Flame },
     { value: 'shortest' as const, label: t('templates.shortest'), Icon: Clock3 },
@@ -196,7 +207,7 @@ export function TemplateGallery({
         <div className="py-12 text-center text-sm text-zinc-500">{t('templates.no_results')}</div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTemplates.map((template) => {
+          {visibleTemplates.map((template) => {
           const isSelected = selectedId === template.id
           const isSelecting = selectingId === template.id
           const diff = difficulty(template)
@@ -271,6 +282,20 @@ export function TemplateGallery({
           )
         })}
       </div>
+      )}
+
+      {canCollapse && (
+        <button
+          type="button"
+          onClick={() => setExpanded((current) => !current)}
+          aria-expanded={expanded}
+          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-bold text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
+        >
+          <ChevronDown className={`h-4 w-4 transition ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
+          {expanded
+            ? t('templates.show_less')
+            : t('templates.show_all').replace('{count}', String(filteredTemplates.length))}
+        </button>
       )}
     </div>
   )

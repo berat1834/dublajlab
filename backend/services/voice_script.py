@@ -45,6 +45,10 @@ TURKISH_TAGS: dict[str, str] = {
     "şaşırarak": "surprised",
     "iç çekerek": "sighs",
     "üzgün": "sad",
+    "panikleyerek": "panicked",
+    "panikle": "panicked",
+    "panik içinde": "panicked",
+    "telaşla": "panicked",
 }
 
 
@@ -108,6 +112,8 @@ def expressive_text(body: str) -> str:
     plain = strip_tags(text)
     letters = [char for char in plain if char.isalpha()]
     mostly_upper = len(letters) >= 4 and sum(char.isupper() for char in letters) / len(letters) > 0.7
+    # "? !" is a common way to type "?!".
+    plain = re.sub(r"([?!])\s+(?=[?!])", r"\1", plain)
     if "?!" in plain or "!?" in plain or "!!" in plain or (mostly_upper and plain.endswith("!")):
         return f"[shouting] {text}"
     if plain.endswith("!"):

@@ -80,6 +80,12 @@ export function AiTimelineEditor({
     try {
       const ordered = [...lines].sort((a, b) => a.start - b.start)
       const result = await suggestTimeline(videoId, ordered.map((line) => line.text.trim()), controller.signal)
+      // Hazır sahnenin zamanları elle ayarlandı; uzunluğa göre yaymak onları bozar.
+      const sceneIds = new Set(initialLines?.map((line) => line.id))
+      if (result.method === 'estimate' && sceneIds.size && lines.every((line) => sceneIds.has(line.id))) {
+        onNotice?.(t('studio.ai.auto_kept_scene'))
+        return
+      }
       const byId = new Map(ordered.map((line, index) => [line.id, result.slots[index]]))
       setLines((current) =>
         current.map((line) => {
