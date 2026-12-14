@@ -49,6 +49,18 @@ export default function DubDetailScreen() {
     catch (reason) { Alert.alert('Yorum gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); }
   }, [body, id, token]);
 
+  const likeComment = useCallback(async (comment: DubComment) => {
+    if (!id) return;
+    if (!token) { router.navigate('/account'); return; }
+    const liking = !comment.liked_by_me;
+    const apply = (liked: boolean) => setComments((current) => current.map((item) => item.id === comment.id
+      ? { ...item, liked_by_me: liked, like_count: Math.max(0, (item.like_count ?? 0) + (liked ? 1 : -1)) }
+      : item));
+    apply(liking);
+    try { await api.likeComment(id, comment.id, liking, token); }
+    catch (reason) { apply(!liking); Alert.alert('Beğeni güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); }
+  }, [id, token]);
+
   const submitReport = useCallback(async () => {
     if (!dub || reporting) return;
     setReporting(true);
@@ -74,9 +86,9 @@ export default function DubDetailScreen() {
       <Pressable style={styles.action} onPress={() => void Share.share({ title: dub.title, message: `${dub.title}\n${WEB_BASE_URL}/dublajlar?dub=${encodeURIComponent(dub.project_id)}` })}><Text style={styles.actionText}>Paylaş</Text></Pressable>
       <Pressable style={styles.action} onPress={() => setReportVisible(true)}><Text style={styles.report}>Bildir</Text></Pressable>
     </View>
-    <Text style={styles.section}>Yorumlar</Text>
+    <Text style={styles.section}>Yorumlar{comments.length ? ` (${comments.length})` : ''}</Text>
     {token ? <View style={styles.commentComposer}><TextInput value={body} onChangeText={setBody} maxLength={500} multiline placeholder="Yorum yaz…" placeholderTextColor={theme.muted} style={styles.input} /><ActionButton label="Gönder" disabled={!body.trim()} requiresOnline onPress={() => void sendComment()} /></View> : <Pressable onPress={() => router.navigate('/account')}><Text style={styles.loginHint}>Yorum yapmak ve beğenmek için giriş yap.</Text></Pressable>}
-    {comments.map((comment) => <View key={comment.id} style={styles.comment}><View style={styles.commentHead}><Text style={styles.commentAuthor}>@{comment.display_name}</Text>{comment.is_mine && token ? <Pressable onPress={async () => { try { await api.deleteComment(dub.project_id, comment.id, token); setComments((current) => current.filter((item) => item.id !== comment.id)); } catch (reason) { Alert.alert('Yorum silinemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); } }}><Text style={styles.delete}>Sil</Text></Pressable> : null}</View><Text style={styles.commentBody}>{comment.body}</Text></View>)}
+    {comments.map((comment) => <View key={comment.id} style={styles.comment}><View style={styles.commentHead}><Text style={styles.commentAuthor}>@{comment.display_name}</Text>{comment.is_mine && token ? <Pressable onPress={async () => { try { await api.deleteComment(dub.project_id, comment.id, token); setComments((current) => current.filter((item) => item.id !== comment.id)); } catch (reason) { Alert.alert('Yorum silinemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); } }}><Text style={styles.delete}>Sil</Text></Pressable> : null}</View><Text style={styles.commentBody}>{comment.body}</Text><Pressable accessibilityRole="button" accessibilityLabel={comment.liked_by_me ? 'Yorum beğenisini kaldır' : 'Yorumu beğen'} hitSlop={8} style={styles.commentLike} onPress={() => void likeComment(comment)}><Text style={[styles.commentLikeText, comment.liked_by_me && styles.liked]}>♥ {comment.like_count ?? 0}</Text></Pressable></View>)}
   </ScrollView>
   <Modal visible={reportVisible} transparent animationType="fade" onRequestClose={() => setReportVisible(false)}>
     <View style={styles.modalBackdrop}>
@@ -109,6 +121,6 @@ export default function DubDetailScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 45 }, title: { color: theme.text, fontSize: 28, fontWeight: '900', marginTop: 8 }, author: { color: theme.purple, fontWeight: '800', marginTop: 5, marginBottom: 16 }, video: { width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: '#000' },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 }, action: { flex: 1, alignItems: 'center', padding: 12, borderRadius: 13, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, actionText: { color: theme.text, fontWeight: '900' }, liked: { color: '#fb7185' }, report: { color: '#fda4af', fontWeight: '900' },
-  section: { color: theme.text, fontSize: 20, fontWeight: '900', marginTop: 25, marginBottom: 12 }, commentComposer: { padding: 14, gap: 10, borderRadius: 17, backgroundColor: theme.surface, marginBottom: 12 }, input: { minHeight: 70, color: theme.text, textAlignVertical: 'top', padding: 12, borderRadius: 12, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border }, loginHint: { color: theme.green, padding: 14, borderRadius: 14, backgroundColor: theme.greenDark }, comment: { padding: 14, borderRadius: 15, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 9 }, commentHead: { flexDirection: 'row', justifyContent: 'space-between' }, commentAuthor: { color: theme.purple, fontWeight: '800' }, commentBody: { color: theme.text, marginTop: 7, lineHeight: 20 }, delete: { color: '#fda4af', fontWeight: '800' }, error: { color: '#fda4af' },
+  section: { color: theme.text, fontSize: 20, fontWeight: '900', marginTop: 25, marginBottom: 12 }, commentComposer: { padding: 14, gap: 10, borderRadius: 17, backgroundColor: theme.surface, marginBottom: 12 }, input: { minHeight: 70, color: theme.text, textAlignVertical: 'top', padding: 12, borderRadius: 12, backgroundColor: theme.background, borderWidth: 1, borderColor: theme.border }, loginHint: { color: theme.green, padding: 14, borderRadius: 14, backgroundColor: theme.greenDark }, comment: { padding: 14, borderRadius: 15, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border, marginBottom: 9 }, commentHead: { flexDirection: 'row', justifyContent: 'space-between' }, commentAuthor: { color: theme.purple, fontWeight: '800' }, commentBody: { color: theme.text, marginTop: 7, lineHeight: 20 }, commentLike: { alignSelf: 'flex-start', marginTop: 8 }, commentLikeText: { color: theme.muted, fontWeight: '800' }, delete: { color: '#fda4af', fontWeight: '800' }, error: { color: '#fda4af' },
   modalBackdrop: { flex: 1, justifyContent: 'center', padding: 18, backgroundColor: '#000000cc' }, reportModal: { maxHeight: '90%', borderRadius: 22, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, reportContent: { padding: 20, gap: 10 }, reportHint: { color: theme.muted, lineHeight: 19, marginBottom: 4 }, reason: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, borderRadius: 12, backgroundColor: theme.surfaceRaised }, radio: { color: theme.muted, fontSize: 18 }, radioSelected: { color: theme.green }, reasonLabel: { color: theme.text, flex: 1 }, submitReport: { minHeight: 50, alignItems: 'center', justifyContent: 'center', marginTop: 4, borderRadius: 13, backgroundColor: theme.green }, submitText: { color: theme.background, fontWeight: '900' }, disabled: { opacity: 0.55 }, cancelReport: { alignItems: 'center', padding: 12 }, cancelText: { color: theme.muted, fontWeight: '800' },
 });

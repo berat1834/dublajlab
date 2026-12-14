@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 
 import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
-import { appendUniqueDubs, PUBLIC_DUBS_PAGE_SIZE } from '@/lib/public-dubs';
-import type { PublicDub } from '@/types';
+import { appendUniqueDubs, PUBLIC_DUBS_PAGE_SIZE, refreshDubs } from '@/lib/public-dubs';
+import type { DubSort, PublicDub } from '@/types';
+
+const SORTS: { key: DubSort; label: string }[] = [{ key: 'new', label: 'En yeni' }, { key: 'top', label: 'En beğenilen' }];
 
 export default function CommunityScreen() {
   const { token } = useAuth();
   const [dubs, setDubs] = useState<PublicDub[]>([]);
+  const [sort, setSort] = useState<DubSort>('new');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [hasMore, setHasMore] = useState(false);
@@ -23,7 +26,7 @@ export default function CommunityScreen() {
     setLoading(true);
     setError('');
     try {
-      const page = await api.publicDubs(token);
+      const page = await api.publicDubs(token, 0, sort);
       setDubs(page);
       nextOffset.current = page.length;
       setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE);
@@ -32,13 +35,13 @@ export default function CommunityScreen() {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [sort, token]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore) return;
     setLoadingMore(true);
     try {
-      const page = await api.publicDubs(token, nextOffset.current);
+      const page = await api.publicDubs(token, nextOffset.current, sort);
       nextOffset.current += page.length;
       setDubs((current) => appendUniqueDubs(current, page));
       setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE);
@@ -47,13 +50,20 @@ export default function CommunityScreen() {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, token]);
+  }, [loadingMore, sort, token]);
 
   useEffect(() => {
     // Initial remote-data hydration is intentionally performed on dependency change.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadDubs();
   }, [loadDubs]);
+
+  // Dublaj ekranında beğeni ya da yorum değişmiş olabilir; dönünce sayılar sessizce yenilenir.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    api.publicDubs(token, 0, sort).then((fresh) => { if (active) setDubs((current) => refreshDubs(current, fresh)); }).catch(() => { /* Liste eldeki haliyle kalır. */ });
+    return () => { active = false; };
+  }, [sort, token]));
 
   const totalReactions = useMemo(
     () => dubs.reduce((sum, dub) => sum + dub.like_count, 0),
@@ -69,7 +79,7 @@ export default function CommunityScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <>
-            <BrandHeader eyebrow="Topluluk" title="Yeni dublajlar" />
+            <BrandHeader eyebrow="Topluluk" title="Dublajlar" />
             {dubs.length ? (
               <View style={styles.summary}>
                 <Text style={styles.summaryNumber}>{dubs.length}{hasMore ? '+' : ''}</Text>
@@ -78,6 +88,13 @@ export default function CommunityScreen() {
                 <Text style={styles.summaryLabel}>toplam beğeni</Text>
               </View>
             ) : null}
+            <View style={styles.sorts}>
+              {SORTS.map(({ key, label }) => (
+                <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: sort === key }} onPress={() => setSort(key)} style={[styles.sort, sort === key && styles.sortActive]}>
+                  <Text style={[styles.sortText, sort === key && styles.sortTextActive]}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
           </>
         }
         ListFooterComponent={
@@ -118,7 +135,14 @@ export default function CommunityScreen() {
                 }}>
                 <Text style={[styles.like, item.liked_by_me && styles.liked]}>♥ {item.like_count}</Text>
               </Pressable>
+              <Text style={styles.stats}>💬 {item.comment_count ?? 0}</Text>
             </View>
+            {item.top_comment ? (
+              <View style={styles.topComment}>
+                <Text style={styles.topCommentText} numberOfLines={2}><Text style={styles.topCommentAuthor}>{item.top_comment.display_name}</Text> {item.top_comment.body}</Text>
+                {item.top_comment.like_count > 0 ? <Text style={styles.topCommentLikes}>♥ {item.top_comment.like_count}</Text> : null}
+              </View>
+            ) : null}
             <ActionButton label="İzle, yorumla ve paylaş" onPress={() => router.push({ pathname: '/dub/[id]', params: { id: item.project_id } } as unknown as Href)} />
           </View>
         )}
@@ -138,6 +162,15 @@ const styles = StyleSheet.create({
   author: { color: theme.purple, fontWeight: '700' },
   stats: { color: theme.muted, marginBottom: 4 },
   reactionRow: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  sorts: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginBottom: 16 },
+  sort: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface },
+  sortActive: { borderColor: theme.green, backgroundColor: theme.greenDark },
+  sortText: { color: theme.muted, fontWeight: '800', fontSize: 13 },
+  sortTextActive: { color: theme.green },
+  topComment: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 13, backgroundColor: theme.surfaceRaised },
+  topCommentText: { flex: 1, color: theme.muted, lineHeight: 19 },
+  topCommentAuthor: { color: theme.text, fontWeight: '800' },
+  topCommentLikes: { color: theme.muted, fontSize: 12, fontWeight: '800' },
   like: { color: theme.muted, fontWeight: '900', paddingVertical: 7 },
   liked: { color: '#fb7185' },
 });

@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { router, useFocusEffect } from 'expo-router';
 
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
+import { WeeklyDubCard } from '@/components/WeeklyDubCard';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
@@ -52,7 +53,8 @@ export default function DailyScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadProgress()} tintColor={theme.green} />}>
-        <BrandHeader eyebrow="Günün Dublajı" title="Her gün biraz daha iyi" />
+        <BrandHeader eyebrow="Günlük" title="Her gün biraz daha iyi" />
+        <WeeklyDubCard token={token} />
         {user && progress ? (
           <>
             <View style={styles.stats}>
