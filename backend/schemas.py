@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, ConfigDict, Field, StringConstraints
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal, Optional
 
 # Baştaki/sondaki boşluklar kaydedilmez; aksi halde hesap silme onayı hiç eşleşmez.
@@ -116,6 +116,12 @@ class ProjectUpdate(BaseModel):
     title: Optional[str] = Field(default=None, min_length=1, max_length=255)
     visibility: Optional[Literal["private", "public"]] = None
 
+class TopCommentResponse(BaseModel):
+    id: str
+    display_name: str
+    body: str
+    like_count: int = 0
+
 class PublicDubResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     project_id: str
@@ -127,6 +133,17 @@ class PublicDubResponse(BaseModel):
     view_count: int = 0
     like_count: int = 0
     liked_by_me: bool = False
+    comment_count: int = 0
+    top_comment: Optional[TopCommentResponse] = None
+
+class WeeklyDubResponse(BaseModel):
+    week_start: date
+    week_end: date
+    source: Optional[Literal["auto", "admin"]] = None
+    dub: Optional[PublicDubResponse] = None
+
+class WeeklyDubSelect(BaseModel):
+    project_id: str = Field(min_length=1, max_length=36)
 
 ReportReason = Literal["copyright", "inappropriate", "misleading", "personal_data", "other"]
 
@@ -163,6 +180,8 @@ class CommentResponse(BaseModel):
     body: str
     created_at: datetime
     is_mine: bool = False
+    like_count: int = 0
+    liked_by_me: bool = False
 
 class AdminCommentResponse(BaseModel):
     id: str

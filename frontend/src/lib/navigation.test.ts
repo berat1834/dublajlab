@@ -25,6 +25,8 @@ describe('navigation mapping', () => {
   })
 
   it('keeps known non-tab paths working', () => {
+    expect(routeFromPath('/gunun-dublaji')).toEqual({ tab: 'daily', templateId: null })
+    expect(pathForTab('daily')).toBe('/haftanin-dublaji')
     expect(routeFromPath('/')).toEqual({ tab: 'play', templateId: null })
     expect(routeFromPath('/oauth-callback')).toEqual({ tab: 'play', templateId: null })
     expect(routeFromPath('/membership/success')).toEqual({ tab: 'membership', templateId: null })

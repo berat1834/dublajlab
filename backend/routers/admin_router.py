@@ -18,6 +18,7 @@ from backend.services.membership_service import has_active_vip
 from backend.config import get_redis_url, MEDIA_ROOT, is_shopier_enabled, lip_sync_availability, STORAGE_PROVIDER
 from backend.routers.video import ffmpeg_service
 from backend.services.storage_provider import get_storage_provider
+from backend.services import weekly_dub_service
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -203,6 +204,41 @@ def update_project_moderation(
     db.commit()
     db.refresh(project)
     return project
+
+@router.post("/weekly-dub", status_code=204)
+def select_weekly_dub(
+    payload: schemas.WeeklyDubSelect,
+    db: Session = Depends(get_db),
+    admin: models_db.User = Depends(get_admin_user),
+):
+    week = weekly_dub_service.current_week()
+    candidates = weekly_dub_service.visible_dubs(db, available_until=week.ends_at)
+    if not candidates.filter(models_db.DubbingProject.id == payload.project_id).first():
+        raise HTTPException(
+            status_code=409,
+            detail="Bu dublaj herkese açık değil ya da saklama süresi hafta bitmeden doluyor.",
+        )
+    _record_audit(
+        db, admin, "weekly_dub_selected", "project", payload.project_id, f"week={week.start}"
+    )
+    weekly_dub_service.store_selection(
+        db, week, payload.project_id, source="admin", selected_by=admin.id
+    )
+
+
+@router.delete("/weekly-dub", status_code=204)
+def reset_weekly_dub(
+    db: Session = Depends(get_db),
+    admin: models_db.User = Depends(get_admin_user),
+):
+    """Back to the automatic choice."""
+    week = weekly_dub_service.current_week()
+    db.query(models_db.WeeklyDub).filter(
+        models_db.WeeklyDub.week_start == week.start
+    ).delete(synchronize_session=False)
+    _record_audit(db, admin, "weekly_dub_reset", "week", str(week.start))
+    db.commit()
+
 
 @router.patch("/comments/{comment_id}/hide")
 def hide_comment(

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getPublicDubComments, addPublicDubComment, deletePublicDubComment, type CommentResponse } from '../lib/api'
-import { MessageSquare, Trash2, X } from 'lucide-react'
+import { getPublicDubComments, addPublicDubComment, deletePublicDubComment, toggleLikeComment, type CommentResponse } from '../lib/api'
+import { Heart, MessageSquare, Trash2, X } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
 
 interface PublicDubCommentsProps {
@@ -49,6 +49,24 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
     }
   }
 
+  const handleLike = async (comment: CommentResponse) => {
+    if (!isLoggedIn) {
+      onToast(t('comments.like_login'))
+      return
+    }
+    const liking = !comment.liked_by_me
+    const apply = (liked: boolean) => setComments((items) => items.map((item) => item.id === comment.id
+      ? { ...item, liked_by_me: liked, like_count: (item.like_count ?? 0) + (liked ? 1 : -1) }
+      : item))
+    apply(liking)
+    try {
+      await toggleLikeComment(projectId, comment.id, liking)
+    } catch {
+      apply(!liking)
+      onToast(t('dubs.action_failed'))
+    }
+  }
+
   const handleDelete = async (commentId: string) => {
     if (!window.confirm(t('comments.delete_confirm'))) return
     
@@ -69,7 +87,7 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
             <MessageSquare className="w-5 h-5 text-lime-400" />
             {t('dubs.comments')}
           </h3>
-          <button onClick={onClose} className="p-1 text-zinc-400 hover:text-white transition">
+          <button onClick={onClose} aria-label={t('comments.close')} className="p-1 text-zinc-400 hover:text-white transition">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -88,15 +106,22 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
                 </div>
                 <p className="text-sm text-zinc-300 break-words whitespace-pre-wrap">{c.body}</p>
                 
-                {c.is_mine && (
-                  <button 
-                    onClick={() => handleDelete(c.id)}
-                    className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 p-1 text-zinc-500 hover:text-red-400 transition"
-                    title={t('comments.delete')}
+                <div className="mt-2 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => void handleLike(c)}
+                    aria-pressed={Boolean(c.liked_by_me)}
+                    aria-label={t(c.liked_by_me ? 'comments.unlike' : 'comments.like')}
+                    className={`flex items-center gap-1 text-xs font-semibold transition ${c.liked_by_me ? 'text-red-500' : 'text-zinc-500 hover:text-red-400'}`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Heart className={`h-3.5 w-3.5 ${c.liked_by_me ? 'fill-current' : ''}`} /> {c.like_count ?? 0}
                   </button>
-                )}
+                  {c.is_mine && (
+                    <button type="button" onClick={() => handleDelete(c.id)} className="p-1 text-zinc-500 transition hover:text-red-400" title={t('comments.delete')} aria-label={t('comments.delete')}>
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))
           )}

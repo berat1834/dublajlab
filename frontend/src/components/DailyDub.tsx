@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Crown, Flame, LoaderCircle, LockKeyhole, Play, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react'
+import { Check, Crown, Flame, LoaderCircle, LockKeyhole, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react'
 import type { EngagementProgress, Tab, User } from '../types'
 import { useLanguage } from '../LanguageContext'
-import { getEngagementProgress } from '../lib/api'
+import { getEngagementProgress, getWeeklyDub, type WeeklyDub } from '../lib/api'
+import { DubCard } from './DubCard'
 
 interface DailyDubProps {
   setActiveTab: (tab: Tab) => void
   currentUser: User | null
+  onToast: (msg: string) => void
 }
 
-export function DailyDub({ setActiveTab, currentUser }: DailyDubProps) {
-  const { t } = useLanguage()
+export function DailyDub({ setActiveTab, currentUser, onToast }: DailyDubProps) {
+  const { language, t } = useLanguage()
+  const [weekly, setWeekly] = useState<WeeklyDub | null>(null)
+  const [weeklyState, setWeeklyState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [progress, setProgress] = useState<EngagementProgress | null>(null)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
@@ -32,6 +36,16 @@ export function DailyDub({ setActiveTab, currentUser }: DailyDubProps) {
     void loadProgress()
   }, [loadProgress])
 
+  useEffect(() => {
+    getWeeklyDub()
+      .then((result) => { setWeekly(result); setWeeklyState('ready') })
+      .catch(() => setWeeklyState('error'))
+  }, [])
+
+  const weekRange = ({ week_start, week_end }: WeeklyDub) => [week_start, week_end].map((day) =>
+    new Date(`${day}T12:00:00`).toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US', { day: 'numeric', month: 'long' })
+  ).join(' – ')
+
   return (
     <div className="py-4 lg:py-10">
       <div className="mb-8 text-center">
@@ -40,6 +54,29 @@ export function DailyDub({ setActiveTab, currentUser }: DailyDubProps) {
         </h1>
         <p className="mt-3 text-zinc-400">{t('daily.description')}</p>
       </div>
+
+      <section className="mx-auto mb-10 max-w-2xl">
+        {weeklyState === 'loading' ? (
+          <div className="flex justify-center py-12"><LoaderCircle className="h-8 w-8 animate-spin text-lime" /></div>
+        ) : weekly?.dub ? (
+          <>
+            <p className="mb-3 text-center text-xs font-bold text-lime">
+              {weekRange(weekly)} · {t(weekly.source === 'admin' ? 'weekly.by_admin' : 'weekly.by_community')}
+            </p>
+            <DubCard key={weekly.dub.project_id} dub={weekly.dub} currentUser={currentUser} onToast={onToast} setActiveTab={setActiveTab} large />
+          </>
+        ) : (
+          <div className="rounded-3xl border border-white/10 bg-white/[0.025] px-6 py-12 text-center">
+            <h2 className="text-xl font-black text-white">{t(weeklyState === 'error' ? 'weekly.load_error' : 'weekly.none')}</h2>
+            {weeklyState !== 'error' && <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">{t('weekly.none_hint')}</p>}
+          </div>
+        )}
+        <p className="mt-4 text-center text-xs leading-5 text-zinc-500">{t('weekly.how')}</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => setActiveTab('scenes')} className="rounded-xl bg-lime px-6 py-3 text-sm font-bold text-ink transition hover:brightness-110">{t('daily.create')}</button>
+          <button type="button" onClick={() => setActiveTab('dubs')} className="rounded-xl border border-white/15 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/5">{t('daily.all')}</button>
+        </div>
+      </section>
 
       <section className="mx-auto mb-8 max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-panel/95 shadow-card">
         {!currentUser ? (
@@ -112,19 +149,6 @@ export function DailyDub({ setActiveTab, currentUser }: DailyDubProps) {
           </>
         )}
       </section>
-
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-lime/20 bg-gradient-to-b from-lime/[0.05] to-transparent shadow-glow-lg">
-        <div className="relative flex aspect-video items-center justify-center bg-black">
-          <Play className="h-16 w-16 text-lime/50" /><div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent" />
-          <span className="absolute right-4 top-4 rounded-full bg-violet-500/80 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-glow-sm">{t('daily.demo')}</span>
-          <div className="absolute bottom-4 left-4 right-4"><span className="mb-2 inline-block rounded-md bg-lime px-2 py-1 text-xs font-black uppercase text-ink">{t('daily.winner')}</span><h2 className="text-2xl font-bold text-white">{t('daily.demo_title')}</h2><p className="mt-1 text-sm text-zinc-400">{t('daily.voice_by')}: EfsaneKral</p></div>
-        </div>
-        <div className="p-6 sm:p-8">
-          <p className="text-sm leading-6 text-zinc-300">{t('daily.quote')}</p>
-          <div className="mt-6 flex flex-wrap gap-4"><button onClick={() => setActiveTab('scenes')} className="rounded-xl bg-lime px-6 py-3 text-sm font-bold text-ink shadow-glow transition hover:bg-[#d5ff78]">{t('daily.watch')}</button><button onClick={() => setActiveTab('play')} className="rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10">{t('daily.create')}</button><button onClick={() => setActiveTab('dubs')} className="ml-auto rounded-xl border border-white/10 px-6 py-3 text-sm font-bold text-zinc-400 transition hover:text-white">{t('daily.all')}</button></div>
-          <p className="mt-6 border-t border-white/10 pt-4 text-xs text-zinc-500">{t('daily.notice')}</p>
-        </div>
-      </div>
     </div>
   )
 }

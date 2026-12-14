@@ -562,13 +562,24 @@ export interface PublicDub {
   view_count: number
   like_count: number
   liked_by_me: boolean
+  comment_count?: number
+  top_comment?: { id: string; display_name: string; body: string; like_count: number } | null
+}
+
+export type DubSort = 'new' | 'top'
+
+export interface WeeklyDub {
+  week_start: string
+  week_end: string
+  source: 'auto' | 'admin' | null
+  dub: PublicDub | null
 }
 
 /** Page size of the public feed; the backend default is the same. */
 export const PUBLIC_DUBS_PAGE_SIZE = 24
 
-export async function getPublicDubs(offset = 0, limit = PUBLIC_DUBS_PAGE_SIZE): Promise<PublicDub[]> {
-  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+export async function getPublicDubs(offset = 0, sort: DubSort = 'new', limit = PUBLIC_DUBS_PAGE_SIZE): Promise<PublicDub[]> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset), sort })
   const response = await fetch(`${API_BASE_URL}/api/public/dubs?${query}`, {
     method: 'GET'
   })
@@ -589,6 +600,18 @@ export async function getPublicDub(projectId: string): Promise<PublicDub> {
     method: 'GET'
   })
   return parseResponse<PublicDub>(response)
+}
+
+export async function getWeeklyDub(): Promise<WeeklyDub> {
+  return parseResponse<WeeklyDub>(await fetch(`${API_BASE_URL}/api/public/weekly-dub`))
+}
+
+export async function toggleLikeComment(projectId: string, commentId: string, liking: boolean): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/comments/${commentId}/like`, {
+    method: liking ? 'POST' : 'DELETE',
+    headers: getAuthHeaders(),
+  })
+  await parseResponse<{ message: string }>(response)
 }
 
 export async function reportPublicDub(projectId: string, reason: string, details?: string): Promise<void> {
@@ -633,6 +656,8 @@ export interface CommentResponse {
   body: string
   created_at: string
   is_mine: boolean
+  like_count?: number
+  liked_by_me?: boolean
 }
 
 export async function getPublicDubComments(projectId: string): Promise<CommentResponse[]> {
@@ -719,6 +744,25 @@ export async function updateReportStatus(reportId: string, status: string): Prom
     headers: getAuthHeaders(),
   })
   return parseResponse<ContentReport>(response)
+}
+
+async function ensureNoContent(response: Response): Promise<void> {
+  if (!response.ok) await parseResponse<never>(response)
+}
+
+export async function selectWeeklyDub(projectId: string): Promise<void> {
+  await ensureNoContent(await fetch(`${API_BASE_URL}/api/admin/weekly-dub`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ project_id: projectId }),
+  }))
+}
+
+export async function resetWeeklyDub(): Promise<void> {
+  await ensureNoContent(await fetch(`${API_BASE_URL}/api/admin/weekly-dub`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  }))
 }
 
 export async function restoreHiddenProject(projectId: string): Promise<void> {

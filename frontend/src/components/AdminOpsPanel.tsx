@@ -8,7 +8,7 @@ interface AdminOpsPanelProps {
   onToast: (msg: string) => void
 }
 
-const AUDIT_ACTIONS = ['membership_updated', 'report_status_updated', 'project_moderation_updated', 'comment_hidden']
+const AUDIT_ACTIONS = ['membership_updated', 'report_status_updated', 'project_moderation_updated', 'comment_hidden', 'weekly_dub_selected', 'weekly_dub_reset']
 
 export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
   const { t, language } = useLanguage()

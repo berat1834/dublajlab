@@ -4,7 +4,7 @@ const TAB_PATHS: Partial<Record<Tab, string>> = {
   play: '/',
   scenes: '/sahneler',
   dubs: '/dublajlar',
-  daily: '/gunun-dublaji',
+  daily: '/haftanin-dublaji',
   login: '/giris',
   register: '/kayit',
   forgot_password: '/sifremi-unuttum',
@@ -25,6 +25,8 @@ export function pathForTab(tab: Tab, templateId?: string | null): string {
 // Sekmesi olmayan ama tanınan adresler: OAuth dönüşü ve Shopier'in ödeme dönüş adresleri.
 const PATH_ALIASES: Record<string, Tab> = {
   '/oauth-callback': 'play',
+  // Sayfanın eski adresi; paylaşılmış bağlantılar çalışmaya devam eder.
+  '/gunun-dublaji': 'daily',
   '/membership': 'membership',
   '/membership/success': 'membership',
 }

@@ -1656,7 +1656,7 @@ function App() {
           ) : activeTab === 'login' || activeTab === 'register' || activeTab === 'forgot_password' || activeTab === 'reset_password' ? (
             <AuthPage mode={activeTab} setActiveTab={setActiveTab} onToast={showToast} setCurrentUser={setCurrentUser} />
           ) : (
-            <DailyDub setActiveTab={setActiveTab} currentUser={currentUser} />
+            <DailyDub setActiveTab={setActiveTab} currentUser={currentUser} onToast={showToast} />
           )}
         </div>
       </main>

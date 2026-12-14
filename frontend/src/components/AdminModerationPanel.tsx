@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { getAdminComments, getAdminReports, hideAdminComment, restoreHiddenProject, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
 import { Check, Eye, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'lucide-react'
 
+import { WeeklyDubAdmin } from './WeeklyDubAdmin'
+
 interface AdminModerationPanelProps {
   onToast: (msg: string) => void
 }
@@ -200,6 +202,8 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
           </table>
         </div>
       </div>
+
+      <WeeklyDubAdmin onToast={onToast} />
 
       <div className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
         <div className="border-b border-white/10 p-5"><h2 className="font-bold text-white">{t('mod.visible_comments')}</h2></div>

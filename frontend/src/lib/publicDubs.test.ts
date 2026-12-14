@@ -24,14 +24,14 @@ describe('getPublicDubs', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
     await getPublicDubs()
-    expect(String(fetchMock.mock.calls[0][0])).toMatch(new RegExp(`/api/public/dubs\\?limit=${PUBLIC_DUBS_PAGE_SIZE}&offset=0$`))
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(new RegExp(`/api/public/dubs\\?limit=${PUBLIC_DUBS_PAGE_SIZE}&offset=0&sort=new$`))
   })
 
   it('requests a later page by offset', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }))
     vi.stubGlobal('fetch', fetchMock)
     await getPublicDubs(48)
-    expect(String(fetchMock.mock.calls[0][0])).toMatch(/offset=48$/)
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/offset=48&sort=new$/)
   })
 })
 

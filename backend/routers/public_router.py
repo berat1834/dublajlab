@@ -2,12 +2,12 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Literal
 
 from backend.database import get_db
 import backend.models_db as models_db
 import backend.schemas as schemas
-from backend.services import report_service
+from backend.services import report_service, weekly_dub_service
 from backend.services.file_storage import FileStorageService
 from backend.routers.auth_router import get_current_user, get_current_user_optional
 from backend.services.storage_provider import get_storage_provider
@@ -35,25 +35,13 @@ def get_optional_user(request: Request, db: Session = Depends(get_db)):
     except HTTPException:
         return None
 
-@router.get("/dubs", response_model=List[schemas.PublicDubResponse])
-def get_public_dubs(
-    limit: int = Query(PUBLIC_DUBS_DEFAULT_LIMIT, ge=1, le=PUBLIC_DUBS_MAX_LIMIT),
-    offset: int = Query(0, ge=0, le=10_000),
-    db: Session = Depends(get_db),
-    current_user: models_db.User | None = Depends(get_optional_user),
-):
-    """En yeni herkese açık dublajlar; sayfalı ve sayfa başına sabit sayıda sorguyla."""
-    projects = db.query(models_db.DubbingProject, models_db.User).join(
-        models_db.User, models_db.DubbingProject.user_id == models_db.User.id
-    ).filter(
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible"
-    ).order_by(models_db.DubbingProject.created_at.desc()).offset(offset).limit(limit).all()
-    if not projects:
+def _dub_responses(
+    db: Session, rows: list, current_user: models_db.User | None
+) -> List[schemas.PublicDubResponse]:
+    """Card data for (project, owner) rows, with a fixed number of queries per page."""
+    if not rows:
         return []
-
-    project_ids = [project.id for project, _ in projects]
+    project_ids = [project.id for project, _ in rows]
     latest_exports: dict[str, models_db.DubbingExport] = {}
     for export in db.query(models_db.DubbingExport).filter(
         models_db.DubbingExport.project_id.in_(project_ids)
@@ -73,10 +61,11 @@ def get_public_dubs(
                 models_db.DubbingLike.user_id == current_user.id,
             )
         }
+    comment_counts, top_comments = weekly_dub_service.comment_summaries(db, project_ids)
 
     provider = get_storage_provider()
     result = []
-    for project, user in projects:
+    for project, user in rows:
         export = latest_exports.get(project.id)
         if not export or not export.output_video_id or retention_has_expired(export.retention_expires_at):
             continue
@@ -92,6 +81,7 @@ def get_public_dubs(
         download_url = provider.get_public_url(filename)
         if not download_url:
             continue
+        top = top_comments.get(project.id)
         result.append(schemas.PublicDubResponse(
             project_id=project.id,
             title=project.title,
@@ -102,67 +92,68 @@ def get_public_dubs(
             view_count=project.view_count,
             like_count=like_counts.get(project.id, 0),
             liked_by_me=project.id in liked_ids,
+            comment_count=comment_counts.get(project.id, 0),
+            top_comment=schemas.TopCommentResponse(
+                id=top[0].id, display_name=top[1], body=top[0].body, like_count=top[2]
+            ) if top else None,
         ))
     return result
 
+
+@router.get("/dubs", response_model=List[schemas.PublicDubResponse])
+def get_public_dubs(
+    limit: int = Query(PUBLIC_DUBS_DEFAULT_LIMIT, ge=1, le=PUBLIC_DUBS_MAX_LIMIT),
+    offset: int = Query(0, ge=0, le=10_000),
+    sort: Literal["new", "top"] = "new",
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_optional_user),
+):
+    """Herkese açık dublajlar: en yeni ya da en çok beğenilen önce, sayfalı."""
+    query = weekly_dub_service.visible_dubs(db)
+    newest = (models_db.DubbingProject.created_at.desc(), models_db.DubbingProject.id)
+    if sort == "top":
+        likes = db.query(
+            models_db.DubbingLike.project_id, func.count().label("likes")
+        ).group_by(models_db.DubbingLike.project_id).subquery()
+        query = query.outerjoin(
+            likes, likes.c.project_id == models_db.DubbingProject.id
+        ).order_by(func.coalesce(likes.c.likes, 0).desc(), *newest)
+    else:
+        query = query.order_by(*newest)
+    return _dub_responses(db, query.offset(offset).limit(limit).all(), current_user)
+
+
+@router.get("/weekly-dub", response_model=schemas.WeeklyDubResponse)
+def get_weekly_dub(
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_optional_user),
+):
+    week = weekly_dub_service.current_week()
+    selection = weekly_dub_service.get_selection(db, week)
+    dubs = []
+    if selection:
+        dubs = _dub_responses(
+            db,
+            weekly_dub_service.visible_dubs(db).filter(
+                models_db.DubbingProject.id == selection.project_id
+            ).all(),
+            current_user,
+        )
+    return schemas.WeeklyDubResponse(
+        week_start=week.start,
+        week_end=week.end,
+        source=selection.source if dubs else None,
+        dub=dubs[0] if dubs else None,
+    )
+
+
 @router.get("/dubs/{project_id}", response_model=schemas.PublicDubResponse)
 def get_public_dub(project_id: str, db: Session = Depends(get_db), current_user: models_db.User | None = Depends(get_optional_user)):
-    record = db.query(models_db.DubbingProject, models_db.User).join(
-        models_db.User, models_db.DubbingProject.user_id == models_db.User.id
-    ).filter(
-        models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible"
-    ).first()
-    
-    if not record:
-        raise HTTPException(status_code=404, detail="Dublaj bulunamadı veya gizli.")
-        
-    project, user = record
-    
-    export = db.query(models_db.DubbingExport).filter(
-        models_db.DubbingExport.project_id == project.id
-    ).order_by(models_db.DubbingExport.created_at.desc()).first()
-    
-    if not export or not export.output_video_id:
-        raise HTTPException(status_code=404, detail="Dublaj dosyası bulunamadı.")
-    if retention_has_expired(export.retention_expires_at):
-        raise HTTPException(status_code=404, detail="Dublaj dosyası silinmiş.")
-        
-    provider = get_storage_provider()
-    filename = f"{export.output_video_id}.mp4"
-    try:
-        meta = storage.get_output_metadata(export.output_video_id)
-        filename = str(meta.get("stored_filename") or filename)
-    except HTTPException:
-        if provider.provider_name != "s3":
-            raise HTTPException(status_code=404, detail="Dublaj dosyası silinmiş.")
-    if not provider.file_exists(filename):
-        raise HTTPException(status_code=404, detail="Dublaj dosyası silinmiş.")
-    download_url = provider.get_public_url(filename)
-    if not download_url:
-        raise HTTPException(status_code=404, detail="Dublaj dosyası silinmiş.")
-        
-    like_count = db.query(models_db.DubbingLike).filter(models_db.DubbingLike.project_id == project.id).count()
-    liked_by_me = False
-    if current_user:
-        liked_by_me = db.query(models_db.DubbingLike).filter(
-            models_db.DubbingLike.project_id == project.id,
-            models_db.DubbingLike.user_id == current_user.id
-        ).count() > 0
-        
-    return schemas.PublicDubResponse(
-        project_id=project.id,
-        title=project.title,
-        display_name=user.display_name,
-        created_at=project.created_at,
-        duration_seconds=project.duration_seconds,
-        download_url=download_url,
-        view_count=project.view_count,
-        like_count=like_count,
-        liked_by_me=liked_by_me
-    )
+    rows = weekly_dub_service.visible_dubs(db).filter(models_db.DubbingProject.id == project_id).all()
+    dubs = _dub_responses(db, rows, current_user)
+    if not dubs:
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı, gizli ya da silinmiş.")
+    return dubs[0]
 
 @router.post("/dubs/{project_id}/report", status_code=201)
 async def report_public_dub(
@@ -334,6 +325,20 @@ def get_public_dub_comments(
         models_db.DubbingComment.status == "visible"
     ).order_by(models_db.DubbingComment.created_at.asc()).all()
     
+    comment_ids = [comment.id for comment, _ in comments]
+    like_counts = dict(
+        db.query(models_db.CommentLike.comment_id, func.count())
+        .filter(models_db.CommentLike.comment_id.in_(comment_ids))
+        .group_by(models_db.CommentLike.comment_id)
+        .all()
+    ) if comment_ids else {}
+    liked_ids = {
+        comment_id for (comment_id,) in db.query(models_db.CommentLike.comment_id).filter(
+            models_db.CommentLike.comment_id.in_(comment_ids),
+            models_db.CommentLike.user_id == current_user.id,
+        )
+    } if current_user and comment_ids else set()
+
     result = []
     for comment, user in comments:
         result.append(schemas.CommentResponse(
@@ -343,7 +348,9 @@ def get_public_dub_comments(
             display_name=user.display_name,
             body=comment.body,
             created_at=comment.created_at,
-            is_mine=current_user is not None and comment.user_id == current_user.id
+            is_mine=current_user is not None and comment.user_id == current_user.id,
+            like_count=like_counts.get(comment.id, 0),
+            liked_by_me=comment.id in liked_ids,
         ))
     return result
 
@@ -400,6 +407,49 @@ async def add_public_dub_comment(
         created_at=comment.created_at,
         is_mine=True
     )
+
+@router.post("/dubs/{project_id}/comments/{comment_id}/like")
+def like_comment(
+    project_id: str,
+    comment_id: str,
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    comment = db.query(models_db.DubbingComment.id).join(
+        models_db.DubbingProject, models_db.DubbingProject.id == models_db.DubbingComment.project_id
+    ).filter(
+        models_db.DubbingComment.id == comment_id,
+        models_db.DubbingComment.project_id == project_id,
+        models_db.DubbingComment.status == "visible",
+        models_db.DubbingProject.visibility == "public",
+        models_db.DubbingProject.moderation_status == "visible",
+    ).first()
+    if not comment:
+        raise HTTPException(status_code=404, detail="Yorum bulunamadı.")
+    if db.get(models_db.CommentLike, (comment_id, current_user.id)) is None:
+        db.add(models_db.CommentLike(comment_id=comment_id, user_id=current_user.id))
+        try:
+            db.commit()
+        except IntegrityError:
+            # Çift tıklamada yarışan ikinci istek: yorum zaten beğenilmiştir.
+            db.rollback()
+    return {"message": "Yorum beğenildi."}
+
+
+@router.delete("/dubs/{project_id}/comments/{comment_id}/like")
+def unlike_comment(
+    project_id: str,
+    comment_id: str,
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    db.query(models_db.CommentLike).filter(
+        models_db.CommentLike.comment_id == comment_id,
+        models_db.CommentLike.user_id == current_user.id,
+    ).delete(synchronize_session=False)
+    db.commit()
+    return {"message": "Beğeni kaldırıldı."}
+
 
 @router.delete("/dubs/{project_id}/comments/{comment_id}")
 def delete_public_dub_comment(

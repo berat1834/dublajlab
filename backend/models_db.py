@@ -84,6 +84,25 @@ class DubbingComment(Base):
     hidden_at = Column(DateTime(timezone=True), nullable=True)
     hidden_by = Column(String(36), nullable=True)
 
+class CommentLike(Base):
+    __tablename__ = "comment_likes"
+
+    # The pair is the key: a user can like a comment only once.
+    comment_id = Column(String(36), primary_key=True)
+    user_id = Column(String(36), primary_key=True, index=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class WeeklyDub(Base):
+    __tablename__ = "weekly_dubs"
+
+    week_start = Column(Date, primary_key=True) # Monday, Turkish time
+    project_id = Column(String(36), index=True, nullable=False)
+    source = Column(String(10), nullable=False) # auto, admin
+    selected_by = Column(String(36), nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 class ContentReport(Base):
     __tablename__ = "content_reports"
 

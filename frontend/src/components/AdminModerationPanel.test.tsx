@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   updateReportStatus: vi.fn(),
 }))
 vi.mock('../lib/api', () => api)
+vi.mock('./WeeklyDubAdmin', () => ({ WeeklyDubAdmin: () => null }))
 
 const report = (values: Partial<ContentReport>): ContentReport => ({
   id: 'r1', project_id: 'abcd-1', reporter_user_id: null, reason: 'copyright', details: null,

@@ -1,3 +1,4 @@
+from datetime import timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -17,6 +18,29 @@ from backend.services.media_access import retention_has_expired
 from backend.services import report_service, storage_provider
 
 router = APIRouter()
+
+
+# A published dub stays listed this long after it was made; other exports follow the account type.
+PUBLIC_RETENTION = timedelta(days=30)
+
+
+def _keep_while_public(export: models_db.DubbingExport) -> None:
+    """Counted from the export date, so publishing again cannot extend it without end."""
+    if export.retention_expires_at is None:
+        return
+    created_at, expires_at = (
+        value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        for value in (export.created_at, export.retention_expires_at)
+    )
+    export.retention_expires_at = max(expires_at, created_at + PUBLIC_RETENTION)
+
+
+def _delete_comments(db: Session, condition) -> None:
+    comment_ids = db.query(models_db.DubbingComment.id).filter(condition)
+    db.query(models_db.CommentLike).filter(
+        models_db.CommentLike.comment_id.in_(comment_ids)
+    ).delete(synchronize_session=False)
+    db.query(models_db.DubbingComment).filter(condition).delete(synchronize_session=False)
 
 
 def _delete_project_and_media(
@@ -64,8 +88,9 @@ def _delete_project_and_media(
     db.query(models_db.DubbingLike).filter(
         models_db.DubbingLike.project_id == project.id
     ).delete(synchronize_session=False)
-    db.query(models_db.DubbingComment).filter(
-        models_db.DubbingComment.project_id == project.id
+    _delete_comments(db, models_db.DubbingComment.project_id == project.id)
+    db.query(models_db.WeeklyDub).filter(
+        models_db.WeeklyDub.project_id == project.id
     ).delete(synchronize_session=False)
     report_service.mark_content_deleted(db, project, owner_leaving=owner_leaving)
     db.delete(project)
@@ -99,8 +124,9 @@ def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get
     db.query(models_db.DubbingLike).filter(
         models_db.DubbingLike.user_id == current_user.id
     ).delete(synchronize_session=False)
-    db.query(models_db.DubbingComment).filter(
-        models_db.DubbingComment.user_id == current_user.id
+    _delete_comments(db, models_db.DubbingComment.user_id == current_user.id)
+    db.query(models_db.CommentLike).filter(
+        models_db.CommentLike.user_id == current_user.id
     ).delete(synchronize_session=False)
     db.query(models_db.ContentReport).filter(
         models_db.ContentReport.reporter_user_id == current_user.id
@@ -197,6 +223,7 @@ def update_user_project(project_id: str, project_update: schemas.ProjectUpdate, 
                     status_code=status.HTTP_409_CONFLICT,
                     detail="Video dosyası bulunamadığı için proje yayınlanamadı.",
                 )
+            _keep_while_public(export)
         project.visibility = project_update.visibility
 
     db.commit()
