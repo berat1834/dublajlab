@@ -17,6 +17,10 @@ from dataclasses import dataclass
 # mistaken for a speaker. Digits are not allowed in the name (e.g. "10:30").
 _SPEAKER_RE = re.compile(r"^\s*([^\W\d_][^\W\d_'’.-]*(?:[ '’.-][^\W\d_]+){0,2})\s*:\s*(.+?)\s*$", re.DOTALL)
 _MAX_SPEAKER_CHARS = 24
+# "[sinirli] Kayınpeder: Sen kimsin?" - the tag may also come before the name.
+_LEADING_TAGS_RE = re.compile(r"^\s*((?:\[[^\[\]]{1,40}\]\s*)+)(.*)$", re.DOTALL)
+# "Bir: Asla düşünme!" counts, it does not name a speaker.
+_NUMBER_WORDS = frozenset({"bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on"})
 _TAG_RE = re.compile(r"\[([^\[\]]{1,40})\]")
 
 # Turkish tag (lower-case, without the brackets) -> ElevenLabs v3 audio tag.
@@ -75,10 +79,12 @@ def _turkish_lower(value: str) -> str:
 
 
 def parse_line(text: str) -> ScriptLine:
-    match = _SPEAKER_RE.match(text)
+    leading = _LEADING_TAGS_RE.match(text)
+    tags, rest = (leading.group(1).strip() + " ", leading.group(2)) if leading else ("", text)
+    match = _SPEAKER_RE.match(rest)
     if match and len(match.group(1)) <= _MAX_SPEAKER_CHARS:
-        speaker, body = match.group(1).strip(), match.group(2).strip()
-        if body:
+        speaker, body = match.group(1).strip(), tags + match.group(2).strip()
+        if _turkish_lower(speaker) not in _NUMBER_WORDS:
             return ScriptLine(speaker=speaker, body=body)
     return ScriptLine(speaker=None, body=text.strip())
 

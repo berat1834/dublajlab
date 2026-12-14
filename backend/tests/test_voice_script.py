@@ -54,3 +54,15 @@ def test_panic_tag_and_spaced_punctuation() -> None:
     assert expressive_text("[panikleyerek] Kızınızın arkadaşıyım.") == "[panicked] Kızınızın arkadaşıyım."
     assert expressive_text("Sen kimsin? !") == "[shouting] Sen kimsin? !"
     assert expressive_text("Sen kimsin? Söyle!") == "[excited] Sen kimsin? Söyle!"
+
+
+def test_speaker_is_found_after_a_leading_tag() -> None:
+    line = parse_line("[sinirli] Kayınpeder: Sen kimsin?!")
+    assert (line.speaker, line.spoken_text) == ("Kayınpeder", "Sen kimsin?!")
+    assert line.expressive_text == "[angry] Sen kimsin?!"
+    assert parse_line("[sinirli] Sen kimsin?").speaker is None
+
+
+def test_counting_words_are_spoken_not_speakers() -> None:
+    line = parse_line("Bir: Asla düşünme!")
+    assert (line.speaker, line.spoken_text) == (None, "Bir: Asla düşünme!")
