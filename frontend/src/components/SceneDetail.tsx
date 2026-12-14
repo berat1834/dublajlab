@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
+  Bot,
   Play,
   Mic2,
   Scale
@@ -15,7 +16,7 @@ import { localizeTemplate } from '../lib/templateUtils'
 interface SceneDetailProps {
   templateId: string
   onBack: () => void
-  onPlay: (templateId: string) => void
+  onPlay: (templateId: string, mode: 'my-voice' | 'ai-voice') => void
   onToast: (msg: string) => void
   setActiveTab: (tab: Tab) => void
 }
@@ -83,8 +84,8 @@ export function SceneDetail({ templateId, onBack, onPlay, onToast }: SceneDetail
 
   return (
     <div className="mx-auto max-w-5xl py-8 px-4">
-      <button onClick={onBack} className="mb-6 flex items-center gap-2 text-sm font-bold text-zinc-400 hover:text-white transition">
-        <ArrowLeft className="h-4 w-4" /> {t('scene.breadcrumb')} / <span className="text-zinc-200">{template.title}</span>
+      <button onClick={onBack} className="mb-6 flex max-w-full items-center gap-2 text-left text-sm font-bold text-zinc-400 hover:text-white transition">
+        <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="min-w-0 truncate">{t('scene.breadcrumb')} / <span className="text-zinc-200">{template.title}</span></span>
       </button>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
@@ -123,24 +124,29 @@ export function SceneDetail({ templateId, onBack, onPlay, onToast }: SceneDetail
             <p className="mt-2 text-sm text-zinc-400">{template.description}</p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className={`grid ${playCount == null ? 'grid-cols-2' : 'grid-cols-3'} gap-2 rounded-xl border border-white/10 bg-white/5 p-4`}>
             <div className="flex flex-col gap-1 border-r border-white/10">
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{t('scene.characters')}</span>
               <span className="text-lg font-black text-white">{characterCount}</span>
             </div>
-            <div className="flex flex-col gap-1 border-r border-white/10 pl-3">
+            <div className={`flex flex-col gap-1 pl-3 ${playCount == null ? '' : 'border-r border-white/10'}`}>
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{t('scene.duration')}</span>
               <span className="text-lg font-black text-white">0:{String(Math.round(template.duration_seconds)).padStart(2, '0')}</span>
             </div>
-            <div className="flex flex-col gap-1 pl-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{t('scene.plays')}</span>
-              <span className="text-lg font-black text-white">{playCount == null ? '—' : playCount.toLocaleString(language === 'TR' ? 'tr-TR' : 'en-US')}</span>
-            </div>
+            {playCount != null && (
+              <div className="flex flex-col gap-1 pl-3">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{t('scene.plays')}</span>
+                <span className="text-lg font-black text-white">{playCount.toLocaleString(language === 'TR' ? 'tr-TR' : 'en-US')}</span>
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button onClick={() => onPlay(template.id)} className="rounded-xl bg-lime px-6 py-3.5 text-sm font-bold text-ink hover:bg-[#d5ff78] transition shadow-glow flex-1 flex justify-center items-center gap-2">
+          <div className="flex flex-col gap-3">
+            <button onClick={() => onPlay(template.id, 'my-voice')} className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-6 py-3.5 text-sm font-bold text-ink shadow-glow transition hover:bg-[#d5ff78]">
               <Mic2 className="h-4 w-4" /> {t('scene.play_solo')}
+            </button>
+            <button onClick={() => onPlay(template.id, 'ai-voice')} className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet/40 bg-violet/15 px-6 py-3.5 text-sm font-bold text-violet transition hover:bg-violet/25">
+              <Bot className="h-4 w-4" /> {t('scene.play_ai')}
             </button>
           </div>
 

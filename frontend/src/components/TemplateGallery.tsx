@@ -7,6 +7,7 @@ import {
   Flame,
   LoaderCircle,
   Mic2,
+  Play,
   RefreshCw,
   Scale,
   Search,
@@ -22,7 +23,10 @@ import { useLanguage } from '../LanguageContext'
 interface TemplateGalleryProps {
   selectedId?: string
   selectingId?: string
+  /** Opens the scene page with the full preview. */
   onSelect: (templateId: string) => void
+  /** Goes straight to the studio with this scene. */
+  onPlay: (templateId: string) => void
   /** Show a few scenes first with a "show all" button, so the studio page stays short. */
   compact?: boolean
 }
@@ -33,6 +37,7 @@ export function TemplateGallery({
   selectedId,
   selectingId,
   onSelect,
+  onPlay,
   compact = false,
 }: TemplateGalleryProps) {
   const { t, language } = useLanguage()
@@ -223,9 +228,17 @@ export function TemplateGallery({
               className={`card-hover min-w-0 overflow-hidden rounded-2xl border shadow-card ${isSelected ? 'border-lime/35 bg-lime/[0.045]' : 'border-white/10 bg-surface/80 hover:border-white/20'}`}
             >
               {/* Placeholder thumbnail area */}
-              <div className={`${thumbClass(template.category)} relative flex aspect-[12/5] items-center justify-center overflow-hidden`}>
+              <button
+                type="button"
+                onClick={() => onSelect(template.id)}
+                aria-label={`${titleText}: ${t('templates.preview')}`}
+                className={`${thumbClass(template.category)} group relative flex aspect-[12/5] w-full cursor-pointer items-center justify-center overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime`}
+              >
                 <TemplateCardMedia template={template} />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/25" />
+                <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm transition group-hover:bg-lime group-hover:text-ink">
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" /> {t('templates.preview')}
+                </span>
                 {/* Duration badge */}
                 <span className="absolute bottom-2 right-2 z-10 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white backdrop-blur-sm">
                   {template.duration_seconds.toFixed(0)}s
@@ -241,10 +254,12 @@ export function TemplateGallery({
                     </span>
                   )}
                 </div>
-              </div>
+              </button>
 
               <div className="p-3.5">
-                <h3 className="line-clamp-2 break-words font-bold leading-5 text-white">{titleText}</h3>
+                <h3 className="line-clamp-2 break-words font-bold leading-5 text-white">
+                  <button type="button" onClick={() => onSelect(template.id)} className="text-left transition hover:text-lime">{titleText}</button>
+                </h3>
                 <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-zinc-400">{descText}</p>
 
                 <div className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
@@ -266,7 +281,7 @@ export function TemplateGallery({
 
                 <button
                   type="button"
-                  onClick={() => onSelect(template.id)}
+                  onClick={() => onPlay(template.id)}
                   disabled={Boolean(selectingId)}
                   className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition disabled:cursor-wait disabled:opacity-50 ${
                     isSelected
@@ -275,7 +290,7 @@ export function TemplateGallery({
                   }`}
                 >
                   {isSelecting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Mic2 className="h-4 w-4" />}
-                  {isSelected ? t('templates.selected') : t('templates.details')}
+                  {isSelected ? t('templates.selected') : t('templates.dub')}
                 </button>
               </div>
             </article>

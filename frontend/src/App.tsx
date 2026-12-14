@@ -481,7 +481,8 @@ function App() {
     if (shownRouteRef.current === routeKey) return
     shownRouteRef.current = routeKey
     const keepScroll = keepScrollRef.current
-    const openStudio = openStudioRef.current
+    // Yarım kalan bir sahne varken (örneğin giriş yapıp dönünce) stüdyodan devam edilir.
+    const openStudio = openStudioRef.current || (activeTab === 'play' && Boolean(selectedTemplate || upload))
     keepScrollRef.current = false
     openStudioRef.current = false
     // Geri/ileri tuşunda konumu tarayıcı geri yükler.
@@ -489,7 +490,7 @@ function App() {
     const studio = openStudio ? document.getElementById('studio-source-panel') : null
     if (studio) studio.scrollIntoView({ behavior: 'instant', block: 'start' })
     else window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [routeKey])
+  }, [activeTab, routeKey, selectedTemplate, upload])
 
   useEffect(() => {
     const handlePopState = () => {
@@ -508,10 +509,12 @@ function App() {
     setActiveTab('scene_detail');
   }
 
-  const handlePlayFromDetail = (templateId: string) => {
-    openStudioRef.current = true
+  const handlePlayScene = (templateId: string, sceneMode: DubbingMode = 'my-voice') => {
+    // Stüdyo zaten açıksa adres değişmez; panel burada görünür yapılır.
+    if (activeTab === 'play') requestAnimationFrame(scrollToSourcePanel)
+    else openStudioRef.current = true
     setActiveTab('play');
-    void handleTemplateSelect(templateId);
+    void handleTemplateSelect(templateId, sceneMode);
   }
 
   const dismissToast = useCallback(() => {
@@ -693,7 +696,7 @@ function App() {
     }
   }
 
-  const handleTemplateSelect = async (templateId: string) => {
+  const handleTemplateSelect = async (templateId: string, sceneMode: DubbingMode = 'my-voice') => {
     if (!isOnline) {
       showToast(t('network.online_required'), 'warning')
       return
@@ -711,7 +714,7 @@ function App() {
       setSelectedTemplate(template)
       setSelectedFile(null)
       setUpload(null)
-      setMode('my-voice')
+      setMode(sceneMode)
       if (template.video_url) {
         setStage('uploading')
         const mediaResponse = await fetch(templateAssetUrl(template.video_url))
@@ -1298,6 +1301,7 @@ function App() {
                 compact
                 selectingId={selectingTemplateId}
                 onSelect={handleTabTemplateSelect}
+                onPlay={(id) => handlePlayScene(id)}
               />
             ) : (
               <div>
@@ -1667,7 +1671,7 @@ function App() {
             <SceneDetail 
               templateId={detailTemplateId} 
               onBack={() => setActiveTab('scenes')}
-              onPlay={handlePlayFromDetail}
+              onPlay={handlePlayScene}
               onToast={showToast}
               setActiveTab={setActiveTab}
             />
@@ -1677,7 +1681,7 @@ function App() {
                 <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">{t('studio.catalog.title')}</h1>
                 <p className="mt-3 text-zinc-400">{t('studio.catalog.description')}</p>
               </div>
-              <TemplateGallery onSelect={handleTabTemplateSelect} />
+              <TemplateGallery onSelect={handleTabTemplateSelect} onPlay={(id) => handlePlayScene(id)} />
             </div>
           ) : activeTab === 'dubs' ? (
             <ShowcaseDubs currentUser={currentUser} onToast={showToast} setActiveTab={setActiveTab} />

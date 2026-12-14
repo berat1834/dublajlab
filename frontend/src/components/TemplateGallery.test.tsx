@@ -36,8 +36,10 @@ describe('TemplateGallery', () => {
 
   const render = (compact: boolean) =>
     act(async () => {
-      root.render(<LanguageProvider><TemplateGallery compact={compact} onSelect={vi.fn()} /></LanguageProvider>)
+      root.render(<LanguageProvider><TemplateGallery compact={compact} onSelect={onSelect} onPlay={onPlay} /></LanguageProvider>)
     })
+  const onSelect = vi.fn()
+  const onPlay = vi.fn()
   const cards = () => container.querySelectorAll('article').length
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))
 
@@ -48,6 +50,15 @@ describe('TemplateGallery', () => {
     expect(cards()).toBe(9)
     await act(async () => button('Daha az göster')?.click())
     expect(cards()).toBe(6)
+  })
+
+  it('opens the preview from the picture and the studio from the button', async () => {
+    await render(false)
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Sahne 0: Önizle"]')?.click())
+    expect(onSelect).toHaveBeenCalledWith('s0')
+    expect(onPlay).not.toHaveBeenCalled()
+    await act(async () => button('Dublaj yap')?.click())
+    expect(onPlay).toHaveBeenCalledWith('s0')
   })
 
   it('shows every scene on the scenes page', async () => {
