@@ -201,7 +201,7 @@ async def upload_video(
         info = await asyncio.to_thread(ffmpeg_service.probe, path)
         if info.duration_seconds > media_policy.max_video_duration_seconds:
             raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                 detail="Video süresi izin verilen sınırı aşıyor.",
             )
         storage_service.save_video_metadata(

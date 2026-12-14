@@ -88,7 +88,7 @@ class FileStorageService:
                     size += len(chunk)
                     if size > max_file_size:
                         raise HTTPException(
-                            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                             detail="Video boyutu izin verilen sınırı aşıyor.",
                         )
                     output.write(chunk)
