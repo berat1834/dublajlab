@@ -194,6 +194,7 @@ describe('AiTimelineEditor auto placement', () => {
     const place = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Otomatik yerleştir'))
     await act(async () => place?.click())
     expect(onNotice).toHaveBeenCalledWith(expect.stringContaining('hazır zamanları korundu'))
+    expect(container.textContent).toContain('hazır zamanları korundu')
     expect(onChange.mock.lastCall?.[0][0]).toMatchObject({ start: 0.2, end: 1.8 })
   })
 })

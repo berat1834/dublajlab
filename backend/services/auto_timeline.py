@@ -179,6 +179,9 @@ async def transcribe_words(audio_path: Path, api_key: str) -> list[SpeechWord]:
 
 GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 VISION_FPS = 2.0
+VISION_ATTEMPTS = 2
+# Two attempts fit into the router's overall limit for the video analysis.
+VISION_ATTEMPT_TIMEOUT_SECONDS = 18.0
 VISION_SCHEMA = {
     "type": "object",
     "properties": {
@@ -204,7 +207,8 @@ def gemini_api_key() -> str:
 
 
 def gemini_model() -> str:
-    return os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip() or "gemini-3.6-flash"
+    # Flash-Lite answers in a few seconds; 3.6 Flash often needs longer than the user waits.
+    return os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 
 
 def build_vision_prompt(texts: list[str], duration: float) -> str:
@@ -282,8 +286,17 @@ async def vision_slots(video_path: Path, texts: list[str], duration: float, api_
         },
     }
     url = f"{GEMINI_API_URL}/{gemini_model()}:generateContent"
-    async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
-        response = await client.post(url, headers={"x-goog-api-key": api_key}, json=body)
+    async with httpx.AsyncClient(timeout=httpx.Timeout(VISION_ATTEMPT_TIMEOUT_SECONDS, connect=10.0)) as client:
+        for attempt in range(1, VISION_ATTEMPTS + 1):
+            last = attempt == VISION_ATTEMPTS
+            try:
+                response = await client.post(url, headers={"x-goog-api-key": api_key}, json=body)
+            except httpx.TimeoutException as exc:
+                if last:
+                    raise RuntimeError(f"Gemini ({gemini_model()}) did not answer in time.") from exc
+                continue
+            if last or response.status_code < 500:
+                break
         if response.status_code == 400:
             # A model or API surface without these options: keep JSON mode, describe the shape
             # in the prompt only.
@@ -299,4 +312,7 @@ async def vision_slots(video_path: Path, texts: list[str], duration: float, api_
         answer = json.loads(_response_text(response.json()))
     except (ValueError, TypeError) as exc:
         raise RuntimeError("Gemini returned no JSON.") from exc
-    return normalize_vision_slots(answer.get("lines", []) if isinstance(answer, dict) else [], texts, duration)
+    slots = normalize_vision_slots(answer.get("lines", []) if isinstance(answer, dict) else [], texts, duration)
+    if slots is None:
+        raise RuntimeError("Gemini returned unusable line times.")
+    return slots

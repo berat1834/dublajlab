@@ -59,6 +59,12 @@ export function AiTimelineEditor({
   }, [lines, onChange, valid])
 
   const [placing, setPlacing] = useState(false)
+  /** Stays next to the lines: the toast is easy to miss after a long wait. */
+  const [placeResult, setPlaceResult] = useState('')
+  const announce = (message: string) => {
+    setPlaceResult(message)
+    onNotice?.(message)
+  }
   const placementRef = useRef<AbortController | null>(null)
   useEffect(() => () => placementRef.current?.abort(), [])
   const canAutoPlace = Boolean(videoId) && lines.every((line) => line.text.trim()) && !disabled && !placing
@@ -70,6 +76,7 @@ export function AiTimelineEditor({
       return
     }
     setPlacing(true)
+    setPlaceResult('')
     const controller = new AbortController()
     placementRef.current = controller
     let timedOut = false
@@ -83,7 +90,7 @@ export function AiTimelineEditor({
       // Hazır sahnenin zamanları elle ayarlandı; uzunluğa göre yaymak onları bozar.
       const sceneIds = new Set(initialLines?.map((line) => line.id))
       if (result.method === 'estimate' && sceneIds.size && lines.every((line) => sceneIds.has(line.id))) {
-        onNotice?.(t('studio.ai.auto_kept_scene'))
+        announce(t('studio.ai.auto_kept_scene'))
         return
       }
       const byId = new Map(ordered.map((line, index) => [line.id, result.slots[index]]))
@@ -93,7 +100,7 @@ export function AiTimelineEditor({
           return slot ? { ...line, start: slot.start, end: slot.end } : line
         }),
       )
-      onNotice?.(
+      announce(
         result.method === 'speech'
           ? t('studio.ai.auto_done_speech')
           : result.method === 'vision'
@@ -189,6 +196,12 @@ export function AiTimelineEditor({
           </button>
         </div>
       </div>
+
+      {(placing || placeResult) && (
+        <p className="mb-3 rounded-lg border border-violet/25 bg-violet/[0.07] px-3 py-2 text-xs leading-5 text-zinc-300">
+          {placing ? t('studio.ai.auto_wait') : placeResult}
+        </p>
+      )}
 
       <div className="space-y-3 lg:max-h-[520px] lg:overflow-y-auto lg:pr-1">
         {lines.map((line, index) => {

@@ -201,6 +201,36 @@ async def test_vision_slots_sends_inline_video_and_reads_json(monkeypatch: pytes
     assert "temperature" not in request["json"]["generationConfig"]
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first", ["timeout", 503])
+async def test_vision_slots_retries_once(monkeypatch: pytest.MonkeyPatch, tmp_path, first) -> None:
+    import httpx
+
+    answer = {"candidates": [{"content": {"parts": [{"text": '{"lines": [{"index": 1, "start": 1, "end": 2}]}'}]}}]}
+    replies: list = [first, 200]
+    urls: list[str] = []
+
+    async def post(_self, url, **_kwargs):
+        urls.append(url)
+        reply = replies.pop(0)
+        if reply == "timeout":
+            raise httpx.ReadTimeout("slow")
+        return httpx.Response(reply, json=answer if reply == 200 else {})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"mp4")
+
+    assert await auto_timeline.vision_slots(video, ["Selam"], 10.0, "g-key") == [(1.0, 2.0)]
+    assert len(urls) == 2
+    assert urls[0].endswith("/gemini-3.5-flash-lite:generateContent")
+
+    replies[:] = ["timeout", "timeout"]
+    with pytest.raises(RuntimeError, match="did not answer in time"):
+        await auto_timeline.vision_slots(video, ["Selam"], 10.0, "g-key")
+
+
 def test_vip_silent_clip_uses_vision_and_caches(monkeypatch: pytest.MonkeyPatch, auth_headers_factory) -> None:
     monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "g-key")
