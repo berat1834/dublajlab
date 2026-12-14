@@ -69,7 +69,7 @@ export default function AccountScreen() {
     setBusy(true); setError('');
     try {
       await api.register(normalizedEmail, password, displayName.trim());
-      Alert.alert('Hesap oluşturuldu', 'E-posta doğrulama bağlantısını kontrol et. Ardından giriş yapabilirsin.');
+      Alert.alert('Hesap oluşturuldu', 'Doğrulama bağlantısını e-posta adresine gönderdik. Birkaç dakika içinde gelmezse gereksiz (spam) klasörüne de bak. Bağlantıyı açtıktan sonra giriş yapabilirsin.');
       setAuthMode('login');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Kayıt tamamlanamadı.'); }
     finally { setBusy(false); }
