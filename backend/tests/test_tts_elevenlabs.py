@@ -170,3 +170,18 @@ def test_character_voices_differ_from_the_style_voice() -> None:
     for style in VoiceStyle:
         voices = {elevenlabs_voice(style, slot) for slot in range(4)}
         assert len(voices) == 4
+
+
+def test_known_gender_picks_a_matching_voice() -> None:
+    from backend.services.tts_service import ELEVENLABS_FEMALE_VOICES, edge_voice
+    from backend.services.voice_script import speaker_gender
+
+    assert speaker_gender("Kadın Temsilci") == "female"
+    assert speaker_gender("Damat") == "male"
+    assert speaker_gender("Sincap") is None
+    for style in VoiceStyle:
+        for slot in range(4):
+            assert elevenlabs_voice(style, slot, "female") in ELEVENLABS_FEMALE_VOICES
+            assert elevenlabs_voice(style, slot, "male") not in ELEVENLABS_FEMALE_VOICES
+            assert edge_voice(style, slot, "female").voice == "tr-TR-EmelNeural"
+        assert elevenlabs_voice(style, 0, "male") != elevenlabs_voice(style, 1, "male")

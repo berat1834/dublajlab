@@ -54,6 +54,7 @@ TURKISH_TAGS: dict[str, str] = {
     "şaşırarak": "surprised",
     "iç çekerek": "sighs",
     "üzgün": "sad",
+    "zorlanarak": "strained, struggling voice",
     "panikleyerek": "panicked",
     "panikle": "panicked",
     "panik içinde": "panicked",
@@ -136,6 +137,27 @@ def expressive_text(body: str) -> str:
     if plain.endswith("!"):
         return f"[excited] {text}"
     return text
+
+
+_FEMALE_WORDS = frozenset({
+    "kadın", "kız", "anne", "annesi", "teyze", "hala", "yenge", "abla", "nine", "babaanne", "anneanne",
+    "büyükanne", "gelin", "kaynana", "kayınvalide", "hanım", "kraliçe", "prenses", "celia",
+})
+_MALE_WORDS = frozenset({
+    "adam", "erkek", "baba", "babası", "dede", "amca", "dayı", "enişte", "abi", "ağabey", "kayınpeder",
+    "damat", "bey", "kral", "prens",
+})
+
+
+def speaker_gender(speaker: str | None) -> str | None:
+    """"female"/"male" when the name says so ("Kadın Temsilci", "Damat"), otherwise None."""
+
+    words = set(re.split(r"[^\w]+", _turkish_lower(speaker or "")))
+    if words & _FEMALE_WORDS:
+        return "female"
+    if words & _MALE_WORDS:
+        return "male"
+    return None
 
 
 def assign_speaker_slots(lines: list[ScriptLine]) -> list[int]:

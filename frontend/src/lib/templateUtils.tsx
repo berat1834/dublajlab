@@ -6,7 +6,7 @@ import {
   Rocket,
   Theater,
 } from 'lucide-react'
-import type { VideoTemplate } from '../types'
+import type { TimelineLine, VideoTemplate } from '../types'
 
 const ENGLISH_TEMPLATES: Record<string, { title: string; category: string; description: string; lines: string[] }> = {
   'kmd-kayinpeder': {
@@ -95,11 +95,20 @@ export function localizeTemplate(template: VideoTemplate, language: 'TR' | 'EN')
     title: translation.title,
     category: translation.category,
     description: translation.description,
-    lines: template.lines.map((line, index) => ({
-      ...line,
-      text: translation.lines[index] || line.text,
-    })),
+    lines: template.lines.map((line, index) => {
+      const text = translation.lines[index] || line.text
+      const prefix = line.ai_text?.match(AI_PREFIX)?.[0]
+      return { ...line, text, ai_text: prefix ? `${prefix}${text}` : null }
+    }),
   }
+}
+
+/** "[sinirli] Kayınpeder: " — mood and character name in front of an AI line. */
+const AI_PREFIX = /^(?:\[[^\]]+\]\s*)?(?:[^\s:]+(?: [^\s:]+)?:\s+)?/
+
+/** Scene lines for the AI editor: every character speaks with an own voice and mood. */
+export function aiSceneLines(template: VideoTemplate | null): TimelineLine[] | undefined {
+  return template?.lines.map(({ id, start, end, text, ai_text }) => ({ id, start, end, text: ai_text || text }))
 }
 
 /** Hazır sahne videosunun yanındaki kapak karesi (`/templates/<id>.jpg`); yoksa null. */

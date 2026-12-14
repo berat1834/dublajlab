@@ -30,6 +30,8 @@ export interface JobResponse {
   output_video_id: string | null
   download_url: string | null
   error: string | null
+  /** The expressive voice service failed, so a flatter backup voice was used. */
+  backup_voice?: boolean
 }
 
 export interface DemoPolicy {
@@ -58,6 +60,11 @@ export interface TimelineLine {
   text: string
 }
 
+export interface TemplateLine extends TimelineLine {
+  /** The line for AI voice, with character name and mood: "[sinirli] Ad: metin". */
+  ai_text?: string | null
+}
+
 export interface VideoTemplate {
   id: string
   title: string
@@ -68,7 +75,7 @@ export interface VideoTemplate {
   license: string
   source: string
   is_demo?: boolean
-  lines: TimelineLine[]
+  lines: TemplateLine[]
   play_count?: number
   character_count?: number
 }

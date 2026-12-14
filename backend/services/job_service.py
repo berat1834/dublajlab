@@ -16,7 +16,7 @@ from backend.services.ffmpeg_service import FFmpegService
 from backend.services.file_storage import FileStorageService
 from backend.services.lip_sync_service import LipSyncService
 from backend.services.subtitle_service import SubtitleService
-from backend.services.tts_service import TTSService
+from backend.services.tts_service import TTSService, elevenlabs_api_key
 from backend.services.voice_budget import limited_voice_budget
 from backend.services.voice_script import assign_speaker_slots, parse_line, parse_script
 
@@ -141,6 +141,7 @@ class JobRegistry:
         status: JobStatus | None = None,
         progress: int | None = None,
         message: str | None = None,
+        backup_voice: bool | None = None,
     ) -> JobResponse:
         with self._lock:
             current = self._jobs[job_id]
@@ -149,6 +150,7 @@ class JobRegistry:
                     "status": status if status is not None else current.status,
                     "progress": progress if progress is not None else current.progress,
                     "message": message if message is not None else current.message,
+                    "backup_voice": backup_voice if backup_voice is not None else current.backup_voice,
                 }
             )
             self._jobs[job_id] = updated
@@ -280,7 +282,11 @@ class DubbingJobService:
             raw_path = self.storage_service.audio_path(f"{job_id}-line{index}")
             fitted_path = raw_path.with_suffix(".wav")
             temp_paths.extend([raw_path, fitted_path])
-            await self.tts_service.synthesize_line(script_line, payload.voice_style, raw_path, speaker_slot=slot)
+            provider = await self.tts_service.synthesize_line(
+                script_line, payload.voice_style, raw_path, speaker_slot=slot
+            )
+            if provider != "elevenlabs" and elevenlabs_api_key():
+                await self.registry.update(job_id, backup_voice=True)
             next_start = voiced[index + 1].start if index + 1 < len(voiced) else duration
             start = min(line.start, duration)
             room = max(line.end, min(next_start, duration)) - start

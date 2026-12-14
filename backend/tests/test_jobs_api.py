@@ -670,7 +670,9 @@ def test_ai_worker_voices_each_timeline_line_at_its_start(
     async def fake_line(line, _style, destination, speaker_slot=0):
         voiced.append((line.speaker, line.expressive_text, speaker_slot))
         destination.write_bytes(b"mp3")
-        return "elevenlabs"
+        return "edge" if speaker_slot else "elevenlabs"
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
 
     def fake_fit(source, max_seconds, destination):
         fitted.append((source.name, round(max_seconds, 2)))
@@ -725,6 +727,7 @@ def test_ai_worker_voices_each_timeline_line_at_its_start(
         ("Sincap", "[excited] Bugün bu kelebek benim!", 0),
         ("Tavşan", "[shouting] Ne yapıyorsunuz siz?!", 1),
     ]
+    assert completed.backup_voice is True
     # Each line may use the silence before the next line (or the video end).
     assert [room for _name, room in fitted] == [4.0, 5.0]
     assert mixed["spans"] == [(1.0, 3.5), (5.0, 7.5)]

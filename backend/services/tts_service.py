@@ -15,7 +15,7 @@ from gtts import gTTS
 from backend.config import FFMPEG_BINARY
 from backend.models import VoiceStyle
 from backend.services.voice_budget import voice_budget
-from backend.services.voice_script import ScriptLine, assign_speaker_slots, parse_script
+from backend.services.voice_script import ScriptLine, assign_speaker_slots, parse_script, speaker_gender
 
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,12 @@ ELEVENLABS_CHARACTER_VOICES: tuple[str, ...] = (
     "JBFqnCBsd6RMkjVDRZzb",  # George
     "bIHbv24MWmeRgasZH58o",  # Will
 )
+ELEVENLABS_FEMALE_VOICES = frozenset({
+    "Xb7hH8MSUJpSbSDYk0k2",  # Alice
+    "cgSgspJ2msm6clMCkdW9",  # Jessica
+    "FGY2WhTYpPnrIDTdsKH5",  # Laura
+    "pFZP5JQG7iQjIQuC4Bku",  # Lily
+})
 ELEVENLABS_API_URL = "https://api.elevenlabs.io/v1/text-to-speech"
 ROBOT_FILTER = "aecho=0.8:0.88:6:0.4,flanger=delay=1:depth=3:speed=6"
 EDGE_RETRY_AFTER_SECONDS = 300
@@ -96,17 +102,24 @@ def elevenlabs_stability(model_id: str, intense: bool = False) -> float:
     return value
 
 
-def elevenlabs_voice(voice_style: VoiceStyle, speaker_slot: int) -> str:
+def elevenlabs_voice(voice_style: VoiceStyle, speaker_slot: int, gender: str | None = None) -> str:
+    """Voice of a speaker. A known gender picks from the matching voices only."""
+
+    def fits(voice: str) -> bool:
+        return gender is None or (voice in ELEVENLABS_FEMALE_VOICES) == (gender == "female")
+
     base = ELEVENLABS_STYLE_VOICES[voice_style]
-    if speaker_slot <= 0:
+    if speaker_slot <= 0 and fits(base):
         return base
-    pool = [voice for voice in ELEVENLABS_CHARACTER_VOICES if voice != base]
+    pool = [voice for voice in ELEVENLABS_CHARACTER_VOICES if voice != base and fits(voice)]
     return pool[(speaker_slot - 1) % len(pool)]
 
 
-def edge_voice(voice_style: VoiceStyle, speaker_slot: int) -> VoiceConfig:
+def edge_voice(voice_style: VoiceStyle, speaker_slot: int, gender: str | None = None) -> VoiceConfig:
     config = VOICE_CONFIGS[voice_style]
-    if speaker_slot % 2 == 1:
+    is_female = config.voice == "tr-TR-EmelNeural"
+    # Edge has one Turkish voice per gender; without a known gender, speakers alternate.
+    if (is_female != (gender == "female")) if gender else speaker_slot % 2 == 1:
         return VoiceConfig(_EDGE_OTHER_VOICE[config.voice], config.rate, config.pitch, config.volume)
     return config
 
@@ -177,7 +190,7 @@ class TTSService:
         if time.monotonic() >= self._edge_retry_at:
             async with self._edge_probe_lock:
                 if time.monotonic() >= self._edge_retry_at:
-                    config = edge_voice(voice_style, speaker_slot)
+                    config = edge_voice(voice_style, speaker_slot, speaker_gender(line.speaker))
                     try:
                         communicator = edge_tts.Communicate(
                             text=spoken,
@@ -230,7 +243,7 @@ class TTSService:
         speaker_slot: int,
         output_audio_path: Path,
     ) -> None:
-        voice_id = elevenlabs_voice(voice_style, speaker_slot)
+        voice_id = elevenlabs_voice(voice_style, speaker_slot, speaker_gender(line.speaker))
         model_ids = [
             model_id
             for model_id in dict.fromkeys((elevenlabs_model_id(), ELEVENLABS_FALLBACK_MODEL))

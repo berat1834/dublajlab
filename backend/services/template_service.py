@@ -5,13 +5,27 @@ from pathlib import Path
 
 from pydantic import TypeAdapter, ValidationError
 
-from backend.models import VideoTemplate
+from backend.models import DubbingLine, VideoTemplate
 
 
 DEFAULT_TEMPLATE_DATA_FILE = (
     Path(__file__).resolve().parents[1] / "data" / "templates" / "templates.json"
 )
 template_list_adapter = TypeAdapter(list[VideoTemplate])
+
+
+def with_scene_voices(template: VideoTemplate, timeline: list[DubbingLine]) -> list[DubbingLine]:
+    """Add the scene's character names and moods when the user left every line as it was.
+
+    Clients that only know the plain text (older app versions) get one voice per
+    character this way. An edited script is never touched.
+    """
+
+    ai_texts = {line.id: line.ai_text for line in template.lines}
+    plain = {line.id: line.text for line in template.lines}
+    if any(plain.get(line.id) != line.text for line in timeline):
+        return timeline
+    return [line.model_copy(update={"text": ai_texts[line.id] or line.text}) for line in timeline]
 
 
 class TemplateCatalogError(RuntimeError):

@@ -91,7 +91,7 @@ import {
 } from './lib/session'
 import { NotFound } from './components/NotFound'
 import { pathForTab, routeFromPath } from './lib/navigation'
-import { localizeTemplate } from './lib/templateUtils'
+import { aiSceneLines, localizeTemplate } from './lib/templateUtils'
 import { useLanguage } from './LanguageContext'
 import type {
   DemoPolicy,
@@ -355,6 +355,7 @@ function App() {
   const [jobProgress, setJobProgress] = useState(0)
   const [jobMessage, setJobMessage] = useState('')
   const [jobError, setJobError] = useState('')
+  const [usedBackupVoice, setUsedBackupVoice] = useState(false)
   const [demoPolicy, setDemoPolicy] = useState<DemoPolicy | null>(null)
   const initialRoute = routeFromPath(window.location.pathname)
   const [activeTab, setActiveTab] = useState<Tab>(initialRoute.tab)
@@ -751,12 +752,13 @@ function App() {
     setStage('processing')
   }
 
-  const completeProcessing = (downloadUrl: string) => {
+  const completeProcessing = (downloadUrl: string, backupVoice = false) => {
     trackProductEvent('export_succeeded')
     setJobProgress(100)
     setJobMessage(t('action.export_ready'))
     setOutputUrl(absoluteApiUrl(downloadUrl))
     setStage('completed')
+    setUsedBackupVoice(backupVoice)
     if (currentUser) {
       showToast(t('action.saved'))
     }
@@ -882,7 +884,7 @@ function App() {
         throw new Error(t('action.no_output'))
       }
       setLastAiProcessSignature(submittedSignature)
-      completeProcessing(completedJob.download_url)
+      completeProcessing(completedJob.download_url, completedJob.backup_voice)
     } catch (processError) {
       if (isPollingAbort(processError)) return
       failProcessing(processError, retry)
@@ -1482,7 +1484,7 @@ function App() {
                   key={upload?.video_id ?? selectedTemplate?.id}
                   duration={upload?.duration_seconds ?? selectedTemplate?.duration_seconds ?? 0}
                   videoRef={videoRef}
-                  initialLines={selectedTemplate?.lines}
+                  initialLines={aiSceneLines(selectedTemplate)}
                   videoAvailable={Boolean(inputPreview)}
                   disabled={busy}
                   videoId={upload?.video_id}
@@ -1578,6 +1580,11 @@ function App() {
                 <Download className="h-4 w-4" /> {t('studio.export.download')}
               </a>
             </div>
+            {usedBackupVoice && (
+              <p className="border-b border-amber-300/20 bg-amber-300/10 px-4 py-3 text-xs leading-5 text-amber-200 sm:px-5">
+                {t('action.backup_voice')}
+              </p>
+            )}
             <div className="grid lg:grid-cols-[minmax(0,1fr)_280px] 3xl:grid-cols-[minmax(0,1fr)_320px]">
               <div className="bg-black p-3 sm:p-5">
                 <ResultVideoPlayer sourceUrl={outputUrl} />

@@ -106,8 +106,8 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
 
   // Menü tek satıra sığmadığında simgeye döner; yöneticide iki düğme daha vardır.
   const isAdmin = currentUser?.role === 'admin'
-  const wideOnly = isAdmin ? 'min-[1300px]:flex' : 'lg:flex'
-  const narrowOnly = isAdmin ? 'min-[1300px]:hidden' : 'lg:hidden'
+  const wideOnly = isAdmin ? 'min-[1400px]:flex' : 'min-[1100px]:flex'
+  const narrowOnly = isAdmin ? 'min-[1400px]:hidden' : 'min-[1100px]:hidden'
 
   return (
     <>
@@ -117,16 +117,16 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
             <button onClick={() => setActiveTab('play')} className="block shrink-0" aria-label="DublajLab ana sayfa">
               <img src="/assets/dublajlab-logo.svg" alt="DublajLab" className="h-8 w-auto max-w-[150px] sm:h-9 sm:max-w-[170px]" />
             </button>
-            <div className={`hidden items-center gap-2 ${wideOnly} text-sm font-semibold text-zinc-400`}>
+            <div className={`hidden items-center gap-2 ${wideOnly} whitespace-nowrap text-sm font-semibold text-zinc-400`}>
               <button onClick={() => setActiveTab('play')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'play' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.play')}</button>
               <button onClick={() => setActiveTab('scenes')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'scenes' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.scenes')}</button>
               <button onClick={() => setActiveTab('dubs')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'dubs' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.dubs')}</button>
               <button onClick={() => setActiveTab('daily')} className={`rounded-lg px-3 py-1.5 transition ${activeTab === 'daily' ? 'bg-white/10 text-white' : 'hover:bg-white/5 hover:text-white'}`}>{t('nav.daily')}</button>
             </div>
           </div>
-          <div className={`hidden items-center gap-4 ${wideOnly} text-sm font-medium`}>
+          <div className={`hidden items-center gap-4 ${wideOnly} whitespace-nowrap text-sm font-medium`}>
             {canInstall && (
-              <button onClick={() => void handleInstall()} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-zinc-300 transition hover:bg-white/5 hover:text-white">
+              <button onClick={() => void handleInstall()} className="hidden items-center gap-1.5 rounded-lg px-2 py-1.5 text-zinc-300 transition hover:bg-white/5 hover:text-white min-[1500px]:flex">
                 <Download className="h-4 w-4" /> {t('pwa.install')}
               </button>
             )}
@@ -172,7 +172,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                   </button>
 
                   {dropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-64 rounded-xl border border-white/10 bg-[#0a0a0a] shadow-2xl overflow-hidden py-2 z-50">
+                    <div className="absolute right-0 mt-2 w-64 whitespace-normal rounded-xl border border-white/10 bg-[#0a0a0a] shadow-2xl overflow-hidden py-2 z-50">
                       <div className="px-4 py-3 border-b border-white/10 flex items-center gap-3">
                         <div className="grid h-10 w-10 place-items-center rounded-full bg-lime-400/20 text-lime-400 shrink-0">
                           <UserIcon className="h-5 w-5" />

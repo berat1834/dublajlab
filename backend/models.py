@@ -107,6 +107,8 @@ class JobResponse(BaseModel):
     output_video_id: str | None = None
     download_url: str | None = None
     error: str | None = None
+    backup_voice: bool = False
+    """ElevenLabs was set up but at least one line got a flatter backup voice."""
 
 
 class DubbingLine(BaseModel):
@@ -176,6 +178,11 @@ class SubtitleProcessRequest(BaseModel):
         return self
 
 
+class TemplateLine(DubbingLine):
+    ai_text: str | None = Field(default=None, max_length=300)
+    """The same line for AI voice, with the character's name and mood: "[sinirli] Ad: metin"."""
+
+
 class VideoTemplate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -188,7 +195,7 @@ class VideoTemplate(BaseModel):
     license: str = Field(min_length=1, max_length=200)
     source: str = Field(min_length=1, max_length=500)
     is_demo: bool = Field(default=False)
-    lines: list[DubbingLine] = Field(min_length=1, max_length=20)
+    lines: list[TemplateLine] = Field(min_length=1, max_length=20)
     play_count: int | None = Field(default=None, ge=0)
     character_count: int | None = Field(default=None, ge=0)
 

@@ -130,7 +130,7 @@ export function SceneDetail({ templateId, onBack, onPlay, onToast }: SceneDetail
             </div>
             <div className="flex flex-col gap-1 border-r border-white/10 pl-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{t('scene.duration')}</span>
-              <span className="text-lg font-black text-white">0:{template.duration_seconds < 10 ? `0${template.duration_seconds}` : template.duration_seconds}</span>
+              <span className="text-lg font-black text-white">0:{String(Math.round(template.duration_seconds)).padStart(2, '0')}</span>
             </div>
             <div className="flex flex-col gap-1 pl-3">
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">{t('scene.plays')}</span>

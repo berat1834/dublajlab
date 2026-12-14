@@ -37,7 +37,7 @@ from backend.services.rate_limit_service import (
 from backend.services.membership_service import has_active_vip, require_active_vip
 from backend.services.public_demo_service import resolve_media_request_policy
 from backend import config as app_config
-from backend.services.template_service import TemplateCatalogError, TemplateService
+from backend.services.template_service import TemplateCatalogError, TemplateService, with_scene_voices
 from backend.services.timeline_validation import TIMELINE_OVERLAP_ERROR, timeline_has_overlaps
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
@@ -298,6 +298,8 @@ async def create_ai_job(
     current_user: models_db.User = Depends(get_current_user)
 ) -> JobResponse:
     template = validated_template(payload.template_id)
+    if template and payload.timeline:
+        payload = payload.model_copy(update={"timeline": with_scene_voices(template, payload.timeline)})
     enforce_lip_sync_vip(payload.apply_lip_sync, current_user)
     vip_enabled = has_active_vip(current_user)
     if not app_config.is_beta_access():

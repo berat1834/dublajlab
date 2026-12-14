@@ -9,36 +9,42 @@
     "is_demo": false,
     "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
     "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-kayinpeder-1",
         "start": 0.2,
         "end": 1.8,
-        "text": "Sen kimsin?"
+        "text": "Sen kimsin?",
+        "ai_text": "[sinirli] Kayınpeder: Sen kimsin?!"
       },
       {
         "id": "kmd-kayinpeder-2",
         "start": 2.1,
         "end": 4.8,
-        "text": "Kızınızın arkadaşıyım efendim."
+        "text": "Kızınızın arkadaşıyım efendim.",
+        "ai_text": "[panikleyerek] Damat: Kızınızın arkadaşıyım efendim."
       },
       {
         "id": "kmd-kayinpeder-3",
         "start": 5.2,
         "end": 9.2,
-        "text": "O şişe bana mı peki?"
+        "text": "O şişe bana mı peki?",
+        "ai_text": "[sinirli] Kayınpeder: O şişe bana mı peki?!"
       },
       {
         "id": "kmd-kayinpeder-4",
         "start": 9.7,
         "end": 11.5,
-        "text": "Size aldım efendim."
+        "text": "Size aldım efendim.",
+        "ai_text": "[panikleyerek] Damat: Size aldım efendim."
       },
       {
         "id": "kmd-kayinpeder-5",
         "start": 11.9,
         "end": 14.9,
-        "text": "Ayakkabılarını çıkar, öyle gir."
+        "text": "Ayakkabılarını çıkar, öyle gir.",
+        "ai_text": "[sinirli] Kayınpeder: Ayakkabılarını çıkar, öyle gir!"
       }
     ]
   },
@@ -52,48 +58,56 @@
     "is_demo": false,
     "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
     "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-telefon-sifresi-1",
         "start": 0.5,
         "end": 3.5,
-        "text": "Bu telefonun şifresi ne?"
+        "text": "Bu telefonun şifresi ne?",
+        "ai_text": "[sinirli] Kayınpeder: Bu telefonun şifresi ne?"
       },
       {
         "id": "kmd-telefon-sifresi-2",
         "start": 4.0,
         "end": 6.2,
-        "text": "Hemen söyle bakalım."
+        "text": "Hemen söyle bakalım.",
+        "ai_text": "[sinirli] Kayınpeder: Hemen söyle bakalım!"
       },
       {
         "id": "kmd-telefon-sifresi-3",
         "start": 6.9,
         "end": 9.6,
-        "text": "Şifre mi? Hangi şifre?"
+        "text": "Şifre mi? Hangi şifre?",
+        "ai_text": "[panikleyerek] Damat: Şifre mi? Hangi şifre?"
       },
       {
         "id": "kmd-telefon-sifresi-4",
         "start": 9.9,
         "end": 12.2,
-        "text": "Unuttum, vallahi unuttum!"
+        "text": "Unuttum, vallahi unuttum!",
+        "ai_text": "[panikleyerek] Damat: Unuttum, vallahi unuttum!"
       },
       {
         "id": "kmd-telefon-sifresi-5",
         "start": 12.5,
         "end": 14.3,
-        "text": "Peki Canım kim?"
+        "text": "Peki Canım kim?",
+        "ai_text": "[alaycı] Kayınpeder: Peki Canım kim?"
       },
       {
         "id": "kmd-telefon-sifresi-6",
         "start": 14.7,
         "end": 17.8,
-        "text": "O benim annem efendim!"
+        "text": "O benim annem efendim!",
+        "ai_text": "[panikleyerek] Damat: O benim annem efendim!"
       },
       {
         "id": "kmd-telefon-sifresi-7",
         "start": 18.5,
         "end": 21.2,
-        "text": "İsterseniz arayalım!"
+        "text": "İsterseniz arayalım!",
+        "ai_text": "[panikleyerek] Damat: İsterseniz arayalım!"
       }
     ]
   },
@@ -107,36 +121,42 @@
     "is_demo": false,
     "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
     "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-ofis-dedikodusu-1",
         "start": 0.5,
         "end": 3.4,
-        "text": "Patron zam yapmış, duydun mu?"
+        "text": "Patron zam yapmış, duydun mu?",
+        "ai_text": "[fısıldayarak] Emre: Patron zam yapmış, duydun mu?"
       },
       {
         "id": "kmd-ofis-dedikodusu-2",
         "start": 4.4,
         "end": 6.6,
-        "text": "Kime yapmış?"
+        "text": "Kime yapmış?",
+        "ai_text": "[şaşkın] Kaan: Kime yapmış?"
       },
       {
         "id": "kmd-ofis-dedikodusu-3",
         "start": 7.4,
         "end": 10.0,
-        "text": "Kendine yapmış tabii!"
+        "text": "Kendine yapmış tabii!",
+        "ai_text": "[alaycı] Emre: Kendine yapmış tabii!"
       },
       {
         "id": "kmd-ofis-dedikodusu-4",
         "start": 10.8,
         "end": 13.4,
-        "text": "Ben istifa ediyorum o zaman."
+        "text": "Ben istifa ediyorum o zaman.",
+        "ai_text": "[sinirli] Kaan: Ben istifa ediyorum o zaman."
       },
       {
         "id": "kmd-ofis-dedikodusu-5",
         "start": 14.0,
         "end": 17.2,
-        "text": "Dur, önce maaş yatsın."
+        "text": "Dur, önce maaş yatsın.",
+        "ai_text": "Emre: Dur, önce maaş yatsın."
       }
     ]
   },
@@ -150,42 +170,49 @@
     "is_demo": false,
     "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
     "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-aci-tursu-1",
         "start": 0.3,
         "end": 2.4,
-        "text": "Bu turşuyu sen mi yaptın?"
+        "text": "Bu turşuyu sen mi yaptın?",
+        "ai_text": "Kayınpeder: Bu turşuyu sen mi yaptın?"
       },
       {
         "id": "kmd-aci-tursu-2",
         "start": 2.8,
         "end": 5.6,
-        "text": "Evet, beğendiniz mi?"
+        "text": "Evet, beğendiniz mi?",
+        "ai_text": "[heyecanla] Damat: Evet, beğendiniz mi?"
       },
       {
         "id": "kmd-aci-tursu-3",
         "start": 6.4,
         "end": 8.0,
-        "text": "Güzel olmuş."
+        "text": "Güzel olmuş.",
+        "ai_text": "[zorlanarak] Kayınpeder: Güzel olmuş."
       },
       {
         "id": "kmd-aci-tursu-4",
         "start": 8.5,
         "end": 11.6,
-        "text": "İçinde on tane acı biber var."
+        "text": "İçinde on tane acı biber var.",
+        "ai_text": "Damat: İçinde on tane acı biber var."
       },
       {
         "id": "kmd-aci-tursu-5",
         "start": 12.2,
         "end": 15.5,
-        "text": "İyi misiniz? Yüzünüz kızardı."
+        "text": "İyi misiniz? Yüzünüz kızardı.",
+        "ai_text": "[panikleyerek] Damat: İyi misiniz? Yüzünüz kızardı."
       },
       {
         "id": "kmd-aci-tursu-6",
         "start": 17.3,
         "end": 18.8,
-        "text": "İyiyim. Su ver."
+        "text": "İyiyim. Su ver.",
+        "ai_text": "[zorlanarak] Kayınpeder: İyiyim. Su ver."
       }
     ]
   },
@@ -199,42 +226,49 @@
     "is_demo": false,
     "license": "CC BY 3.0 — BriTANicK | youtube.com/watch?v=3pyuFfKPCvY",
     "source": "The Coach (2012), BriTANicK — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-kira-gunu-1",
         "start": 0.1,
         "end": 1.55,
-        "text": "Kirayı ödedin mi?"
+        "text": "Kirayı ödedin mi?",
+        "ai_text": "[sinirli] Ali: Kirayı ödedin mi?"
       },
       {
         "id": "kmd-kira-gunu-2",
         "start": 1.7,
         "end": 3.3,
-        "text": "Hangi kirayı?"
+        "text": "Hangi kirayı?",
+        "ai_text": "[şaşkın] Can: Hangi kirayı?"
       },
       {
         "id": "kmd-kira-gunu-3",
         "start": 3.6,
         "end": 6.6,
-        "text": "Evin kirasını! Üç ay oldu!"
+        "text": "Evin kirasını! Üç ay oldu!",
+        "ai_text": "[sinirli] Ali: Evin kirasını! Üç ay oldu!"
       },
       {
         "id": "kmd-kira-gunu-4",
         "start": 7.0,
         "end": 9.4,
-        "text": "Ben evi senin sanıyordum."
+        "text": "Ben evi senin sanıyordum.",
+        "ai_text": "[şaşkın] Can: Ben evi senin sanıyordum."
       },
       {
         "id": "kmd-kira-gunu-5",
         "start": 9.65,
         "end": 11.85,
-        "text": "Ben de senin sandım!"
+        "text": "Ben de senin sandım!",
+        "ai_text": "[bağırarak] Ali: Ben de senin sandım!"
       },
       {
         "id": "kmd-kira-gunu-6",
         "start": 12.1,
         "end": 13.35,
-        "text": "Hemen çıkalım."
+        "text": "Hemen çıkalım.",
+        "ai_text": "[panikleyerek] Can: Hemen çıkalım."
       }
     ]
   },
@@ -248,36 +282,42 @@
     "is_demo": false,
     "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
     "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-musteri-hizmetleri-1",
         "start": 0.4,
         "end": 3.4,
-        "text": "Üç saattir sırada bekliyorum!"
+        "text": "Üç saattir sırada bekliyorum!",
+        "ai_text": "[sinirli] Müşteri: Üç saattir sırada bekliyorum!"
       },
       {
         "id": "kmd-musteri-hizmetleri-2",
         "start": 4.0,
         "end": 7.4,
-        "text": "Yine tuşa basın diyorsunuz!"
+        "text": "Yine tuşa basın diyorsunuz!",
+        "ai_text": "[sinirli] Müşteri: Yine tuşa basın diyorsunuz!"
       },
       {
         "id": "kmd-musteri-hizmetleri-3",
         "start": 8.0,
         "end": 11.0,
-        "text": "Ben insan sesi istiyorum!"
+        "text": "Ben insan sesi istiyorum!",
+        "ai_text": "[bağırarak] Müşteri: Ben insan sesi istiyorum!"
       },
       {
         "id": "kmd-musteri-hizmetleri-4",
         "start": 11.4,
         "end": 14.6,
-        "text": "Lütfen, tek bir insan!"
+        "text": "Lütfen, tek bir insan!",
+        "ai_text": "[ağlayarak] Müşteri: Lütfen, tek bir insan!"
       },
       {
         "id": "kmd-musteri-hizmetleri-5",
         "start": 15.6,
         "end": 18.6,
-        "text": "Görüşmeniz kayıt altındadır."
+        "text": "Görüşmeniz kayıt altındadır.",
+        "ai_text": "Kadın Temsilci: Görüşmeniz kayıt altındadır."
       }
     ]
   },
@@ -291,48 +331,56 @@
     "is_demo": false,
     "license": "CC BY 3.0 — BriTANicK | youtube.com/watch?v=3pyuFfKPCvY",
     "source": "The Coach (2012), BriTANicK — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-kirilan-kupa-1",
         "start": 0.3,
         "end": 2.8,
-        "text": "Sana bir şey söylemem lazım."
+        "text": "Sana bir şey söylemem lazım.",
+        "ai_text": "[üzgün] Ali: Sana bir şey söylemem lazım."
       },
       {
         "id": "kmd-kirilan-kupa-2",
         "start": 3.1,
         "end": 5.0,
-        "text": "Kupan kırıldı."
+        "text": "Kupan kırıldı.",
+        "ai_text": "[üzgün] Ali: Kupan kırıldı."
       },
       {
         "id": "kmd-kirilan-kupa-3",
         "start": 5.3,
         "end": 6.5,
-        "text": "Nasıl kırıldı?"
+        "text": "Nasıl kırıldı?",
+        "ai_text": "[şaşkın] Can: Nasıl kırıldı?"
       },
       {
         "id": "kmd-kirilan-kupa-4",
         "start": 6.75,
         "end": 9.4,
-        "text": "Kendi kendine düştü, yemin ederim."
+        "text": "Kendi kendine düştü, yemin ederim.",
+        "ai_text": "[panikleyerek] Ali: Kendi kendine düştü, yemin ederim."
       },
       {
         "id": "kmd-kirilan-kupa-5",
         "start": 11.0,
         "end": 12.55,
-        "text": "Belki biraz attım."
+        "text": "Belki biraz attım.",
+        "ai_text": "Ali: Belki biraz attım."
       },
       {
         "id": "kmd-kirilan-kupa-6",
         "start": 12.8,
         "end": 14.7,
-        "text": "O dedemindi!"
+        "text": "O dedemindi!",
+        "ai_text": "[bağırarak] Can: O dedemindi!"
       },
       {
         "id": "kmd-kirilan-kupa-7",
         "start": 15.0,
         "end": 16.5,
-        "text": "Yapıştırırız."
+        "text": "Yapıştırırız.",
+        "ai_text": "Ali: Yapıştırırız."
       }
     ]
   },
@@ -346,6 +394,7 @@
     "is_demo": false,
     "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
     "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
+    "character_count": 1,
     "lines": [
       {
         "id": "kmd-kotu-tavsiye-1",
@@ -389,30 +438,35 @@
     "is_demo": false,
     "license": "CC BY 3.0 — Payza Pictures | youtube.com/watch?v=alrmGY4nqnI",
     "source": "Допрос / Sorgu (2020), Arseniy Zayançkovski — kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kmd-saka-yaptim-1",
         "start": 0.2,
         "end": 2.8,
-        "text": "Korktun mu? Şaka yaptım!"
+        "text": "Korktun mu? Şaka yaptım!",
+        "ai_text": "[gülerek] Kayınpeder: Korktun mu? Şaka yaptım!"
       },
       {
         "id": "kmd-saka-yaptim-2",
         "start": 3.2,
         "end": 6.0,
-        "text": "Yüzünü bir görmeliydin!"
+        "text": "Yüzünü bir görmeliydin!",
+        "ai_text": "[gülerek] Kayınpeder: Yüzünü bir görmeliydin!"
       },
       {
         "id": "kmd-saka-yaptim-3",
         "start": 6.7,
         "end": 9.7,
-        "text": "Çok komiksiniz efendim!"
+        "text": "Çok komiksiniz efendim!",
+        "ai_text": "[gülerek] Damat: Çok komiksiniz efendim!"
       },
       {
         "id": "kmd-saka-yaptim-4",
         "start": 10.5,
         "end": 13.0,
-        "text": "Bir daha gelmem ben."
+        "text": "Bir daha gelmem ben.",
+        "ai_text": "[fısıldayarak] Damat: Bir daha gelmem ben."
       }
     ]
   },
@@ -426,30 +480,35 @@
     "is_demo": false,
     "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
     "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
+    "character_count": 1,
     "lines": [
       {
         "id": "kmd-zam-istegi-1",
         "start": 0.4,
         "end": 3.2,
-        "text": "Demek zam istiyorsunuz."
+        "text": "Demek zam istiyorsunuz.",
+        "ai_text": "[alaycı] Demek zam istiyorsunuz."
       },
       {
         "id": "kmd-zam-istegi-2",
         "start": 3.9,
         "end": 7.0,
-        "text": "Size zam değil, moral vereceğim."
+        "text": "Size zam değil, moral vereceğim.",
+        "ai_text": "[alaycı] Size zam değil, moral vereceğim."
       },
       {
         "id": "kmd-zam-istegi-3",
         "start": 7.6,
         "end": 10.4,
-        "text": "Moral, paradan değerlidir."
+        "text": "Moral, paradan değerlidir.",
+        "ai_text": "Moral, paradan değerlidir."
       },
       {
         "id": "kmd-zam-istegi-4",
         "start": 11.0,
         "end": 13.4,
-        "text": "Şimdi herkes işinin başına!"
+        "text": "Şimdi herkes işinin başına!",
+        "ai_text": "Şimdi herkes işinin başına!"
       }
     ]
   },
@@ -463,24 +522,28 @@
     "is_demo": false,
     "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
     "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kopru-1",
         "start": 0.5,
         "end": 2.5,
-        "text": "Bak Celia, dinle beni."
+        "text": "Bak Celia, dinle beni.",
+        "ai_text": "Thom: Bak Celia, dinle beni."
       },
       {
         "id": "kopru-2",
         "start": 2.5,
         "end": 6.0,
-        "text": "Sen robotlarınla uğraş, ben uzaya gideyim."
+        "text": "Sen robotlarınla uğraş, ben uzaya gideyim.",
+        "ai_text": "Thom: Sen robotlarınla uğraş, ben uzaya gideyim."
       },
       {
         "id": "kopru-3",
         "start": 6.3,
         "end": 9.5,
-        "text": "Asıl korktuğun şey robot elim, değil mi?"
+        "text": "Asıl korktuğun şey robot elim, değil mi?",
+        "ai_text": "[sinirli] Celia: Asıl korktuğun şey robot elim, değil mi?"
       }
     ]
   },
@@ -494,24 +557,28 @@
     "is_demo": false,
     "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
     "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "yayin-1",
         "start": 0.5,
         "end": 2.5,
-        "text": "Sen bir yıldızsın!"
+        "text": "Sen bir yıldızsın!",
+        "ai_text": "[heyecanla] Yönetmen: Sen bir yıldızsın!"
       },
       {
         "id": "yayin-2",
         "start": 6.5,
         "end": 8.5,
-        "text": "On dakikamız var."
+        "text": "On dakikamız var.",
+        "ai_text": "Kameraman: On dakikamız var."
       },
       {
         "id": "yayin-3",
         "start": 11.0,
         "end": 14.0,
-        "text": "Bir dakikaya yayındayız, haydi!"
+        "text": "Bir dakikaya yayındayız, haydi!",
+        "ai_text": "[heyecanla] Yönetmen: Bir dakikaya yayındayız, haydi!"
       }
     ]
   },
@@ -525,6 +592,7 @@
     "is_demo": false,
     "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
     "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "character_count": 1,
     "lines": [
       {
         "id": "itiraf-1",
@@ -556,36 +624,42 @@
     "is_demo": false,
     "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
     "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "character_count": 2,
     "lines": [
       {
         "id": "kalp-1",
         "start": 0.5,
         "end": 2.5,
-        "text": "Kalbimi kırdın."
+        "text": "Kalbimi kırdın.",
+        "ai_text": "[üzgün] Celia: Kalbimi kırdın."
       },
       {
         "id": "kalp-2",
         "start": 3.5,
         "end": 4.5,
-        "text": "Biliyorum."
+        "text": "Biliyorum.",
+        "ai_text": "[üzgün] Thom: Biliyorum."
       },
       {
         "id": "kalp-3",
         "start": 4.5,
         "end": 6.5,
-        "text": "Beni dünyada unuttun."
+        "text": "Beni dünyada unuttun.",
+        "ai_text": "[üzgün] Celia: Beni dünyada unuttun."
       },
       {
         "id": "kalp-4",
         "start": 6.5,
         "end": 7.5,
-        "text": "Biliyorum."
+        "text": "Biliyorum.",
+        "ai_text": "[üzgün] Thom: Biliyorum."
       },
       {
         "id": "kalp-5",
         "start": 8.0,
         "end": 10.5,
-        "text": "Seni ezip geçmeliyim."
+        "text": "Seni ezip geçmeliyim.",
+        "ai_text": "[sinirli] Celia: Seni ezip geçmeliyim."
       }
     ]
   },
@@ -599,6 +673,7 @@
     "is_demo": false,
     "license": "CC BY 3.0 · © Blender Foundation | mango.blender.org",
     "source": "Tears of Steel (2012), Blender Foundation · kısaltılmış, sessiz klip",
+    "character_count": 1,
     "lines": [
       {
         "id": "ders-1",

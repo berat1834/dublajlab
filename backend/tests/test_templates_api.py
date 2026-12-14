@@ -106,3 +106,36 @@ def test_every_template_has_its_video_and_speakable_lines() -> None:
             assert line["end"] <= template["duration_seconds"] + 0.05
             letters = len(re.findall(r"[A-Za-zÇĞİÖŞÜçğıöşü0-9]", line["text"]))
             assert letters / (line["end"] - line["start"]) <= 11, line
+
+
+def test_scene_ai_texts_only_add_name_mood_and_emphasis() -> None:
+    import re
+
+    from backend.services.voice_script import TURKISH_TAGS, parse_line
+
+    def words(text: str) -> list[str]:
+        return re.findall(r"\w+", text)
+
+    for template in client.get("/api/templates").json():
+        speakers = set()
+        for line in template["lines"]:
+            if not line["ai_text"]:
+                continue
+            parsed = parse_line(line["ai_text"])
+            speakers.add(parsed.speaker)
+            assert words(parsed.spoken_text) == words(line["text"]), line
+            assert all(tag in TURKISH_TAGS for tag in re.findall(r"\[(.+?)\]", line["ai_text"])), line
+        if speakers:
+            assert len(speakers) == template["character_count"], template["id"]
+
+
+def test_untouched_scene_gets_names_and_an_edited_one_does_not() -> None:
+    from backend.models import DubbingLine
+    from backend.services.template_service import TemplateService, with_scene_voices
+
+    template = TemplateService().get_template("kmd-kayinpeder")
+    lines = [DubbingLine(id=line.id, start=line.start, end=line.end, text=line.text) for line in template.lines]
+
+    assert with_scene_voices(template, lines)[1].text == "[panikleyerek] Damat: Kızınızın arkadaşıyım efendim."
+    edited = [lines[0].model_copy(update={"text": "Selam!"}), *lines[1:]]
+    assert with_scene_voices(template, edited) == edited
