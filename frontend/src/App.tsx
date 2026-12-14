@@ -980,7 +980,8 @@ function App() {
         />
       )}
 
-      <main className="flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:py-10">
+      {/* Alt bilgi içerik yüklenirken ekranda görünüp sonra aşağı kaymasın. */}
+      <main className="min-h-screen flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:py-10">
         <div className="mx-auto max-w-[1440px] 3xl:max-w-[1600px] 4xl:max-w-[1800px]">
           {activeTab === 'play' ? (
             <>
