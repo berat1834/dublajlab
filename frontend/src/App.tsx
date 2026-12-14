@@ -61,6 +61,7 @@ import { UserFavorites } from './components/UserFavorites'
 import { UserCredits } from './components/UserCredits'
 import {
   absoluteApiUrl,
+  downloadFileUrl,
   fetchDemoPolicy,
   fetchTemplate,
   processRecordings,
@@ -1517,7 +1518,7 @@ function App() {
                 </div>
               </div>
               <a
-                href={outputUrl}
+                href={downloadFileUrl(outputUrl)}
                 download
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-lime px-5 py-3 text-sm font-extrabold text-ink transition hover:bg-[#d5ff78] shadow-glow"
               >

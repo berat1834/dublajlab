@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote
 
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
@@ -60,8 +61,8 @@ class StorageAbstraction(ABC):
         pass
 
     @abstractmethod
-    def get_public_url(self, remote_path: str) -> str | None:
-        pass
+    def get_public_url(self, remote_path: str, attachment_name: str | None = None) -> str | None:
+        """URL that plays the file, or saves it under attachment_name when that is given."""
 
 
 class LocalStorageProvider(StorageAbstraction):
@@ -104,13 +105,14 @@ class LocalStorageProvider(StorageAbstraction):
         except (OSError, ValueError):
             return False
 
-    def get_public_url(self, remote_path: str) -> str | None:
+    def get_public_url(self, remote_path: str, attachment_name: str | None = None) -> str | None:
         try:
             key = _safe_object_key(remote_path)
         except ValueError:
             return None
         output_id = Path(key).stem
-        return f"/api/video/download/{output_id}"
+        suffix = "?attachment=true" if attachment_name else ""
+        return f"/api/video/download/{output_id}{suffix}"
 
 
 class S3StorageProvider(StorageAbstraction):
@@ -184,14 +186,20 @@ class S3StorageProvider(StorageAbstraction):
         except (BotoCoreError, ClientError, OSError, ValueError):
             return False
 
-    def get_public_url(self, remote_path: str) -> str | None:
+    def get_public_url(self, remote_path: str, attachment_name: str | None = None) -> str | None:
         if not self.client:
             return None
         try:
             key = _safe_object_key(remote_path)
+            params = {"Bucket": self.bucket, "Key": key}
+            if attachment_name:
+                # Percent-encoded, so Turkish titles survive the ASCII-only header.
+                params["ResponseContentDisposition"] = (
+                    f"attachment; filename*=UTF-8''{quote(attachment_name, safe='')}"
+                )
             return self.client.generate_presigned_url(
                 "get_object",
-                Params={"Bucket": self.bucket, "Key": key},
+                Params=params,
                 ExpiresIn=3600,
             )
         except (BotoCoreError, ClientError, OSError, ValueError):

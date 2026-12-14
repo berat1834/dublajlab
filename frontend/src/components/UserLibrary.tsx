@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download, Play, Trash2, Clock, CheckCircle2, AlertCircle, Globe, Lock, Share2 } from 'lucide-react'
-import { getUserProjects, getUserExports, deleteUserProject, updateProjectVisibility, absoluteApiUrl } from '../lib/api'
+import { getUserProjects, getUserExports, deleteUserProject, updateProjectVisibility, absoluteApiUrl, downloadFileUrl } from '../lib/api'
 import type { DubbingProject, DubbingExport, Tab } from '../types'
 import { VideoPreviewModal, VideoThumbnail } from './VideoPreviewModal'
 
@@ -251,7 +251,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                         {t('library.play')}
                       </button>
                       <a
-                        href={mediaUrl}
+                        href={downloadFileUrl(mediaUrl)}
                         download
                         className="flex min-w-0 items-center justify-center gap-2 rounded-xl bg-lime px-3 py-2 text-center text-sm font-extrabold text-ink transition-colors hover:brightness-110"
                       >

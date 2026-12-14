@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play, CheckCircle2, MessageSquare, Download, Flag } from 'lucide-react'
-import { appendUniqueDubs, getPublicDub, getPublicDubs, PUBLIC_DUBS_PAGE_SIZE, toggleLikePublicDub, recordViewPublicDub, type PublicDub, absoluteApiUrl } from '../lib/api'
+import { appendUniqueDubs, getPublicDub, getPublicDubs, PUBLIC_DUBS_PAGE_SIZE, toggleLikePublicDub, recordViewPublicDub, type PublicDub, absoluteApiUrl, downloadFileUrl } from '../lib/api'
 import { ReportModal } from './ReportModal'
 import { PublicDubComments } from './PublicDubComments'
 import type { Tab, User } from '../types'
@@ -223,7 +223,7 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
                     </button>
                   </div>
                   {dub.download_url && (
-                    <a href={absoluteApiUrl(dub.download_url)} download className="p-1.5 bg-lime-400/10 text-lime-400 rounded-md hover:bg-lime-400/20 transition" title={t('dubs.download')} aria-label={t('dubs.download')}>
+                    <a href={downloadFileUrl(dub.download_url)} download className="p-1.5 bg-lime-400/10 text-lime-400 rounded-md hover:bg-lime-400/20 transition" title={t('dubs.download')} aria-label={t('dubs.download')}>
                       <Download className="w-3 h-3" />
                     </a>
                   )}

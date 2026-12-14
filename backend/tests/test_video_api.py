@@ -113,6 +113,9 @@ def test_private_saved_video_requires_owner(
     assert anonymous.status_code == 404
     assert owner.status_code == 200
     assert owner.headers["content-disposition"].startswith("inline")
+    saved = client.get(f"/api/video/download/{output_id}?attachment=true", headers=headers)
+    assert saved.headers["content-disposition"].startswith("attachment")
+    assert client.get(f"/api/video/download/{output_id}?attachment=true").status_code == 404
 
     saved_export.retention_expires_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     db_session.commit()

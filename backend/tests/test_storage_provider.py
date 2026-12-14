@@ -105,6 +105,16 @@ def test_s3_provider_always_returns_expiring_presigned_url(mock_boto: MagicMock)
 
 
 @patch("backend.services.storage_provider.boto3.client")
+def test_s3_provider_can_sign_a_link_that_saves_the_file(mock_boto: MagicMock) -> None:
+    provider, client = _configured_provider(mock_boto)
+    provider.get_public_url("test.mp4", "Kayınpeder-dublaj.mp4")
+    params = client.generate_presigned_url.call_args.kwargs["Params"]
+    assert params["ResponseContentDisposition"] == (
+        "attachment; filename*=UTF-8''Kay%C4%B1npeder-dublaj.mp4"
+    )
+
+
+@patch("backend.services.storage_provider.boto3.client")
 def test_s3_provider_errors_do_not_expose_credentials(
     mock_boto: MagicMock,
     tmp_path: Path,

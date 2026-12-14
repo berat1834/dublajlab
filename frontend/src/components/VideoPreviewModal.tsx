@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Download, Link2, Play, X } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
+import { downloadFileUrl } from '../lib/api'
 
 interface VideoThumbnailProps {
   sourceUrl: string
@@ -112,7 +113,7 @@ export function VideoPreviewModal({
             </button>
           )}
           <a
-            href={sourceUrl}
+            href={downloadFileUrl(sourceUrl)}
             download
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-lime px-4 py-2.5 text-sm font-extrabold text-ink transition hover:brightness-110"
           >

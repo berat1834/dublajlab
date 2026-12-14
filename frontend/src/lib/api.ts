@@ -305,6 +305,16 @@ export function absoluteApiUrl(path: string): string {
   return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
 }
 
+/**
+ * "İndir" bağlantısı. Video başka bir alan adında (R2) durduğu için tarayıcı `download`
+ * özelliğini yok sayar ve videoyu aynı sekmede açar; bu adres dosyayı doğrudan indirtir,
+ * sayfadan çıkılmaz. Paylaşılan adresler oynatılabilir kalsın diye yalnızca İndir'de kullanılır.
+ */
+export function downloadFileUrl(sourceUrl: string): string {
+  const outputId = sourceUrl.split(/[?#]/)[0].match(/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.mp4)?$/i)?.[1]
+  return outputId ? `${API_BASE_URL}/api/video/download/${outputId}?attachment=true` : absoluteApiUrl(sourceUrl)
+}
+
 // ═══════════════════════════ AUTH API ═══════════════════════════
 
 function getAuthHeaders(): HeadersInit {

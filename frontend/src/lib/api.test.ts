@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { absoluteApiUrl, processRecordings, processVideo, forgotPassword, resetPassword } from './api'
+import { absoluteApiUrl, downloadFileUrl, processRecordings, processVideo, forgotPassword, resetPassword } from './api'
 
 const queuedJob = {
   job_id: 'job-1',
@@ -117,5 +117,22 @@ describe('storage download URLs', () => {
     expect(absoluteApiUrl('/api/video/download/output-1')).toMatch(
       /\/api\/video\/download\/output-1$/,
     )
+  })
+})
+
+describe('downloadFileUrl', () => {
+  const id = '27542d91-fc2a-4630-8466-982257842773'
+  const expected = absoluteApiUrl(`/api/video/download/${id}?attachment=true`)
+
+  it('turns a signed storage link into a link that saves the file', () => {
+    expect(downloadFileUrl(`https://x.r2.cloudflarestorage.com/media/${id}.mp4?X-Amz-Signature=abc`)).toBe(expected)
+  })
+
+  it('handles the local download address', () => {
+    expect(downloadFileUrl(`/api/video/download/${id}`)).toBe(expected)
+  })
+
+  it('leaves an unknown address as it is', () => {
+    expect(downloadFileUrl('https://example.com/video.mp4')).toBe('https://example.com/video.mp4')
   })
 })

@@ -240,6 +240,7 @@ async def preview_video(video_id: str) -> FileResponse:
 @router.get("/download/{output_video_id}", response_model=None)
 async def download_video(
     output_video_id: str,
+    attachment: bool = False,
     db: Session = Depends(get_db),
     current_user: models_db.User | None = Depends(get_current_user_optional),
 ) -> FileResponse | RedirectResponse:
@@ -247,6 +248,7 @@ async def download_video(
     export = db.query(models_db.DubbingExport).filter(
         models_db.DubbingExport.output_video_id == safe_id
     ).first()
+    project = None
     if export is not None:
         project = db.query(models_db.DubbingProject).filter(
             models_db.DubbingProject.id == export.project_id
@@ -276,7 +278,7 @@ async def download_video(
             path,
             media_type="video/mp4",
             filename=filename,
-            content_disposition_type="inline",
+            content_disposition_type="attachment" if attachment else "inline",
         )
     except HTTPException as local_error:
         from backend.services.storage_provider import get_storage_provider
@@ -284,7 +286,12 @@ async def download_video(
         object_key = f"{safe_id}.mp4"
         provider = get_storage_provider()
         if provider.provider_name == "s3" and provider.file_exists(object_key):
-            remote_url = provider.get_public_url(object_key)
+            remote_url = provider.get_public_url(
+                object_key,
+                storage_service.safe_download_name(project.title if project else "dublajlab")
+                if attachment
+                else None,
+            )
             if remote_url:
                 return RedirectResponse(remote_url, status_code=307)
         raise local_error
