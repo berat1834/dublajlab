@@ -203,6 +203,8 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                 ),
               )
             : t('library.retention_permanent')
+          // A dub hidden after a report is not on the Dubs page, whatever its visibility says.
+          const isListed = project.visibility === 'public' && project.moderation_status === 'visible'
           const dateStr = new Date(project.created_at).toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US', {
             day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
           })
@@ -214,7 +216,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                   <VideoThumbnail
                     sourceUrl={mediaUrl}
                     title={project.title}
-                    onOpen={() => setPreview({ sourceUrl: mediaUrl, title: project.title, retentionLabel, projectId: project.id, isPublic: project.visibility === 'public' })}
+                    onOpen={() => setPreview({ sourceUrl: mediaUrl, title: project.title, retentionLabel, projectId: project.id, isPublic: isListed })}
                   />
                 ) : (
                   <div className="grid aspect-video place-items-center rounded-xl bg-black/40">
@@ -274,8 +276,10 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                   )}
                   {project.status === 'completed' && relatedExport && (
                     <span className="flex items-center gap-1.5">
-                      {project.visibility === 'public' ? <Globe className="h-4 w-4 text-lime-400" /> : <Lock className="h-4 w-4" />}
-                      {project.visibility === 'public' ? t('library.state_public') : t('library.state_private')}
+                      {isListed ? <Globe className="h-4 w-4 text-lime-400" /> : <Lock className="h-4 w-4" />}
+                      {project.moderation_status !== 'visible'
+                        ? t('library.state_hidden')
+                        : isListed ? t('library.state_public') : t('library.state_private')}
                     </span>
                   )}
                   {/* The privacy text promises the deletion date is shown here. */}
@@ -315,7 +319,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                       )}
                       <button
                         type="button"
-                        onClick={() => setPreview({ sourceUrl: mediaUrl, title: project.title, retentionLabel, projectId: project.id, isPublic: project.visibility === 'public' })}
+                        onClick={() => setPreview({ sourceUrl: mediaUrl, title: project.title, retentionLabel, projectId: project.id, isPublic: isListed })}
                         className="flex min-w-0 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-center text-sm font-bold text-zinc-200 transition hover:bg-white/10"
                       >
                         <Play className="h-4 w-4 fill-current" />

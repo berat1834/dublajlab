@@ -43,6 +43,7 @@ import { PlatformFooter } from './components/PlatformFooter'
 import { HowToModal } from './components/HowToModal'
 import { ShowcaseDubs } from './components/ShowcaseDubs'
 import { DailyDub } from './components/DailyDub'
+import { DailyProgress } from './components/DailyProgress'
 import { LoginRequired } from './components/LoginRequired'
 import { EthicsNotice } from './components/EthicsNotice'
 import { SceneDetail } from './components/SceneDetail'
@@ -1690,9 +1691,9 @@ function App() {
                   {currentUser ? (
                     // A member's dub is private: its video link opens only for its owner.
                     // Publishing it in the library gives a page anyone can open.
-                    <button onClick={() => setActiveTab('library')} className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-lime/25 bg-lime/10 px-3 py-2.5 text-[11px] font-bold text-lime transition hover:bg-lime/20">
-                      <Share2 className="h-3.5 w-3.5" /> {t('studio.export.share_from_library')}
-                    </button>
+                    <p className="col-span-2 flex items-center justify-center gap-1.5 text-center text-[11px] text-zinc-400">
+                      <Share2 className="h-3.5 w-3.5 shrink-0 text-lime" /> {t('studio.export.share_from_library')}
+                    </p>
                   ) : (
                     <>
                       <button onClick={() => void shareOutput()} className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl border border-lime/25 bg-lime/10 px-3 py-2.5 text-[11px] font-bold text-lime transition hover:bg-lime/20">
@@ -1763,7 +1764,12 @@ function App() {
           ) : !currentUser && PRIVATE_TABS.has(activeTab) ? (
             <LoginRequired checking={!sessionChecked} setActiveTab={setActiveTab} />
           ) : activeTab === 'library' ? (
-            <UserLibrary onToast={showToast} setActiveTab={setActiveTab} />
+            <>
+              <UserLibrary onToast={showToast} setActiveTab={setActiveTab} />
+              {/* Personal progress lives with the user's own dubs, not on the weekly pick page;
+                  below them, so the dubs stay the first thing on the page. */}
+              <DailyProgress />
+            </>
           ) : activeTab === 'admin' ? (
             currentUser?.role === 'admin' ? (
               <AdminMfaGate mfaEnabled={currentUser.mfa_enabled} onSetup={() => setActiveTab('account')}>

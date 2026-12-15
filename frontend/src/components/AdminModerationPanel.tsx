@@ -137,7 +137,8 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     {report.project_owner_name && <p className="mt-1 text-xs text-zinc-400">{t('mod.owner')} {report.project_owner_name}</p>}
                     <p className="mt-1 font-mono text-[10px] text-zinc-500" title={report.project_id}>{report.project_id.split('-')[0]}...</p>
                     {/* The admin must see the dub before hiding or dismissing it. */}
-                    {!report.content_deleted_at && (
+                    {/* The Dubs page shows only visible public dubs; a hidden one would not open. */}
+                    {!report.content_deleted_at && !report.project_hidden && (
                       <a href={`/dublajlar?dub=${encodeURIComponent(report.project_id)}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-bold text-lime underline">
                         {t('mod.view_content')}
                       </a>

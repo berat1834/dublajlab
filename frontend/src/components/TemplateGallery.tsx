@@ -231,13 +231,14 @@ export function TemplateGallery({
               <button
                 type="button"
                 onClick={() => onSelect(template.id)}
-                aria-label={`${titleText}: ${t('templates.preview')}`}
+                aria-label={`${titleText}: ${t(compact ? 'templates.dub' : 'templates.preview')}`}
                 className={`${thumbClass(template.category)} group relative flex aspect-[12/5] w-full cursor-pointer items-center justify-center overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime`}
               >
                 <TemplateCardMedia template={template} />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/25" />
                 <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm transition group-hover:bg-lime group-hover:text-ink">
-                  <Play className="h-3 w-3 fill-current" aria-hidden="true" /> {t('templates.preview')}
+                  {/* In the studio a click loads the scene for dubbing, so it says that. */}
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" /> {t(compact ? 'templates.dub' : 'templates.preview')}
                 </span>
                 {/* Duration badge */}
                 <span className="absolute bottom-2 right-2 z-10 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white backdrop-blur-sm">

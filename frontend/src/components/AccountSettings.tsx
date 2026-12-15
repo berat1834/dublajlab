@@ -7,7 +7,6 @@ import { markOAuthStarted } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
 import { AdminMfaSettings } from './AdminMfaSettings'
-import { StudioLocationCard } from './StudioLocationCard'
 
 interface AccountSettingsProps {
   currentUser: UserType
@@ -60,8 +59,8 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
   const handleResendVerification = async () => {
     setIsSendingVerification(true)
     try {
-      const response = await resendVerification(currentUser.email)
-      onToast(response.message || t('account.verification_sent'), 'success')
+      await resendVerification(currentUser.email)
+      onToast(t('account.verification_sent'), 'success')
     } catch (err: unknown) {
       onToast(err instanceof Error ? err.message : t('account.err_generic'), 'error')
     } finally {
@@ -227,8 +226,6 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
             )}
           </div>
         )}
-
-        <StudioLocationCard />
 
         {/* Security & Danger Zone */}
         <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6 mt-8">

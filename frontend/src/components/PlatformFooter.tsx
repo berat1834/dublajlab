@@ -10,7 +10,7 @@ interface PlatformFooterProps {
   handleLegalLink: (pageId: LegalPageId) => void
   setShowHowTo: (show: boolean) => void
   currentUser?: User | null
-  onToast: (message: string, kind?: ToastKind) => void
+  onToast?: (message: string, kind?: ToastKind) => void
 }
 
 export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, currentUser }: PlatformFooterProps) {

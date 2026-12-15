@@ -26,6 +26,8 @@ const PATH_ALIASES: Record<string, Tab> = {
   '/oauth-callback': 'play',
   // Sayfanın eski adresi; paylaşılmış bağlantılar çalışmaya devam eder.
   '/gunun-dublaji': 'daily',
+  // The unfinished public profile was removed; old links open the account page.
+  '/profil': 'account',
   '/membership': 'membership',
   '/membership/success': 'membership',
 }
