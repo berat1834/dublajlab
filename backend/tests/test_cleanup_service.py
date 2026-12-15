@@ -96,3 +96,37 @@ def test_cleanup_fails_closed_when_retention_lookup_fails(tmp_path: Path, monkey
         CleanupService((tmp_path,)).cleanup_old_files(older_than_hours=24)
 
     assert old_file.exists()
+
+
+def test_failed_remote_delete_does_not_stop_local_cleanup(tmp_path: Path, db_session, monkeypatch) -> None:
+    from backend.models_db import DubbingExport
+
+    db_session.add(DubbingExport(
+        project_id=str(uuid4()),
+        output_video_id=str(uuid4()),
+        retention_expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
+    ))
+    db_session.add(DubbingExport(
+        project_id=str(uuid4()),
+        output_video_id=str(uuid4()),
+        retention_expires_at=datetime.now(timezone.utc) - timedelta(days=30),
+    ))
+    db_session.commit()
+    old_upload = tmp_path / "old.mp4"
+    old_upload.write_bytes(b"old")
+    old_time = time.time() - 48 * 3600
+    os.utime(old_upload, (old_time, old_time))
+
+    provider = MagicMock(provider_name="s3")
+    provider.delete_file.return_value = False  # R2 is having a bad moment
+    import backend.database
+    from backend.tests.conftest import TestingSessionLocal
+    monkeypatch.setattr(backend.database, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr("backend.services.storage_provider.get_storage_provider", lambda: provider)
+
+    result = CleanupService((tmp_path,)).cleanup_old_files(older_than_hours=24)
+
+    assert result.deleted_files == 1
+    assert not old_upload.exists()
+    # The export that expired a month ago is no longer asked about every hour.
+    assert provider.delete_file.call_count == 1

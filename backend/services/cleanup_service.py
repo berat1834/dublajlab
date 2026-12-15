@@ -5,7 +5,7 @@ import logging
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from backend.config import (
     AUDIO_DIR,
@@ -21,6 +21,8 @@ from backend.config import (
 
 
 logger = logging.getLogger("dublajlab")
+# Expired exports are deleted from object storage during this long after expiry.
+REMOTE_DELETE_RETRY_WINDOW = timedelta(days=7)
 
 CLEANUP_START_DELAY_SECONDS = 60
 CLEANUP_INTERVAL_SECONDS = 3600
@@ -80,8 +82,12 @@ class CleanupService:
                 (models_db.DubbingExport.retention_expires_at.is_(None))
             ).all()
             active_output_ids = {e[0] for e in active_exports if e[0]}
+            # Only recently expired exports: older ones were already removed (or
+            # retried every hour for a week); asking R2 about all of them forever
+            # would grow with every dub ever made.
             expired_exports = db.query(models_db.DubbingExport.output_video_id).filter(
-                models_db.DubbingExport.retention_expires_at <= now_dt
+                models_db.DubbingExport.retention_expires_at <= now_dt,
+                models_db.DubbingExport.retention_expires_at > now_dt - REMOTE_DELETE_RETRY_WINDOW,
             ).all()
             expired_output_ids = {e[0] for e in expired_exports if e[0]}
         finally:
@@ -94,10 +100,10 @@ class CleanupService:
         provider = get_storage_provider()
         if provider.provider_name == "s3":
             for output_id in expired_output_ids:
+                # One failed delete must not stop the cleanup of the local volume;
+                # it is tried again in the next run.
                 if not provider.delete_file(f"{output_id}.mp4"):
-                    raise RuntimeError(
-                        f"Expired export could not be removed from object storage: {output_id}"
-                    )
+                    logger.error("Expired export could not be removed from object storage: %s", output_id)
 
         for directory in self.directories:
             if not directory.is_dir():
@@ -124,9 +130,9 @@ class CleanupService:
                     if is_output_directory and provider.provider_name == "s3":
                         file_id = path.stem
                         if file_id not in expired_output_ids and not provider.delete_file(path.name):
-                            raise RuntimeError(
-                                f"Old output could not be removed from object storage: {path.name}"
-                            )
+                            # Keep the local copy so the next run tries R2 again.
+                            logger.error("Old output could not be removed from object storage: %s", path.name)
+                            continue
                     path.unlink()
                     deleted_files += 1
                     freed_bytes += stat.st_size

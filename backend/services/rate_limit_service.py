@@ -148,6 +148,9 @@ def resolve_client_ip(request: Request, trust_proxy_headers: bool = False) -> st
 export_rate_limiter = DailyExportRateLimiter()
 
 
+USER_EXPORT_NAMESPACE = "userexport"
+
+
 async def enforce_user_export_limit(current_user: object) -> None:
     """Applies the daily export quota of signed-in accounts without VIP."""
 
@@ -162,7 +165,7 @@ async def enforce_user_export_limit(current_user: object) -> None:
     result = await export_rate_limiter.consume(
         str(user_id),
         limit,
-        namespace="userexport",
+        namespace=USER_EXPORT_NAMESPACE,
     )
     if result.allowed:
         return

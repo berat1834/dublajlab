@@ -93,6 +93,17 @@ def test_failed_dub_gives_the_daily_use_back(ai_jobs, monkeypatch, auth_headers_
     assert [_post(headers).status_code for _ in range(4)] == [202, 202, 202, 429]
 
 
+def test_full_export_quota_does_not_use_up_ai_dubs(ai_jobs, monkeypatch, auth_headers_factory) -> None:
+    """A request refused by the export limit must not take one of the 3 AI dubs."""
+    monkeypatch.setenv("BETA_ACCESS", "true")
+    monkeypatch.setenv("USER_DAILY_EXPORT_LIMIT", "1")
+    headers = auth_headers_factory()
+    assert [_post(headers).status_code for _ in range(4)] == [202, 429, 429, 429]
+
+    monkeypatch.setenv("USER_DAILY_EXPORT_LIMIT", "10")
+    assert [_post(headers).status_code for _ in range(3)] == [202, 202, 429]
+
+
 @pytest.mark.asyncio
 async def test_spent_budget_switches_only_limited_jobs_to_edge(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")

@@ -30,6 +30,7 @@ from backend.services.job_service import (
 )
 from backend.services.rate_limit_service import (
     AI_DUB_NAMESPACE,
+    USER_EXPORT_NAMESPACE,
     enforce_beta_ai_limit,
     enforce_public_demo_export_limit,
     export_rate_limiter,
@@ -137,6 +138,7 @@ async def run_ai_job_with_db(
             job = await job_registry.get(job_id)
             if job is None or job.status != "completed":
                 await export_rate_limiter.refund(str(refund_user_id), namespace=AI_DUB_NAMESPACE)
+                await export_rate_limiter.refund(str(refund_user_id), namespace=USER_EXPORT_NAMESPACE)
 
 
 async def run_recording_job_with_db(
@@ -311,23 +313,30 @@ async def create_ai_job(
     ensure_export_capacity()
     if not vip_enabled:
         await enforce_beta_ai_limit(current_user)
-    await enforce_public_demo_export_limit(request, current_user)
-    job = await job_registry.create("AI dublaj export sırasına alındı.")
+    try:
+        await enforce_public_demo_export_limit(request, current_user)
+        job = await job_registry.create("AI dublaj export sırasına alındı.")
 
-    project_id = None
-    if current_user:
-        project = models_db.DubbingProject(
-            user_id=current_user.id,
-            source_type="template" if template else "upload",
-            template_id=template.id if template else None,
-            title=template.title if template else title_from_filename(metadata, "AI Dublaj Projesi"),
-            duration_seconds=str(metadata.get("duration_seconds", "")),
-            status="processing"
-        )
-        db.add(project)
-        db.commit()
-        db.refresh(project)
-        project_id = project.id
+        project_id = None
+        if current_user:
+            project = models_db.DubbingProject(
+                user_id=current_user.id,
+                source_type="template" if template else "upload",
+                template_id=template.id if template else None,
+                title=template.title if template else title_from_filename(metadata, "AI Dublaj Projesi"),
+                duration_seconds=str(metadata.get("duration_seconds", "")),
+                status="processing"
+            )
+            db.add(project)
+            db.commit()
+            db.refresh(project)
+            project_id = project.id
+    except BaseException:
+        # No dub was started, so the AI dub taken above is given back
+        # (e.g. the daily export limit was already reached).
+        if not vip_enabled:
+            await export_rate_limiter.refund(str(current_user.id), namespace=AI_DUB_NAMESPACE)
+        raise
 
     background_tasks.add_task(
         run_ai_job_with_db,
