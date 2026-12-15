@@ -68,7 +68,7 @@ describe('AiTimelineEditor', () => {
       setTextareaValue(textareas[0], 'Sincap: Bugün bu kelebek benim!')
       setTextareaValue(textareas[1], 'Tavşan: Ne yapıyorsunuz siz?!')
     })
-    const startHere = [...container.querySelectorAll('button')].filter((button) => button.textContent?.includes('Şu anki an'))
+    const startHere = [...container.querySelectorAll('button')].filter((button) => button.textContent?.includes('Videonun durduğu saniyeden başlat'))
     await act(async () => startHere[1].click())
 
     const [lines, valid] = onChange.mock.calls[onChange.mock.calls.length - 1]

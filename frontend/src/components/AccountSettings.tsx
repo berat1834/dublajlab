@@ -1,6 +1,6 @@
 import type { ToastKind } from './AppToast'
 import { useState } from 'react'
-import { User, Shield, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond, Fingerprint } from 'lucide-react'
+import { User, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond, Fingerprint } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
 import { deleteAccount, forgotPassword, updateProfile } from '../lib/api'
 import { markOAuthStarted } from '../lib/session'
@@ -169,15 +169,6 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
               <p className="text-xs text-zinc-500 mt-2">{t('account.username_hint')}</p>
             </div>
             <div>
-              <label className="block text-sm font-bold text-zinc-300 mb-2">{t('account.bio')}</label>
-              <textarea 
-                placeholder={t("account.bio_placeholder")}
-                disabled
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-zinc-500 font-medium h-24 resize-none cursor-not-allowed"
-              ></textarea>
-              <p className="text-xs text-amber-400/80 mt-2">{t('account.coming_soon')}</p>
-            </div>
-            <div>
               <label className="block text-sm font-bold text-zinc-300 mb-2">{t('account.avatar')}</label>
               <input 
                 type="text" 
@@ -209,30 +200,8 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
           </div>
         </div>
 
-        {/* Privacy & Discord */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-white/10 bg-[#0f0f0f] p-6 flex flex-col justify-between">
-            <div>
-              <h3 className="text-lg font-bold text-white flex items-center gap-2 mb-2">
-                <Shield className="h-5 w-5 text-lime-400" /> Gizlilik
-              </h3>
-              <p className="text-sm text-zinc-400 mb-6">{t('account.privacy_desc')}</p>
-            </div>
-            <div className="flex items-center justify-between p-4 rounded-xl bg-black border border-white/10">
-              <div>
-                <div className="font-bold text-white text-sm">{t('account.hide_account')}</div>
-                <div className="text-xs text-zinc-500">{t('account.only_you')}</div>
-              </div>
-              <button
-                disabled
-                aria-label={t('account.coming_soon')}
-                className="w-12 h-6 rounded-full relative bg-zinc-800 opacity-60 cursor-not-allowed"
-              >
-                <div className="absolute top-1 left-1 w-4 h-4 rounded-full bg-black"></div>
-              </button>
-            </div>
-          </div>
-
+        {/* Discord: shown only once Discord sign-in works. (Hiding the account is not built yet, so it is not shown.) */}
+        {(discordAuthEnabled || currentUser.discord_linked) && (
           <div className="rounded-2xl border border-[#5865F2]/20 bg-[#0f0f0f] p-6 flex flex-col justify-between relative overflow-hidden">
             <div className="absolute -right-10 -top-10 w-40 h-40 bg-[#5865F2]/10 blur-3xl rounded-full pointer-events-none"></div>
             <div>
@@ -246,12 +215,12 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
                 <MessageSquare className="h-4 w-4 text-[#5865F2]" /> {currentUser.display_name} {t('account.connected')}
               </div>
             ) : (
-              <button disabled={!discordAuthEnabled} title={!discordAuthEnabled ? t('auth.discord_unavailable') : undefined} onClick={handleDiscordConnect} className="w-full py-3 rounded-xl bg-[#5865F2] text-white text-sm font-bold hover:bg-[#4752C4] transition flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#5865F2]">
-                <MessageSquare className="h-4 w-4" /> {discordAuthEnabled ? t('account.connect_discord') : t('auth.discord_unavailable')}
+              <button onClick={handleDiscordConnect} className="w-full py-3 rounded-xl bg-[#5865F2] text-white text-sm font-bold hover:bg-[#4752C4] transition flex items-center justify-center gap-2">
+                <MessageSquare className="h-4 w-4" /> {t('account.connect_discord')}
               </button>
             )}
           </div>
-        </div>
+        )}
 
         <StudioLocationCard />
 

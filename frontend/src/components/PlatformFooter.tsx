@@ -49,7 +49,8 @@ export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, cu
               {t('footer.desc')}
             </p>
             <div className="mt-6 flex items-center gap-4 text-zinc-400">
-              {socialLinks.map((social, index) => (
+              {/* Only accounts that exist are shown; a list of dead "X IG DC IN" letters confused people. */}
+              {socialLinks.filter((social) => social.url).map((social, index) => (
                 social.url ? (
                   <a key={index} href={social.url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label={social.ariaLabel}>
                     {social.label}

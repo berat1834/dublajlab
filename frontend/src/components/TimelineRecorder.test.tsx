@@ -95,7 +95,7 @@ it('offers nothing when the recording already matches the slot', async () => {
 it('moves a line to the current video second without cutting its recording', async () => {
   await record(8)
   video.currentTime = 7
-  await act(async () => button('Şu anki an')?.click())
+  await act(async () => button('Videonun durduğu saniyeden başlat')?.click())
   expect(times()).toEqual([7, 15])
 })
 
