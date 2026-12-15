@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 
 # Above this many keys, expired ones are dropped before a new one is added.
 PRUNE_AT_KEYS = 5000
+PRUNE_EVERY_SECONDS = 60
 
 
 class AuthAttemptLimiter:
@@ -25,6 +26,7 @@ class AuthAttemptLimiter:
         self.detail = detail
         self._attempts: dict[str, deque[float]] = {}
         self._lock = RLock()
+        self._pruned_at = 0.0
 
     def _trim(self, attempts: deque[float], now: float) -> deque[float]:
         cutoff = now - self.window_seconds
@@ -54,7 +56,9 @@ class AuthAttemptLimiter:
     def record_failure(self, key: str) -> None:
         now = time()
         with self._lock:
-            if len(self._attempts) >= PRUNE_AT_KEYS:
+            # At most once a minute, so many live keys cannot make every attempt slow.
+            if len(self._attempts) >= PRUNE_AT_KEYS and now - self._pruned_at >= PRUNE_EVERY_SECONDS:
+                self._pruned_at = now
                 self._prune(now)
             self._trim(self._attempts.setdefault(key, deque()), now).append(now)
 

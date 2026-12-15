@@ -390,10 +390,10 @@ export async function login(email: string, password: string): Promise<AuthRespon
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
+  // request(): offline gives the plain "could not reach the server" text, not "Failed to fetch".
+  await request<{ message: string }>(`${API_BASE_URL}/api/auth/logout`, {
     method: 'POST',
   })
-  await parseResponse<{ message: string }>(response)
   clearAdminMfaSession()
   localStorage.removeItem('token')
 }

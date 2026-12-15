@@ -85,10 +85,11 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
   const handleLogout = async () => {
     try {
       await logout()
-    } catch {
+    } catch (error) {
       // The session cookie is still valid on the server: saying "logged out" here
       // would leave the account open on a shared computer.
-      onToast?.(t('nav.logout_failed'), 'error')
+      const offline = error instanceof Error && error.message === t('api.network_error')
+      onToast?.(offline || !(error instanceof Error) || !error.message ? t('nav.logout_failed') : error.message, 'error')
       return
     }
     clearAdminMfaSession()
