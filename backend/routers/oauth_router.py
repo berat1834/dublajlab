@@ -3,7 +3,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 import httpx
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlencode, urlsplit
 import logging
 import base64
@@ -139,6 +139,36 @@ def _frontend_redirect(origin: str | None, token: str) -> RedirectResponse:
     return response
 
 
+def _frontend_failure(origin: str | None, reason: str) -> RedirectResponse:
+    """Back to the app without a session (sign-in cancelled or account disabled)."""
+    frontend_url = origin or get_frontend_url()
+    if frontend_url == MOBILE_OAUTH_CALLBACK:
+        location = f"{MOBILE_OAUTH_CALLBACK}?{urlencode({'error': reason})}"
+    else:
+        location = f"{frontend_url}/giris?{urlencode({'oauth_error': reason})}"
+    response = RedirectResponse(location)
+    response.delete_cookie(OAUTH_STATE_COOKIE, path="/api/auth")
+    return response
+
+
+def _link_social_account(user: models_db.User, provider_field: str, provider_id: str) -> None:
+    """Link a Google/Discord login to the account with the same e-mail address.
+
+    The provider has proved that the person owns the address. If the account
+    was never verified, someone else may have registered that address with a
+    password first; that password must stop working (pre-account takeover).
+    """
+    if not user.email_verified:
+        user.password_hash = None
+        user.password_reset_token_hash = None
+        user.password_reset_expires_at = None
+        user.password_changed_at = datetime.now(timezone.utc)
+    setattr(user, provider_field, provider_id)
+    user.email_verified = True
+    user.email_verification_token_hash = None
+    user.email_verification_expires_at = None
+
+
 def _oauth_login_redirect(url: str, nonce: str) -> RedirectResponse:
     response = RedirectResponse(url)
     response.set_cookie(
@@ -183,11 +213,16 @@ async def google_login(request: Request, return_to: str | None = None):
     )
 
 @router.get("/google/callback")
-async def google_callback(request: Request, code: str, state: str | None = None, db: Session = Depends(get_db)):
+async def google_callback(
+    request: Request, code: str | None = None, state: str | None = None, db: Session = Depends(get_db)
+):
     if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
         raise HTTPException(status_code=500, detail="Google OAuth yapılandırılmamış.")
         
     origin = _verified_callback_origin(request, state)
+    if not code:
+        # The user pressed "Cancel" on Google's consent screen.
+        return _frontend_failure(origin, "cancelled")
     redirect_uri = request.url_for("google_callback")
     
     async with httpx.AsyncClient() as client:
@@ -235,11 +270,10 @@ async def google_callback(request: Request, code: str, state: str | None = None,
         db.add(user)
         db.commit()
         db.refresh(user)
+    elif not user.is_active:
+        return _frontend_failure(origin, "account_disabled")
     elif not user.google_id or not user.email_verified:
-        user.google_id = google_id
-        user.email_verified = True
-        user.email_verification_token_hash = None
-        user.email_verification_expires_at = None
+        _link_social_account(user, "google_id", google_id)
         db.commit()
 
     grant_configured_admin_role(user, db)
@@ -274,13 +308,17 @@ async def discord_login(request: Request, return_to: str | None = None):
     )
 
 @router.get("/discord/callback")
-async def discord_callback(request: Request, code: str, state: str | None = None, db: Session = Depends(get_db)):
+async def discord_callback(
+    request: Request, code: str | None = None, state: str | None = None, db: Session = Depends(get_db)
+):
     if not config.discord_oauth_enabled():
         raise HTTPException(status_code=503, detail="Discord ile giriş geçici olarak kullanılamıyor.")
     if not DISCORD_CLIENT_ID or not DISCORD_CLIENT_SECRET:
         raise HTTPException(status_code=500, detail="Discord OAuth yapılandırılmamış.")
         
     origin = _verified_callback_origin(request, state)
+    if not code:
+        return _frontend_failure(origin, "cancelled")
     redirect_uri = request.url_for("discord_callback")
     
     async with httpx.AsyncClient() as client:
@@ -330,11 +368,10 @@ async def discord_callback(request: Request, code: str, state: str | None = None
         db.add(user)
         db.commit()
         db.refresh(user)
+    elif not user.is_active:
+        return _frontend_failure(origin, "account_disabled")
     elif not user.discord_id or not user.email_verified:
-        user.discord_id = discord_id
-        user.email_verified = True
-        user.email_verification_token_hash = None
-        user.email_verification_expires_at = None
+        _link_social_account(user, "discord_id", discord_id)
         db.commit()
 
     grant_configured_admin_role(user, db)

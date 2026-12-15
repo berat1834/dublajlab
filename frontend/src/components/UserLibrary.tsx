@@ -81,8 +81,8 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
     try {
       const updated = await updateProjectVisibility(project.id, newVisibility)
       setProjects(projects.map(p => p.id === project.id ? updated : p))
-      // Yayınlanan dublajın saklama süresi uzar; ekrandaki tarih yenilenir.
-      if (newVisibility === 'public') getUserExports().then(setExports).catch(() => {})
+      // Yayınlanınca saklama süresi uzar, ücretsiz hesapta gizlenince kısalır; ekrandaki tarih yenilenir.
+      getUserExports().then(setExports).catch(() => {})
       onToast(newVisibility === 'public' ? t('library.made_public') : t('library.made_private'))
     } catch (err: unknown) {
       if (err instanceof Error) {

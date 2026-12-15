@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
@@ -164,7 +165,12 @@ def register(request: Request, user: schemas.UserCreate, db: Session = Depends(g
         email_verified=not verification_required,
     )
     db.add(new_user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # The same address was registered at the same moment (double click).
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Bu e-posta adresi zaten kullanımda.") from None
     if verification_required:
         _send_account_verification(request=request, user=new_user, db=db)
     db.commit()
@@ -262,10 +268,18 @@ PASSWORD_POLICY_MESSAGES_EN = {
 }
 
 
+def _deliver_password_reset(**email: object) -> None:
+    try:
+        send_password_reset_email(**email)
+    except (EmailDeliveryConfigurationError, OSError, httpx.HTTPError):
+        logger.exception("Password reset email delivery failed")
+
+
 @router.post("/forgot-password", response_model=schemas.MessageResponse)
 def forgot_password(
     request: Request,
     payload: schemas.PasswordResetRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     generic_message = (
@@ -310,19 +324,16 @@ def forgot_password(
     # The token lives in the URL fragment so it never reaches server or CDN
     # logs and is not leaked through the Referer header.
     reset_url = f"{config.frontend_url()}/parola-sifirla#reset_token={raw_token}"
-    try:
-        send_password_reset_email(
-            recipient=user.email,
-            display_name=user.display_name,
-            reset_url=reset_url,
-            ttl_minutes=config.password_reset_ttl_minutes(),
-            language=payload.language,
-        )
-    except (EmailDeliveryConfigurationError, OSError, httpx.HTTPError):
-        db.rollback()
-        logger.exception("Password reset email delivery failed")
-        return schemas.MessageResponse(message=generic_message)
     db.commit()
+    # Sent after the reply: a registered address must not answer slower than an unknown one.
+    background_tasks.add_task(
+        _deliver_password_reset,
+        recipient=user.email,
+        display_name=user.display_name,
+        reset_url=reset_url,
+        ttl_minutes=config.password_reset_ttl_minutes(),
+        language=payload.language,
+    )
     return schemas.MessageResponse(message=generic_message)
 
 

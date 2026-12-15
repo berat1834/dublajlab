@@ -207,3 +207,34 @@ async def test_discord_oauth_can_be_paused(monkeypatch):
         await oauth_router.discord_login(None)
 
     assert exc_info.value.status_code == 503
+
+
+def test_social_login_ends_a_password_set_before_the_address_was_verified():
+    """Pre-account takeover: someone registered the victim's address with a password first."""
+    from backend.models_db import User
+
+    squatted = User(email="kurban@example.com", display_name="x", password_hash="attacker", email_verified=False)
+    oauth_router._link_social_account(squatted, "google_id", "g-1")
+    assert squatted.password_hash is None
+    assert squatted.password_changed_at is not None
+    assert (squatted.google_id, squatted.email_verified) == ("g-1", True)
+
+    owner = User(email="sahip@example.com", display_name="y", password_hash="own", email_verified=True)
+    oauth_router._link_social_account(owner, "discord_id", "d-1")
+    assert owner.password_hash == "own"
+    assert owner.discord_id == "d-1"
+
+
+@pytest.mark.asyncio
+async def test_cancelled_google_sign_in_returns_to_the_login_page(monkeypatch):
+    monkeypatch.setattr(oauth_router, "GOOGLE_CLIENT_ID", "id")
+    monkeypatch.setattr(oauth_router, "GOOGLE_CLIENT_SECRET", "secret")
+    monkeypatch.setattr(oauth_router.config, "allowed_origins", lambda: ["https://www.dublajlab.com.tr"])
+    state = oauth_router._encode_state("https://www.dublajlab.com.tr", "nonce")
+
+    class RequestStub:
+        cookies = {oauth_router.OAUTH_STATE_COOKIE: "nonce"}
+
+    response = await oauth_router.google_callback(RequestStub(), code=None, state=state, db=None)
+    assert response.headers["location"] == "https://www.dublajlab.com.tr/giris?oauth_error=cancelled"
+    assert "dublajlab_session=" not in response.headers.get("set-cookie", "")

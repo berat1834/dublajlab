@@ -52,6 +52,14 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
     }
   }, [setActiveTab, mode])
 
+  // Google/Discord sends the user back here when sign-in was cancelled or the account is closed.
+  useEffect(() => {
+    const oauthError = new URLSearchParams(window.location.search).get('oauth_error')
+    if (oauthError !== 'cancelled' && oauthError !== 'account_disabled') return
+    onToast(t(oauthError === 'cancelled' ? 'auth.oauth_cancelled' : 'auth.account_disabled'))
+    window.history.replaceState({}, document.title, window.location.pathname)
+  }, [onToast, t])
+
   // Email verification ve reset token parametrelerini yakala
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search)

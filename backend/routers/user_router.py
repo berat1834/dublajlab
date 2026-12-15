@@ -126,10 +126,16 @@ def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get
     if body.confirmation.strip() != (current_user.display_name or "").strip():
         raise HTTPException(status_code=400, detail="Kullanıcı adı eşleşmiyor.")
 
-    if current_user.password_hash and (
-        not body.password or not verify_password(body.password, current_user.password_hash)
-    ):
-        raise HTTPException(status_code=400, detail="Geçersiz şifre.")
+    if current_user.password_hash:
+        # A stolen session must not be a way to guess the password without limit.
+        from backend.services.auth_rate_limit_service import auth_attempt_limiter
+
+        limiter_key = f"delete-account:{current_user.id}"
+        auth_attempt_limiter.enforce(limiter_key)
+        if not body.password or not verify_password(body.password, current_user.password_hash):
+            auth_attempt_limiter.record_failure(limiter_key)
+            raise HTTPException(status_code=400, detail="Geçersiz şifre.")
+        auth_attempt_limiter.clear(limiter_key)
 
     projects = db.query(models_db.DubbingProject).filter(
         models_db.DubbingProject.user_id == current_user.id
