@@ -153,3 +153,51 @@ def test_real_ffmpeg_subtitle_only_export_keeps_original_audio(tmp_path: Path) -
     assert output_info.has_audio is True
     assert output_info.duration_seconds == pytest.approx(2, abs=0.15)
 
+
+
+def test_fit_audio_trims_tts_silence_before_speeding_up(tmp_path: Path) -> None:
+    service = FFmpegService()
+    availability = service.check_availability()
+    if not availability.available:
+        pytest.skip(availability.message)
+
+    # 0.3 s silence + 1.0 s "speech" + 1.0 s silence, like an Edge TTS line.
+    source = tmp_path / "line.mp3"
+    run_command(
+        [
+            availability.ffmpeg_path or "ffmpeg", "-y",
+            "-f", "lavfi", "-i", "sine=frequency=300:duration=1",
+            "-af", "adelay=300|300,apad=pad_dur=1",
+            "-c:a", "libmp3lame", str(source),
+        ]
+    )
+    assert service.audio_duration(source) > 2.0
+
+    fitted = tmp_path / "line.wav"
+    duration = service.fit_audio(source, 1.5, fitted)
+
+    # Only the silence is removed: the speech fits without a speed-up.
+    assert 1.0 <= duration <= 1.25
+    assert abs(service.audio_duration(fitted) - duration) < 0.1
+    assert not (tmp_path / "line-trim.wav").exists()
+
+
+def test_fit_audio_keeps_a_silent_line(tmp_path: Path) -> None:
+    service = FFmpegService()
+    availability = service.check_availability()
+    if not availability.available:
+        pytest.skip(availability.message)
+
+    source = tmp_path / "silent.mp3"
+    run_command(
+        [
+            availability.ffmpeg_path or "ffmpeg", "-y",
+            "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "1",
+            "-c:a", "libmp3lame", str(source),
+        ]
+    )
+    fitted = tmp_path / "silent.wav"
+    duration = service.fit_audio(source, 5.0, fitted)
+
+    assert duration > 0.9
+    assert fitted.stat().st_size > 0

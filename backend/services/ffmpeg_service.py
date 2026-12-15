@@ -11,6 +11,17 @@ from backend.config import FFMPEG_BINARY, FFPROBE_BINARY
 
 # A TTS line longer than its timeline slot is sped up at most this much.
 MAX_FIT_TEMPO = 1.35
+# TTS audio starts with about 0.25 s and ends with up to 1 s of silence (Edge).
+# Counting it as speech made lines start late and get sped up for nothing.
+# -50 dB keeps whispered lines; a short pause is left at both ends.
+TRIM_SILENCE_FILTER = (
+    "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03,"
+    "areverse,"
+    "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.08,"
+    "areverse"
+)
+# Below this length a trimmed line is treated as a failed trim and left as it was.
+MIN_TRIMMED_SECONDS = 0.2
 
 
 @dataclass(frozen=True)
@@ -234,22 +245,38 @@ class FFmpegService:
         return output_path
 
     def fit_audio(self, source_path: Path, max_seconds: float, output_path: Path) -> float:
-        """Speed a voice line up (at most MAX_FIT_TEMPO) so it fits `max_seconds`.
+        """Trim silence from both ends, then speed the line up (at most
+        MAX_FIT_TEMPO) if it still does not fit `max_seconds`.
 
-        Returns the resulting duration. Lines that already fit are copied as WAV.
+        Returns the resulting duration; the result is always a WAV file.
         What still does not fit after the speed-up is cut later by the mixer.
         """
 
-        duration = self.audio_duration(source_path)
-        tempo = 1.0
-        if max_seconds > 0 and duration > max_seconds:
-            tempo = min(duration / max_seconds, MAX_FIT_TEMPO)
-        audio_filter = f"atempo={tempo:.4f}" if tempo > 1.0 else "anull"
-        self._run(
-            [self.ffmpeg_binary, "-y", "-i", str(source_path), "-af", audio_filter,
-             "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_path)],
-            "AI sesi replik süresine sığdırılamadı.",
-        )
+        trimmed_path = output_path.with_name(f"{output_path.stem}-trim.wav")
+        try:
+            source, duration = source_path, self.audio_duration(source_path)
+            try:
+                self._run(
+                    [self.ffmpeg_binary, "-y", "-i", str(source_path), "-af", TRIM_SILENCE_FILTER,
+                     "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(trimmed_path)],
+                    "AI sesindeki sessizlik kırpılamadı.",
+                )
+                trimmed_duration = self.audio_duration(trimmed_path)
+                if trimmed_duration >= MIN_TRIMMED_SECONDS:
+                    source, duration = trimmed_path, trimmed_duration
+            except MediaProcessingError:
+                pass  # The untrimmed line is still usable.
+            tempo = 1.0
+            if max_seconds > 0 and duration > max_seconds:
+                tempo = min(duration / max_seconds, MAX_FIT_TEMPO)
+            audio_filter = f"atempo={tempo:.4f}" if tempo > 1.0 else "anull"
+            self._run(
+                [self.ffmpeg_binary, "-y", "-i", str(source), "-af", audio_filter,
+                 "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(output_path)],
+                "AI sesi replik süresine sığdırılamadı.",
+            )
+        finally:
+            trimmed_path.unlink(missing_ok=True)
         if not output_path.is_file() or output_path.stat().st_size == 0:
             raise MediaProcessingError("AI sesi replik süresine sığdırılamadı.")
         return duration / tempo
