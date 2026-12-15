@@ -517,8 +517,15 @@ function App() {
 
   const handlePlayScene = (templateId: string, sceneMode: DubbingMode = 'my-voice') => {
     const draft = recorderDraftRef.current
-    const hasUnusedRecordings = draft?.key === editorKey && draft.clips.size > 0 && stage !== 'completed' && stage !== 'processing'
+    const unfinished = stage !== 'completed' && stage !== 'processing'
+    const hasUnusedRecordings = unfinished && draft?.key === editorKey && draft.clips.size > 0
+    const aiDraft = aiDraftRef.current
+    const sceneLines = aiSceneLines(selectedTemplate) ?? []
+    const hasEditedScript = unfinished && aiDraft?.key === editorKey && aiDraft.lines.some((line, index) => (
+      line.text.trim() !== '' && (aiDraft.lines.length !== sceneLines.length || line.text !== sceneLines[index]?.text)
+    ))
     if (hasUnusedRecordings && !window.confirm(t('action.discard_recordings'))) return
+    if (!hasUnusedRecordings && hasEditedScript && !window.confirm(t('action.discard_script'))) return
     // A running dub keeps running on the server (and uses a daily dub) even if the user moves on.
     if (stage === 'processing' && !window.confirm(t(currentUser ? 'action.leave_processing_member' : 'action.leave_processing_guest'))) return
     // Stüdyo zaten açıksa adres değişmez; panel burada görünür yapılır.

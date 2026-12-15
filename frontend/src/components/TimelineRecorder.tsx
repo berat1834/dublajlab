@@ -264,14 +264,21 @@ export function TimelineRecorder({
             0.1,
             (performance.now() - recordingStartedAtRef.current) / 1000,
           )
-          setHasChangesSinceCompletion(true)
-          setClips((current) => {
+          const addClip = (current: Map<string, RecordedClip>) => {
             const next = new Map(current)
             const previous = next.get(line.id)
             if (previous) URL.revokeObjectURL(previous.url)
             next.set(line.id, { blob, url: URL.createObjectURL(blob), durationSeconds })
             return next
-          })
+          }
+          const savedDraft = draftRef?.current
+          if (!mountedRef.current && savedDraft?.key === draftKey) {
+            // The user left the page mid-take: keep it with the other recordings.
+            draftRef!.current = { ...savedDraft, clips: addClip(savedDraft.clips), hasChangesSinceCompletion: true }
+          } else if (mountedRef.current) {
+            setHasChangesSinceCompletion(true)
+            setClips(addClip)
+          }
         }
         stream.getTracks().forEach((track) => track.stop())
         streamRef.current = null
