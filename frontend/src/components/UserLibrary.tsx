@@ -224,7 +224,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                     <h3 className="min-w-0 break-words text-lg font-semibold leading-6 text-white sm:truncate" title={project.title}>
                       {project.title}
                     </h3>
-                    <button type="button" onClick={() => setRenaming({ id: project.id, title: project.title })} className="shrink-0 rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white" title={t('library.rename')} aria-label={t('library.rename')}>
+                    <button type="button" onClick={() => setRenaming({ id: project.id, title: project.title.slice(0, 100) })} className="shrink-0 rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white" title={t('library.rename')} aria-label={t('library.rename')}>
                       <Pencil className="h-4 w-4" />
                     </button>
                   </div>

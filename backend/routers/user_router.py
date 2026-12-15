@@ -1,4 +1,4 @@
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -22,6 +22,7 @@ router = APIRouter()
 
 # A published dub stays listed this long after it was made; other exports follow the account type.
 PUBLIC_RETENTION = timedelta(days=30)
+FREE_RETENTION = timedelta(hours=24)
 
 
 def _keep_while_public(export: models_db.DubbingExport) -> None:
@@ -33,6 +34,22 @@ def _keep_while_public(export: models_db.DubbingExport) -> None:
         for value in (export.created_at, export.retention_expires_at)
     )
     export.retention_expires_at = max(expires_at, created_at + PUBLIC_RETENTION)
+
+
+def _shorten_after_unpublish(export: models_db.DubbingExport, now: datetime | None = None) -> None:
+    """A free account's dub made private again gets the free retention back.
+
+    Publishing stretched it to 30 days. The owner still gets 24 hours from now
+    to download it, so making a dub private never deletes it on the spot.
+    """
+    if export.retention_expires_at is None:
+        return
+    now = now or datetime.now(timezone.utc)
+    created_at, expires_at = (
+        value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        for value in (export.created_at, export.retention_expires_at)
+    )
+    export.retention_expires_at = min(expires_at, max(created_at, now) + FREE_RETENTION)
 
 
 def _delete_comments(db: Session, condition) -> None:
@@ -224,6 +241,14 @@ def update_user_project(project_id: str, project_update: schemas.ProjectUpdate, 
                     detail="Video dosyası bulunamadığı için proje yayınlanamadı.",
                 )
             _keep_while_public(export)
+        elif project.visibility == "public":
+            from backend.services.membership_service import has_active_vip
+
+            if not has_active_vip(current_user):
+                for export in db.query(models_db.DubbingExport).filter(
+                    models_db.DubbingExport.project_id == project.id
+                ):
+                    _shorten_after_unpublish(export)
         project.visibility = project_update.visibility
 
     db.commit()

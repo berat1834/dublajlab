@@ -173,6 +173,28 @@ def test_publishing_keeps_the_dub_thirty_days_from_its_creation(db_session):
     assert abs(expires.replace(tzinfo=timezone.utc) - (created + timedelta(days=30))) < timedelta(seconds=2)
 
 
+def test_making_a_free_dub_private_gives_back_the_free_retention(db_session):
+    owner = make_user(db_session)
+    dub = make_dub(db_session, owner, keep_days=1, visibility="private")
+    export = db_session.query(DubbingExport).filter_by(project_id=dub).one()
+    export.created_at = datetime.now(timezone.utc) - timedelta(days=3)
+    db_session.commit()
+    sign_in(owner)
+
+    assert client.patch(f"/api/me/projects/{dub}", json={"visibility": "public"}).status_code == 200
+    assert client.patch(f"/api/me/projects/{dub}", json={"visibility": "private"}).status_code == 200
+    db_session.expire_all()
+    expires = db_session.query(DubbingExport).filter_by(project_id=dub).one().retention_expires_at
+    # Not 30 days any more, but still 24 hours to download it.
+    expected = datetime.now(timezone.utc) + timedelta(hours=24)
+    assert abs(expires.replace(tzinfo=timezone.utc) - expected) < timedelta(seconds=5)
+
+    # Renaming a private dub does not touch its retention.
+    assert client.patch(f"/api/me/projects/{dub}", json={"title": "Yeni ad"}).status_code == 200
+    db_session.expire_all()
+    assert db_session.query(DubbingExport).filter_by(project_id=dub).one().retention_expires_at == expires
+
+
 # ── dub of the week ───────────────────────────────────────────────
 
 def weekly() -> dict:
@@ -230,6 +252,21 @@ def test_hidden_winner_is_replaced(db_session):
     assert weekly()["dub"]["title"] == "Kazanan"
     db_session.get(DubbingProject, best).moderation_status = "hidden"
     db_session.commit()
+    assert weekly()["dub"]["title"] == "İkinci"
+
+
+def test_winner_whose_file_is_gone_is_replaced(db_session, monkeypatch):
+    owner, *fans = (make_user(db_session) for _ in range(4))
+    best, second = make_dub(db_session, owner, "Kazanan"), make_dub(db_session, owner, "İkinci")
+    like(db_session, best, *fans)
+    like(db_session, second, *fans[:2])
+    assert weekly()["dub"]["title"] == "Kazanan"
+
+    gone = db_session.query(DubbingExport).filter_by(project_id=best).one().output_video_id
+    provider = public_router.get_storage_provider()
+    provider.file_exists.side_effect = lambda name: gone not in name
+    result = weekly()
+    assert (result["dub"]["title"], result["source"]) == ("İkinci", "auto")
     assert weekly()["dub"]["title"] == "İkinci"
 
 

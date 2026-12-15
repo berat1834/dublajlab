@@ -67,7 +67,7 @@ def visible_dubs(db: Session, *, available_until: datetime | None = None):
     )
 
 
-def pick_winner(db: Session, week: Week) -> str | None:
+def pick_winner(db: Session, week: Week, exclude: frozenset[str] = frozenset()) -> str | None:
     """Best dub by the week before `week`. The owner's own reactions do not count."""
 
     since, until = week.starts_at - timedelta(days=7), week.starts_at
@@ -89,7 +89,10 @@ def pick_winner(db: Session, week: Week) -> str | None:
             people.setdefault(project_id, set()).add(user_id)
             points[project_id] = points.get(project_id, 0) + weight
 
-    eligible = [project_id for project_id, users in people.items() if len(users) >= MIN_PEOPLE]
+    eligible = [
+        project_id for project_id, users in people.items()
+        if len(users) >= MIN_PEOPLE and project_id not in exclude
+    ]
     if not eligible:
         return None
     candidates = visible_dubs(db, available_until=week.ends_at).filter(
@@ -119,6 +122,18 @@ def get_selection(db: Session, week: Week) -> models_db.WeeklyDub | None:
         # Two first visitors of the week raced; the other one stored the same winner.
         db.rollback()
         return db.get(models_db.WeeklyDub, week.start)
+
+
+def replace_unplayable(db: Session, week: Week, broken_id: str) -> models_db.WeeklyDub | None:
+    """The stored dub can no longer be played (file gone): pick the next best one.
+
+    Without this the page would say "not chosen yet" for the rest of the week.
+    """
+
+    winner = pick_winner(db, week, exclude=frozenset({broken_id}))
+    if winner is None:
+        return None
+    return store_selection(db, week, winner, source="auto")
 
 
 def store_selection(

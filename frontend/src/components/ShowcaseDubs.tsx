@@ -18,6 +18,8 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
   const [sharedId, setSharedId] = useState<string | null>(null)
   // Server rows fetched so far; differs from dubs.length when a page repeats a dub.
   const nextOffset = useRef(0)
+  // The shared link is looked up (and its view counted) once, not on every sort or language change.
+  const sharedLookup = useRef<{ done: boolean; dub?: PublicDub }>({ done: false })
 
   useEffect(() => {
     let cancelled = false
@@ -25,14 +27,23 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
       try {
         const data = await getPublicDubs(0, sort)
         // Paylaşılan bağlantı listede olmayabilir; o dublaj en başa eklenip açılır.
-        const wanted = new URLSearchParams(window.location.search).get('dub')
-        let shared = data.find((dub) => dub.project_id === wanted)
-        if (wanted && !shared) {
-          shared = await getPublicDub(wanted).catch(() => undefined)
-          if (!shared && !cancelled) onToast(t('dubs.shared_not_found'))
+        let shared = sharedLookup.current.dub
+        if (!sharedLookup.current.done) {
+          const wanted = new URLSearchParams(window.location.search).get('dub')
+          shared = data.find((dub) => dub.project_id === wanted)
+          if (wanted && !shared) {
+            shared = await getPublicDub(wanted).catch(() => undefined)
+            if (cancelled) return
+            if (!shared) {
+              onToast(t('dubs.shared_not_found'))
+              window.history.replaceState({}, '', '/dublajlar')
+            }
+          }
+          if (cancelled) return
+          sharedLookup.current = { done: true, dub: shared }
+          if (shared) recordViewPublicDub(shared.project_id).catch(() => {})
         }
         if (cancelled) return
-        if (shared) recordViewPublicDub(shared.project_id).catch(() => {})
         setSharedId(shared?.project_id ?? null)
         setDubs(shared ? appendUniqueDubs([shared], data) : data)
         nextOffset.current = data.length

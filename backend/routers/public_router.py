@@ -136,15 +136,22 @@ def get_weekly_dub(
 ):
     week = weekly_dub_service.current_week()
     selection = weekly_dub_service.get_selection(db, week)
-    dubs = []
-    if selection:
-        dubs = _dub_responses(
+
+    def playable(selected: models_db.WeeklyDub | None) -> list[schemas.PublicDubResponse]:
+        if selected is None:
+            return []
+        return _dub_responses(
             db,
             weekly_dub_service.visible_dubs(db).filter(
-                models_db.DubbingProject.id == selection.project_id
+                models_db.DubbingProject.id == selected.project_id
             ).all(),
             current_user,
         )
+
+    dubs = playable(selection)
+    if selection and not dubs:
+        selection = weekly_dub_service.replace_unplayable(db, week, selection.project_id)
+        dubs = playable(selection)
     return schemas.WeeklyDubResponse(
         week_start=week.start,
         week_end=week.end,
