@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
@@ -198,7 +199,18 @@ class S3StorageProvider(StorageAbstraction):
                 self._exists_until.clear()
             self._exists_until[key] = time.monotonic() + EXISTS_CACHE_SECONDS
             return True
-        except (BotoCoreError, ClientError, OSError, ValueError):
+        except ClientError as error:
+            code = str(error.response.get("Error", {}).get("Code", ""))
+            if code in {"404", "NoSuchKey", "NotFound"}:
+                return False
+            # Throttling or a 5xx says nothing about the file; hiding the dub
+            # (or replacing the dub of the week) over it would be wrong.
+            logging.getLogger(__name__).warning("R2 existence check failed for %s: %s", remote_path, code)
+            return True
+        except (BotoCoreError, OSError) as error:
+            logging.getLogger(__name__).warning("R2 existence check failed for %s: %s", remote_path, error)
+            return True
+        except ValueError:
             return False
 
     def get_public_url(self, remote_path: str, attachment_name: str | None = None) -> str | None:

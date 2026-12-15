@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
@@ -124,16 +125,28 @@ def get_selection(db: Session, week: Week) -> models_db.WeeklyDub | None:
         return db.get(models_db.WeeklyDub, week.start)
 
 
-def replace_unplayable(db: Session, week: Week, broken_id: str) -> models_db.WeeklyDub | None:
-    """The stored dub can no longer be played (file gone): pick the next best one.
+MAX_REPLACEMENT_TRIES = 5
+
+
+def replace_unplayable(
+    db: Session, week: Week, broken_id: str, playable: Callable[[str], bool]
+) -> models_db.WeeklyDub | None:
+    """The stored automatic pick can no longer be played (file gone): pick the next best one.
 
     Without this the page would say "not chosen yet" for the rest of the week.
+    Only a playable dub is stored, so two broken dubs cannot replace each other
+    on every visit. An admin's choice is never replaced here.
     """
 
-    winner = pick_winner(db, week, exclude=frozenset({broken_id}))
-    if winner is None:
-        return None
-    return store_selection(db, week, winner, source="auto")
+    tried = {broken_id}
+    for _ in range(MAX_REPLACEMENT_TRIES):
+        winner = pick_winner(db, week, exclude=frozenset(tried))
+        if winner is None:
+            return None
+        if playable(winner):
+            return store_selection(db, week, winner, source="auto")
+        tried.add(winner)
+    return None
 
 
 def store_selection(

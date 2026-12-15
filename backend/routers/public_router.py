@@ -149,9 +149,19 @@ def get_weekly_dub(
         )
 
     dubs = playable(selection)
-    if selection and not dubs:
-        selection = weekly_dub_service.replace_unplayable(db, week, selection.project_id)
-        dubs = playable(selection)
+    if selection and not dubs and selection.source == "auto":
+        replacement = weekly_dub_service.replace_unplayable(
+            db,
+            week,
+            selection.project_id,
+            lambda project_id: bool(_dub_responses(
+                db,
+                weekly_dub_service.visible_dubs(db).filter(models_db.DubbingProject.id == project_id).all(),
+                None,
+            )),
+        )
+        if replacement:
+            selection, dubs = replacement, playable(replacement)
     return schemas.WeeklyDubResponse(
         week_start=week.start,
         week_end=week.end,
@@ -177,9 +187,12 @@ async def report_public_dub(
     db: Session = Depends(get_db),
     current_user: models_db.User | None = Depends(get_optional_user)
 ):
+    # A dub that is already hidden (or not finished) needs no report and no alert mail.
     project = db.query(models_db.DubbingProject).filter(
         models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public"
+        models_db.DubbingProject.visibility == "public",
+        models_db.DubbingProject.status == "completed",
+        models_db.DubbingProject.moderation_status == "visible",
     ).first()
     
     if not project:
@@ -310,7 +323,11 @@ async def view_public_dub(
     )
     if not first_view_today.allowed:
         return {"message": "Görüntüleme kaydedildi."}
-    project.view_count += 1
+    # One UPDATE in the database, so two viewers at the same moment both count.
+    db.query(models_db.DubbingProject).filter(models_db.DubbingProject.id == project.id).update(
+        {models_db.DubbingProject.view_count: models_db.DubbingProject.view_count + 1},
+        synchronize_session=False,
+    )
     db.commit()
     
     return {"message": "Görüntüleme kaydedildi."}

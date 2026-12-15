@@ -139,10 +139,25 @@ def test_s3_provider_remembers_existing_files_until_deleted(mock_boto: MagicMock
     assert client.head_object.call_count == 2
 
     provider.delete_file("a.mp4")
-    client.head_object.side_effect = OSError("missing")
+    from botocore.exceptions import ClientError
+
+    client.head_object.side_effect = ClientError({"Error": {"Code": "404"}}, "HeadObject")
     assert provider.file_exists("a.mp4") is False
     assert provider.file_exists("b.mp4") is True
     # A missing file is asked again every time; it may have just been uploaded.
     assert existing_files(provider, ["a.mp4"]) == set()
     client.head_object.side_effect = None
     assert existing_files(provider, ["a.mp4"]) == {"a.mp4"}
+
+
+@patch("backend.services.storage_provider.boto3.client")
+def test_s3_provider_does_not_call_a_file_missing_when_r2_has_a_bad_moment(mock_boto: MagicMock) -> None:
+    from botocore.exceptions import ClientError
+
+    provider, client = _configured_provider(mock_boto)
+    client.head_object.side_effect = ClientError({"Error": {"Code": "503"}}, "HeadObject")
+    assert provider.file_exists("x.mp4") is True
+    client.head_object.side_effect = OSError("network down")
+    assert provider.file_exists("x.mp4") is True
+    client.head_object.side_effect = ClientError({"Error": {"Code": "NoSuchKey"}}, "HeadObject")
+    assert provider.file_exists("x.mp4") is False

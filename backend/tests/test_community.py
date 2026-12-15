@@ -270,6 +270,30 @@ def test_winner_whose_file_is_gone_is_replaced(db_session, monkeypatch):
     assert weekly()["dub"]["title"] == "İkinci"
 
 
+def test_two_broken_dubs_do_not_replace_each_other(db_session):
+    owner, *fans = (make_user(db_session) for _ in range(5))
+    first, second, third = (make_dub(db_session, owner, t) for t in ("Bir", "İki", "Üç"))
+    like(db_session, first, *fans)
+    like(db_session, second, *fans[:3])
+    like(db_session, third, *fans[:2])
+    assert weekly()["dub"]["title"] == "Bir"
+
+    gone = {db_session.query(DubbingExport).filter_by(project_id=p).one().output_video_id for p in (first, second)}
+    public_router.get_storage_provider().file_exists.side_effect = lambda name: not any(g in name for g in gone)
+    assert weekly()["dub"]["title"] == "Üç"
+    assert weekly()["dub"]["title"] == "Üç"
+
+
+def test_admin_choice_is_not_replaced_by_a_storage_problem(db_session):
+    owner, *fans = (make_user(db_session) for _ in range(3))
+    popular, chosen = make_dub(db_session, owner, "Otomatik"), make_dub(db_session, owner, "Seçilen")
+    like(db_session, popular, *fans)
+    weekly_dub_service.store_selection(db_session, current_week(), chosen, source="admin")
+    public_router.get_storage_provider().file_exists.return_value = False
+    assert weekly()["dub"] is None
+    assert db_session.get(WeeklyDub, current_week().start).project_id == chosen
+
+
 def test_dub_that_expires_during_the_week_is_not_chosen(db_session):
     owner, *fans = (make_user(db_session) for _ in range(3))
     dub = make_dub(db_session, owner, keep_days=0.001)

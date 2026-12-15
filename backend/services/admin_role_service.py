@@ -19,6 +19,9 @@ def grant_configured_admin_role(user: models_db.User, db: Session) -> bool:
     """Grant an env-configured admin role consistently for password and OAuth login."""
     if user.email.lower() not in configured_admin_emails() or user.role == "admin":
         return False
+    if not user.email_verified:
+        # Only the person who proved they own the address becomes admin.
+        return False
     user.role = "admin"
     db.commit()
     db.refresh(user)

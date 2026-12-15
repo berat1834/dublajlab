@@ -77,10 +77,12 @@ def list_users(
 ):
     query = db.query(models_db.User)
     if q and q.strip():
-        pattern = f"%{q.strip()}%"
+        # "_" and "%" in an address are letters here, not wildcards.
+        escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
         query = query.filter(or_(
-            models_db.User.email.ilike(pattern),
-            models_db.User.display_name.ilike(pattern),
+            models_db.User.email.ilike(pattern, escape="\\"),
+            models_db.User.display_name.ilike(pattern, escape="\\"),
         ))
     users = query.order_by(models_db.User.created_at.desc()).limit(limit).all()
     return [_user_response(user) for user in users]
@@ -218,6 +220,13 @@ def select_weekly_dub(
             status_code=409,
             detail="Bu dublaj herkese açık değil ya da saklama süresi hafta bitmeden doluyor.",
         )
+    from backend.routers.public_router import _dub_responses
+
+    rows = weekly_dub_service.visible_dubs(db).filter(
+        models_db.DubbingProject.id == payload.project_id
+    ).all()
+    if not _dub_responses(db, rows, None):
+        raise HTTPException(status_code=409, detail="Bu dublajın video dosyası bulunamadı.")
     _record_audit(
         db, admin, "weekly_dub_selected", "project", payload.project_id, f"week={week.start}"
     )
@@ -308,9 +317,11 @@ async def get_ops_metrics(
         try:
             import redis.asyncio as aioredis
             client = aioredis.from_url(redis_url)
-            await client.ping()
-            redis_connected = True
-            await client.aclose()
+            try:
+                await client.ping()
+                redis_connected = True
+            finally:
+                await client.aclose()
         except Exception as exc:
             redis_error = type(exc).__name__
 
