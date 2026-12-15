@@ -30,16 +30,16 @@ def get_admin_user(
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Yalnızca yöneticiler erişebilir.")
     if not current_user.mfa_enabled:
-        raise HTTPException(status_code=403, detail="Önce yönetici MFA kurulumunu tamamlayın.")
+        raise HTTPException(status_code=403, detail="Önce yönetici hesabın için iki adımlı doğrulamayı kur.")
     # Signed in by cookie only: the short-lived admin token is missing or expired.
     if not token:
-        raise HTTPException(status_code=403, detail="Admin paneli için MFA kodunu doğrulayın.")
+        raise HTTPException(status_code=403, detail="Yönetici sayfaları için doğrulama kodunu gir.")
     try:
         claims = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
     except JWTError as exc:
         raise HTTPException(status_code=401, detail="Oturum geçersiz.") from exc
     if claims.get("amr") != "totp":
-        raise HTTPException(status_code=403, detail="Admin paneli için MFA kodunu doğrulayın.")
+        raise HTTPException(status_code=403, detail="Yönetici sayfaları için doğrulama kodunu gir.")
     return current_user
 
 

@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useLanguage } from '../LanguageContext'
 import { useCallback, useEffect, useState } from 'react'
 import { getAdminComments, getAdminReports, hideAdminComment, restoreHiddenProject, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
@@ -6,7 +7,7 @@ import { Check, Eye, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'luci
 import { WeeklyDubAdmin } from './WeeklyDubAdmin'
 
 interface AdminModerationPanelProps {
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 const REPORT_REASONS = ['copyright', 'inappropriate', 'misleading', 'personal_data', 'other']
@@ -26,7 +27,7 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
       setReports(reportData)
       setComments(commentData)
     } catch {
-      onToast(t('mod.reports_error'))
+      onToast(t('mod.reports_error'), 'error')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -41,9 +42,9 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
     try {
       const updated = await updateReportStatus(reportId, status)
       setReports((items) => items.map(r => r.id === reportId ? { ...r, status: updated.status } : r))
-      onToast(message)
+      onToast(message, 'success')
     } catch {
-      onToast(t('mod.action_failed'))
+      onToast(t('mod.action_failed'), 'error')
     }
   }
 
@@ -59,9 +60,9 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
     if (!window.confirm(t('mod.restore_confirm'))) return
     try {
       await restoreHiddenProject(projectId)
-      onToast(t('mod.restored'))
+      onToast(t('mod.restored'), 'success')
     } catch {
-      onToast(t('mod.action_failed'))
+      onToast(t('mod.action_failed'), 'error')
       return
     }
     await loadReports()
@@ -72,9 +73,9 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
     try {
       await hideAdminComment(commentId)
       setComments((items) => items.filter((comment) => comment.id !== commentId))
-      onToast(t('mod.comment_hidden'))
+      onToast(t('mod.comment_hidden'), 'success')
     } catch {
-      onToast(t('mod.action_failed'))
+      onToast(t('mod.action_failed'), 'error')
     }
   }
 

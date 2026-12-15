@@ -29,7 +29,7 @@ def require_active_vip(user: models_db.User | None) -> models_db.User:
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Bu özellik için giriş yapmalısınız.",
+            detail="Bu özellik için giriş yapman gerekiyor.",
         )
     if not has_active_vip(user):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=VIP_REQUIRED_MESSAGE)

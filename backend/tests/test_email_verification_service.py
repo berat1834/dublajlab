@@ -42,7 +42,7 @@ def test_missing_smtp_configuration_fails_safely(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     with pytest.raises(EmailDeliveryConfigurationError) as error:
         smtp_settings()
-    assert "henüz yapılandırılmamış" in str(error.value)
+    assert "şu anda hazır değil" in str(error.value)
 
 
 def test_smtp_ssl_uses_implicit_tls_connection(monkeypatch):

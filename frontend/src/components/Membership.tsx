@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useEffect, useState } from 'react'
 import { Check, Crown, LockKeyhole, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { createCheckout, getMe, getMembershipPlans } from '../lib/api'
@@ -8,7 +9,7 @@ interface MembershipProps {
   currentUser: User | null
   setCurrentUser: (user: User | null) => void
   setActiveTab: (tab: Tab) => void
-  onToast: (message: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 export function Membership({ currentUser, setCurrentUser, setActiveTab, onToast }: MembershipProps) {
@@ -36,7 +37,7 @@ export function Membership({ currentUser, setCurrentUser, setActiveTab, onToast 
       .catch(() => {
         if (active) {
           setCheckoutEnabled(false)
-          onToast(t('membership.payment_unavailable'))
+          onToast(t('membership.payment_unavailable'), 'warning')
         }
       })
     return () => { active = false }
@@ -44,12 +45,12 @@ export function Membership({ currentUser, setCurrentUser, setActiveTab, onToast 
 
   const startCheckout = async () => {
     if (!currentUser) {
-      onToast(t('membership.login_first'))
+      onToast(t('membership.login_first'), 'warning')
       setActiveTab('login')
       return
     }
     if (!checkoutEnabled) {
-      onToast(t('membership.payment_unavailable'))
+      onToast(t('membership.payment_unavailable'), 'warning')
       return
     }
 
@@ -58,12 +59,12 @@ export function Membership({ currentUser, setCurrentUser, setActiveTab, onToast 
 
       const checkoutUrl = typeof data.checkout_url === 'string' ? data.checkout_url : ''
       if (!checkoutUrl) {
-        onToast(t('membership.payment_unavailable'))
+        onToast(t('membership.payment_unavailable'), 'warning')
         return
       }
       window.open(checkoutUrl, '_blank', 'noopener,noreferrer')
     } catch {
-      onToast(t('membership.connection_error'));
+      onToast(t('membership.connection_error'), 'error');
     }
   }
 
@@ -73,9 +74,9 @@ export function Membership({ currentUser, setCurrentUser, setActiveTab, onToast 
     try {
       const user = await getMe()
       setCurrentUser(user)
-      onToast(user.has_active_vip ? t('membership.vip_refreshed') : t('membership.pending'))
+      onToast(user.has_active_vip ? t('membership.vip_refreshed') : t('membership.pending'), 'success')
     } catch (error) {
-      onToast(error instanceof Error ? error.message : t('membership.refresh_error'))
+      onToast(error instanceof Error ? error.message : t('membership.refresh_error'), 'error')
     } finally {
       setRefreshing(false)
     }

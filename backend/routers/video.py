@@ -69,7 +69,7 @@ async def preview_ai_voice(voice_style: VoiceStyle) -> FileResponse | Response:
             except RuntimeError as exc:
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="Ses önizlemesi şu anda hazırlanamadı. Lütfen tekrar deneyin.",
+                    detail="Ses önizlemesi şu anda hazırlanamadı. Tekrar dene.",
                 ) from exc
             produced_by = tts_service.provider_of(preview_path)
             if produced_by is not None and produced_by != provider:
@@ -267,7 +267,7 @@ async def download_video(
         if not is_public and not is_owner:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Video bulunamadı veya bu videoya erişim yetkiniz yok.",
+                detail="Video bulunamadı ya da bu videoyu açma yetkin yok.",
             )
         if retention_has_expired(export.retention_expires_at):
             raise HTTPException(

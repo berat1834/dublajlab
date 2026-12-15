@@ -173,7 +173,7 @@ class FFmpegService:
             raise MediaProcessingError(f"{failure_message} ({detail})") from exc
         except subprocess.TimeoutExpired as exc:
             raise MediaProcessingError(
-                "Medya işlemi zaman aşımına uğradı. Daha kısa bir video ile tekrar deneyin."
+                "Medya işlemi çok uzun sürdü. Daha kısa bir videoyla tekrar dene."
             ) from exc
 
     def probe(self, video_path: Path) -> VideoInfo:

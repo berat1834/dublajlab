@@ -173,8 +173,8 @@ async def enforce_user_export_limit(current_user: object) -> None:
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         detail=(
-            f"Bugünlük export hakkınızı doldurdunuz ({limit} export/gün). "
-            "Yarın tekrar deneyebilirsiniz."
+            f"Bugünlük video oluşturma hakkını doldurdun (günde {limit}). "
+            "Yarın tekrar deneyebilirsin."
         ),
         headers={"Retry-After": str(result.retry_after_seconds)},
     )
@@ -226,9 +226,9 @@ async def enforce_public_demo_export_limit(
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         detail=(
-            "Public demo günlük export sınırına ulaştınız "
-            f"({policy.max_exports_per_ip_per_day} export/gün). "
-            "Lütfen daha sonra tekrar deneyin."
+            "Misafir olarak bugünlük video sınırına ulaştın "
+            f"(günde {policy.max_exports_per_ip_per_day}). "
+            "Ücretsiz üye olarak devam edebilir ya da yarın tekrar deneyebilirsin."
         ),
         headers={"Retry-After": str(result.retry_after_seconds)},
     )

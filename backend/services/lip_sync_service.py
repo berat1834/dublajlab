@@ -79,5 +79,5 @@ class LipSyncService:
                 raise
             logger.exception("Wav2Lip inference could not be started")
             raise LipSyncError(
-                "Dudak senkronizasyonu işlemi başlatılamadı. Lütfen daha sonra tekrar deneyin."
+                "Dudak senkronizasyonu başlatılamadı. Biraz sonra tekrar dene."
             ) from exc

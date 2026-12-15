@@ -248,7 +248,7 @@ class TTSService:
         except Exception as exc:
             output_audio_path.unlink(missing_ok=True)
             raise RuntimeError(
-                "Ses üretilemedi. Lütfen biraz sonra tekrar deneyin."
+                "Ses üretilemedi. Biraz sonra tekrar dene."
             ) from exc
         return self._remember(output_audio_path, "gtts")
 

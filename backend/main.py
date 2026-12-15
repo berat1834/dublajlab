@@ -136,7 +136,7 @@ async def validation_error_handler(
         elif field == "voice_style":
             message = "Geçersiz ses stili seçildi."
         elif field == "file":
-            message = "Bir video dosyası seçin."
+            message = "Bir video dosyası seç."
         else:
             message = "Bu alan geçersiz veya eksik."
         errors.append({"field": field or "istek", "message": message})

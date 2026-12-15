@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useEffect, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import { appendUniqueDubs, getPublicDub, getPublicDubs, PUBLIC_DUBS_PAGE_SIZE, recordViewPublicDub, type DubSort, type PublicDub } from '../lib/api'
@@ -7,7 +8,7 @@ import { DubCard } from './DubCard'
 
 const SORTS: DubSort[] = ['new', 'top']
 
-export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUser: User | null; onToast: (msg: string) => void; setActiveTab: (tab: Tab) => void }) {
+export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUser: User | null; onToast: (message: string, kind?: ToastKind) => void; setActiveTab: (tab: Tab) => void }) {
   const { t } = useLanguage()
   const [sort, setSort] = useState<DubSort>('new')
   const [dubs, setDubs] = useState<PublicDub[]>([])
@@ -35,7 +36,7 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
             shared = await getPublicDub(wanted).catch(() => undefined)
             if (cancelled) return
             if (!shared) {
-              onToast(t('dubs.shared_not_found'))
+              onToast(t('dubs.shared_not_found'), 'error')
               window.history.replaceState({}, '', '/dublajlar')
             }
           }
@@ -68,7 +69,7 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
       setDubs(currentDubs => appendUniqueDubs(currentDubs, page))
       setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE)
     } catch {
-      onToast(t('dubs.load_more_failed'))
+      onToast(t('dubs.load_more_failed'), 'error')
     } finally {
       setLoadingMore(false)
     }

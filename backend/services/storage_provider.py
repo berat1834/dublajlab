@@ -25,7 +25,7 @@ STORAGE_CONFIGURATION_ERROR = (
     "Nesne depolama yapılandırması eksik. Lütfen sistem yöneticisiyle iletişime geçin."
 )
 STORAGE_UPLOAD_ERROR = (
-    "Medya depolama servisine yükleme tamamlanamadı. Lütfen daha sonra tekrar deneyin."
+    "Video depolamaya yüklenemedi. Biraz sonra tekrar dene."
 )
 
 

@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Crown, Flame, LoaderCircle, LockKeyhole, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react'
 import type { EngagementProgress, Tab, User } from '../types'
@@ -8,7 +9,7 @@ import { DubCard } from './DubCard'
 interface DailyDubProps {
   setActiveTab: (tab: Tab) => void
   currentUser: User | null
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 export function DailyDub({ setActiveTab, currentUser, onToast }: DailyDubProps) {

@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useState, useEffect } from 'react'
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Github, Mail, MailCheck, Mic2, PlayCircle, RefreshCw, X } from 'lucide-react'
 import type { Tab, User } from '../types'
@@ -9,7 +10,7 @@ import { evaluatePassword } from '../lib/passwordPolicy'
 interface AuthPageProps {
   mode: 'login' | 'register' | 'forgot_password' | 'reset_password'
   setActiveTab: (tab: Tab) => void
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
   setCurrentUser?: (user: User) => void
 }
 
@@ -56,7 +57,7 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
   useEffect(() => {
     const oauthError = new URLSearchParams(window.location.search).get('oauth_error')
     if (oauthError !== 'cancelled' && oauthError !== 'account_disabled') return
-    onToast(t(oauthError === 'cancelled' ? 'auth.oauth_cancelled' : 'auth.account_disabled'))
+    onToast(t(oauthError === 'cancelled' ? 'auth.oauth_cancelled' : 'auth.account_disabled'), 'warning')
     window.history.replaceState({}, document.title, window.location.pathname)
   }, [onToast, t])
 
@@ -88,40 +89,40 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
     try {
       if (mode === 'register') {
         if (!passwordEvaluation.isValid) {
-          onToast(t('auth.password.invalid'))
+          onToast(t('auth.password.invalid'), 'error')
           return
         }
         if (!passwordsMatch) {
-          onToast(t('auth.password.mismatch'))
+          onToast(t('auth.password.mismatch'), 'error')
           return
         }
         const registeredUser = await register(email, password, name || t('auth.default_name'))
         if (registeredUser.email_verification_required) {
           setVerificationNotice('sent')
-          onToast(t('auth.verification_sent'))
+          onToast(t('auth.verification_sent'), 'success')
         } else {
-          onToast(t('auth.register_success'))
+          onToast(t('auth.register_success'), 'success')
         }
         setActiveTab('login')
       } else if (mode === 'forgot_password') {
         const res = await forgotPassword(email, language)
         setForgotSent(true)
-        onToast(res.message || t('auth.forgot.sent'))
+        onToast(res.message || t('auth.forgot.sent'), 'success')
       } else if (mode === 'reset_password') {
         if (!resetToken) {
-          onToast(t('auth.reset.missing_token'))
+          onToast(t('auth.reset.missing_token'), 'error')
           return
         }
         if (!passwordEvaluation.isValid) {
-          onToast(t('auth.password.invalid'))
+          onToast(t('auth.password.invalid'), 'error')
           return
         }
         if (!passwordsMatch) {
-          onToast(t('auth.password.mismatch'))
+          onToast(t('auth.password.mismatch'), 'error')
           return
         }
         const res = await resetPassword(resetToken, password, language)
-        onToast(res.message || t('auth.reset.success'))
+        onToast(res.message || t('auth.reset.success'), 'success')
         window.history.replaceState({}, document.title, window.location.pathname)
         setActiveTab('login')
       } else {
@@ -142,12 +143,12 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
           setCurrentUser(authenticatedUser)
         }
         cacheSessionUser(authenticatedUser)
-        onToast(t('auth.login_success'))
+        onToast(t('auth.login_success'), 'success')
         setActiveTab('play')
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t('auth.generic_error')
-      onToast(msg)
+      onToast(msg, 'error')
     } finally {
       setLoading(false)
     }
@@ -159,9 +160,9 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
     try {
       await resendVerification(email)
       setVerificationNotice('sent')
-      onToast(t('auth.verification_resend_done'))
+      onToast(t('auth.verification_resend_done'), 'success')
     } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : t('auth.generic_error'))
+      onToast(err instanceof Error ? err.message : t('auth.generic_error'), 'error')
     } finally {
       setResending(false)
     }

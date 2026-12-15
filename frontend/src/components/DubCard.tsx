@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useState } from 'react'
 import { Download, Eye, Flag, Heart, MessageSquare, Play } from 'lucide-react'
 import { absoluteApiUrl, downloadFileUrl, getPublicDub, recordViewPublicDub, toggleLikePublicDub, type PublicDub } from '../lib/api'
@@ -10,7 +11,7 @@ import { VideoPreviewModal, VideoThumbnail } from './VideoPreviewModal'
 interface DubCardProps {
   dub: PublicDub
   currentUser: User | null
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
   setActiveTab: (tab: Tab) => void
   /** Haftanın Dublajı sayfasındaki büyük kart. */
   large?: boolean
@@ -34,7 +35,7 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
 
   const toggleLike = async () => {
     if (!currentUser) {
-      onToast(t('dubs.like_login'))
+      onToast(t('dubs.like_login'), 'warning')
       return
     }
     const liking = !dub.liked_by_me
@@ -46,7 +47,7 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
       await toggleLikePublicDub(dub.project_id, liking)
     } catch {
       apply(!liking)
-      onToast(t('dubs.action_failed'))
+      onToast(t('dubs.action_failed'), 'error')
     }
   }
 
@@ -62,9 +63,9 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
     }
     try {
       await navigator.clipboard.writeText(url)
-      onToast(t('video.link_copied'))
+      onToast(t('video.link_copied'), 'success')
     } catch {
-      onToast(t('dubs.action_failed'))
+      onToast(t('dubs.action_failed'), 'error')
     }
   }
 

@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useState } from 'react'
 import { User, Shield, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond, Fingerprint } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
@@ -11,7 +12,7 @@ import { StudioLocationCard } from './StudioLocationCard'
 interface AccountSettingsProps {
   currentUser: UserType
   setCurrentUser: (user: UserType | null) => void
-  onToast: (msg: string, type?: 'success' | 'error') => void
+  onToast: (message: string, kind?: ToastKind) => void
   setActiveTab: (tab: Tab) => void
 }
 

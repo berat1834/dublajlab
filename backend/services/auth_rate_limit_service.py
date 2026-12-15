@@ -14,7 +14,7 @@ class AuthAttemptLimiter:
         self,
         max_attempts: int = 10,
         window_seconds: int = 900,
-        detail: str = "Çok fazla başarısız giriş denemesi yapıldı. Lütfen daha sonra tekrar deneyin.",
+        detail: str = "Çok fazla hatalı giriş denemesi oldu. Birkaç dakika sonra tekrar dene.",
     ) -> None:
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
@@ -63,7 +63,7 @@ auth_attempt_limiter = AuthAttemptLimiter()
 password_reset_request_limiter = AuthAttemptLimiter(
     max_attempts=5,
     window_seconds=900,
-    detail="Çok fazla parola sıfırlama isteği gönderildi. Lütfen biraz sonra tekrar deneyin.",
+    detail="Çok fazla şifre sıfırlama isteği gönderildi. Biraz sonra tekrar dene.",
 )
 
 # Kayıt ve doğrulama e-postası istekleri de e-posta gönderir; her istek sayılır ki
@@ -72,12 +72,12 @@ password_reset_request_limiter = AuthAttemptLimiter(
 verification_email_limiter = AuthAttemptLimiter(
     max_attempts=3,
     window_seconds=900,
-    detail="Çok fazla doğrulama e-postası istendi. Lütfen biraz sonra tekrar deneyin.",
+    detail="Çok fazla doğrulama e-postası istendi. Biraz sonra tekrar dene.",
 )
 registration_limiter = AuthAttemptLimiter(
     max_attempts=10,
     window_seconds=3600,
-    detail="Bu ağdan çok fazla kayıt denemesi yapıldı. Lütfen daha sonra tekrar deneyin.",
+    detail="Bu ağdan çok fazla kayıt denemesi yapıldı. Biraz sonra tekrar dene.",
 )
 comment_burst_limiter = AuthAttemptLimiter(
     max_attempts=5,

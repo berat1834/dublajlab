@@ -197,7 +197,7 @@ def test_ffmpeg_timeout_returns_turkish_error(
 
     monkeypatch.setattr("backend.services.ffmpeg_service.subprocess.run", timeout)
 
-    with pytest.raises(MediaProcessingError, match="zaman aşımına uğradı"):
+    with pytest.raises(MediaProcessingError, match="çok uzun sürdü"):
         FFmpegService._run(
             ["ffmpeg", "-version"],
             "FFmpeg çalıştırılamadı.",

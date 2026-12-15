@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useEffect, useState } from 'react'
 import { getPublicDubComments, addPublicDubComment, deletePublicDubComment, toggleLikeComment, type CommentResponse } from '../lib/api'
 import { Heart, MessageSquare, Trash2, X } from 'lucide-react'
@@ -5,7 +6,7 @@ import { useLanguage } from '../LanguageContext'
 
 interface PublicDubCommentsProps {
   projectId: string
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
   onClose: () => void
   onLogin: () => void
   isLoggedIn: boolean
@@ -24,7 +25,7 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
         const data = await getPublicDubComments(projectId)
         setComments(data)
       } catch {
-        onToast(t('comments.load_error'))
+        onToast(t('comments.load_error'), 'error')
       } finally {
         setLoading(false)
       }
@@ -41,9 +42,9 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
       const added = await addPublicDubComment(projectId, newComment)
       setComments([...comments, added])
       setNewComment('')
-      onToast(t('comments.added'))
+      onToast(t('comments.added'), 'success')
     } catch {
-      onToast(t('comments.add_error'))
+      onToast(t('comments.add_error'), 'error')
     } finally {
       setSubmitting(false)
     }
@@ -51,7 +52,7 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
 
   const handleLike = async (comment: CommentResponse) => {
     if (!isLoggedIn) {
-      onToast(t('comments.like_login'))
+      onToast(t('comments.like_login'), 'warning')
       return
     }
     const liking = !comment.liked_by_me
@@ -63,7 +64,7 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
       await toggleLikeComment(projectId, comment.id, liking)
     } catch {
       apply(!liking)
-      onToast(t('dubs.action_failed'))
+      onToast(t('dubs.action_failed'), 'error')
     }
   }
 
@@ -73,9 +74,9 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
     try {
       await deletePublicDubComment(projectId, commentId)
       setComments(comments.filter(c => c.id !== commentId))
-      onToast(t('comments.deleted'))
+      onToast(t('comments.deleted'), 'success')
     } catch {
-      onToast(t('comments.delete_error'))
+      onToast(t('comments.delete_error'), 'error')
     }
   }
 

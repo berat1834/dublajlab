@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useState, useRef, useEffect } from 'react'
 import { Activity, Clapperboard, Crown, Diamond, Download, Film, Globe, Library, LogOut, Menu, MessageSquare, PlaySquare, Settings, Shield, Trophy, User as UserIcon, X } from 'lucide-react'
 import type { Tab, User } from '../types'
@@ -13,7 +14,7 @@ interface PlatformNavbarProps {
   setMobileMenuOpen: (open: boolean) => void
   currentUser?: User | null
   setCurrentUser?: (user: User | null) => void
-  onToast?: (msg: string) => void
+  onToast?: (message: string, kind?: ToastKind) => void
 }
 
 interface BeforeInstallPromptEvent extends Event {

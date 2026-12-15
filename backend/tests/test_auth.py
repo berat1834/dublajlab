@@ -130,7 +130,7 @@ def test_password_registration_requires_email_verification(monkeypatch):
         json={"email": "verify@dublajlab.com", "password": STRONG_PASSWORD},
     )
     assert blocked_login.status_code == 403
-    assert "doğrulamanız gerekiyor" in blocked_login.json()["detail"]
+    assert "doğrulaman gerekiyor" in blocked_login.json()["detail"]
 
     token = sent["verification_url"].split("token=", 1)[1]
     verification = client.get(
@@ -172,5 +172,5 @@ def test_registration_fails_closed_when_verification_mail_cannot_be_sent(monkeyp
     assert response.status_code == 503
     assert response.json()["detail"] == (
         "Doğrulama e-postası şu anda gönderilemiyor. "
-        "Lütfen daha sonra tekrar deneyin."
+        "Biraz sonra tekrar dene."
     )

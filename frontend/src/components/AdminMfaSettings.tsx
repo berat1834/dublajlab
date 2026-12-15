@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useState, type FormEvent } from 'react'
 import { KeyRound, ShieldCheck } from 'lucide-react'
 import type { User } from '../types'
@@ -7,7 +8,7 @@ import { confirmAdminMfaSetup, getMe, startAdminMfaSetup } from '../lib/api'
 interface AdminMfaSettingsProps {
   currentUser: User
   setCurrentUser: (user: User | null) => void
-  onToast: (message: string, type?: 'success' | 'error') => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 export function AdminMfaSettings({ currentUser, setCurrentUser, onToast }: AdminMfaSettingsProps) {

@@ -67,7 +67,7 @@ def get_current_user(
 ):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Oturumun geçersiz veya süresi dolmuş. Lütfen yeniden giriş yap.",
+        detail="Oturumunun süresi dolmuş. Tekrar giriş yap.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     token = resolve_session_token(request, bearer_token)
@@ -132,7 +132,7 @@ def _send_account_verification(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=(
                 "Doğrulama e-postası şu anda gönderilemiyor. "
-                "Lütfen daha sonra tekrar deneyin."
+                "Biraz sonra tekrar dene."
             ),
         ) from exc
 
@@ -306,7 +306,7 @@ def forgot_password(
             detail=(
                 "Password reset email cannot be sent right now. Please try again later."
                 if payload.language == "EN"
-                else "Parola sıfırlama e-postası şu anda gönderilemiyor. Lütfen daha sonra tekrar deneyin."
+                else "Şifre sıfırlama e-postası şu anda gönderilemiyor. Biraz sonra tekrar dene."
             ),
         ) from exc
 
@@ -455,8 +455,8 @@ def _authenticate_password_user(
         raise HTTPException(
             status_code=403,
             detail=(
-                "E-posta adresinizi doğrulamanız gerekiyor. "
-                "Gelen kutunuzdaki DublajLab bağlantısını açın."
+                "Önce e-posta adresini doğrulaman gerekiyor. "
+                "Gelen kutundaki (ya da spam klasöründeki) DublajLab bağlantısını aç."
             ),
         )
 
@@ -553,7 +553,7 @@ def start_admin_mfa_setup(
     if not current_user.password_hash:
         raise HTTPException(
             status_code=400,
-            detail="MFA kurulumu için hesabınızda parola tanımlı olmalıdır.",
+            detail="İki adımlı doğrulamayı kurmak için hesabında bir şifre olmalı.",
         )
     limiter_key = _admin_mfa_attempt_key(request, current_user, "setup")
     auth_attempt_limiter.enforce(limiter_key)
@@ -580,7 +580,7 @@ def confirm_admin_mfa_setup(
 ):
     _require_admin_mfa_account(current_user)
     if current_user.mfa_enabled or not current_user.mfa_pending_secret_encrypted:
-        raise HTTPException(status_code=409, detail="Önce MFA kurulumunu başlatın.")
+        raise HTTPException(status_code=409, detail="Önce iki adımlı doğrulama kurulumunu başlat.")
 
     limiter_key = _admin_mfa_attempt_key(request, current_user, "confirm")
     auth_attempt_limiter.enforce(limiter_key)
@@ -610,7 +610,7 @@ def verify_admin_mfa(
 ):
     _require_admin_mfa_account(current_user)
     if not current_user.mfa_enabled or not current_user.mfa_secret_encrypted:
-        raise HTTPException(status_code=403, detail="Önce yönetici MFA kurulumunu tamamlayın.")
+        raise HTTPException(status_code=403, detail="Önce yönetici hesabın için iki adımlı doğrulamayı kur.")
 
     client_ip = resolve_client_ip(
         request, config.public_demo_policy().trust_proxy_headers

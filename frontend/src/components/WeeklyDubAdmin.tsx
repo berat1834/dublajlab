@@ -1,10 +1,11 @@
+import type { ToastKind } from './AppToast'
 import { useCallback, useEffect, useState } from 'react'
 import { Crown } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
 import { getPublicDubs, getWeeklyDub, resetWeeklyDub, selectWeeklyDub, type PublicDub, type WeeklyDub } from '../lib/api'
 
 /** Moderasyon sayfasında haftanın dublajını elle seçme bölümü. */
-export function WeeklyDubAdmin({ onToast }: { onToast: (msg: string) => void }) {
+export function WeeklyDubAdmin({ onToast }: { onToast: (message: string, kind?: ToastKind) => void }) {
   const { t } = useLanguage()
   const [weekly, setWeekly] = useState<WeeklyDub | null>(null)
   const [dubs, setDubs] = useState<PublicDub[]>([])
@@ -17,7 +18,7 @@ export function WeeklyDubAdmin({ onToast }: { onToast: (msg: string) => void }) 
       setWeekly(current)
       setDubs(list)
     } catch {
-      onToast(t('weekly.load_error'))
+      onToast(t('weekly.load_error'), 'error')
     }
   }, [onToast, t])
 
@@ -29,11 +30,11 @@ export function WeeklyDubAdmin({ onToast }: { onToast: (msg: string) => void }) 
     setBusy(true)
     try {
       await action()
-      onToast(message)
+      onToast(message, 'success')
       setChoice('')
       await load()
     } catch (error) {
-      onToast(error instanceof Error ? error.message : t('mod.action_failed'))
+      onToast(error instanceof Error ? error.message : t('mod.action_failed'), 'error')
     } finally {
       setBusy(false)
     }

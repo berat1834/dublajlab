@@ -76,7 +76,7 @@ def test_password_account_delete_requires_matching_name(auth_headers_factory):
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Kullanıcı adı eşleşmiyor."
+    assert response.json()["detail"] == "Yazdığın kullanıcı adı hesabınla eşleşmiyor."
 
 
 def test_password_account_can_be_deleted(auth_headers_factory):

@@ -318,7 +318,7 @@ class DubbingJobService:
                 job_id,
                 status=JobStatus.PROCESSING,
                 progress=10,
-                message="AI ses hazırlanıyor.",
+                message="AI ses hazırlanıyor…",
             )
             video_path = self.storage_service.get_video_path(payload.video_id)
             metadata = self.storage_service.get_video_metadata(payload.video_id)
@@ -346,18 +346,18 @@ class DubbingJobService:
                     duration,
                 )
             if payload.apply_lip_sync:
-                await self.registry.update(job_id, progress=35, message="Yüz analiz ediliyor...")
+                await self.registry.update(job_id, progress=35, message="Yüz analiz ediliyor…")
                 await self.registry.update(
                     job_id,
                     progress=48,
-                    message="Dudak senkronizasyonu uygulanıyor...",
+                    message="Dudak senkronizasyonu uygulanıyor…",
                 )
                 processing_video_path = await self.lip_sync_service.apply_lip_sync(
                     video_path,
                     lip_sync_audio_path if timeline_audio else audio_path,
                     lip_sync_video_path,
                 )
-            await self.registry.update(job_id, progress=60, message="Altyazı hazırlanıyor.")
+            await self.registry.update(job_id, progress=60, message="Altyazı hazırlanıyor…")
             if timeline_audio:
                 self.subtitle_service.create_timeline_ass(
                     lines=timeline_subtitles,
@@ -377,7 +377,7 @@ class DubbingJobService:
             await self.registry.update(
                 job_id,
                 progress=72,
-                message="Video, ses ve altyazı birleştiriliyor.",
+                message="Video, ses ve altyazı birleştiriliyor…",
             )
             if timeline_audio:
                 await asyncio.to_thread(
@@ -408,7 +408,7 @@ class DubbingJobService:
                     max_video_height=max_video_height,
                     add_watermark=(membership_tier != "vip")
                 )
-            await self.registry.update(job_id, progress=90, message="MP4 çıktısı kaydediliyor.")
+            await self.registry.update(job_id, progress=90, message="Video kaydediliyor…")
             from backend.services.storage_provider import STORAGE_UPLOAD_ERROR, get_storage_provider
             object_storage = get_storage_provider()
             if not object_storage.upload_file(output_path, output_path.name):
@@ -494,14 +494,14 @@ class DubbingJobService:
                 job_id,
                 status=JobStatus.PROCESSING,
                 progress=15,
-                message="Altyazılar doğrulandı." if subtitles_only else "Ses kayıtları doğrulandı.",
+                message="Altyazılar kontrol edildi…" if subtitles_only else "Ses kayıtları kontrol edildi…",
             )
             video_path = self.storage_service.get_video_path(video_id)
             metadata = self.storage_service.get_video_metadata(video_id)
             duration = float(metadata["duration_seconds"])
             processing_video_path = video_path
             if apply_lip_sync:
-                await self.registry.update(job_id, progress=28, message="Yüz analiz ediliyor...")
+                await self.registry.update(job_id, progress=28, message="Yüz analiz ediliyor…")
                 await asyncio.to_thread(
                     self.ffmpeg_service.prepare_recording_audio,
                     recording_paths,
@@ -512,7 +512,7 @@ class DubbingJobService:
                 await self.registry.update(
                     job_id,
                     progress=45,
-                    message="Dudak senkronizasyonu uygulanıyor...",
+                    message="Dudak senkronizasyonu uygulanıyor…",
                 )
                 processing_video_path = await self.lip_sync_service.apply_lip_sync(
                     video_path,
@@ -525,12 +525,12 @@ class DubbingJobService:
                 output_path=subtitle_path,
                 burn_subtitles=burn_subtitles,
             )
-            await self.registry.update(job_id, progress=60, message="Altyazılar hazırlandı.")
+            await self.registry.update(job_id, progress=60, message="Altyazılar hazırlandı…")
             output_id, output_path = self.storage_service.new_output_path()
             await self.registry.update(
                 job_id,
                 progress=72,
-                message="Kayıtlar zaman çizelgesine yerleştiriliyor.",
+                message="Kayıtlar videoya yerleştiriliyor…",
             )
             await asyncio.to_thread(
                 self.ffmpeg_service.process_recordings,
@@ -546,7 +546,7 @@ class DubbingJobService:
                 max_video_height,
                 add_watermark=(membership_tier != "vip")
             )
-            await self.registry.update(job_id, progress=90, message="MP4 çıktısı kaydediliyor.")
+            await self.registry.update(job_id, progress=90, message="Video kaydediliyor…")
             from backend.services.storage_provider import STORAGE_UPLOAD_ERROR, get_storage_provider
             object_storage = get_storage_provider()
             if not object_storage.upload_file(output_path, output_path.name):

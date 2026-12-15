@@ -56,13 +56,13 @@ it('shows what was reported and who owns it', async () => {
   expect(container.textContent).toContain('Ayşe')
   expect(container.textContent).toContain('Telif Hakkı İhlali')
   expect(container.textContent).not.toContain('silindi')
-  expect(button('Projeyi gizle')).toBeTruthy()
+  expect(button('Dublajı gizle')).toBeTruthy()
 })
 
 it('keeps a report of deleted content and offers "reviewed" instead of hiding', async () => {
   await show([report({ content_deleted_at: '2026-12-13T21:00:00Z' })])
   expect(container.textContent).toContain('İçerik kullanıcı tarafından silindi')
-  expect(button('Projeyi gizle')).toBeUndefined()
+  expect(button('Dublajı gizle')).toBeUndefined()
 
   api.updateReportStatus.mockResolvedValue({ ...report({}), status: 'reviewed', project_title: null })
   await act(async () => button('İncelendi olarak işaretle')?.click())
@@ -75,13 +75,13 @@ it('says the dub was hidden only when the server did it', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   await show([report({})])
   api.updateReportStatus.mockRejectedValueOnce(new Error('500'))
-  await act(async () => button('Projeyi gizle')?.click())
-  expect(onToast.mock.calls).toEqual([['İşlem başarısız.']])
+  await act(async () => button('Dublajı gizle')?.click())
+  expect(onToast.mock.calls).toEqual([['İşlem başarısız.', 'error']])
 
   api.updateReportStatus.mockResolvedValue(report({ status: 'action_taken' }))
-  await act(async () => button('Projeyi gizle')?.click())
+  await act(async () => button('Dublajı gizle')?.click())
   expect(api.updateReportStatus).toHaveBeenLastCalledWith('r1', 'action_taken')
-  expect(onToast).toHaveBeenLastCalledWith('Proje gizlendi ve rapor kapatıldı.')
+  expect(onToast).toHaveBeenLastCalledWith('Dublaj gizlendi ve bildirim kapatıldı.', 'success')
 })
 
 it('restores a hidden dub after confirmation', async () => {
@@ -95,7 +95,7 @@ it('restores a hidden dub after confirmation', async () => {
   api.getAdminReports.mockResolvedValue([report({ status: 'reviewed', project_hidden: false })])
   await act(async () => button('Geri aç')?.click())
   expect(api.restoreHiddenProject).toHaveBeenCalledWith('abcd-1')
-  expect(onToast).toHaveBeenLastCalledWith('Dublaj yeniden yayında.')
+  expect(onToast).toHaveBeenLastCalledWith('Dublaj yeniden yayında.', 'success')
   expect(button('Geri aç')).toBeUndefined()
 })
 

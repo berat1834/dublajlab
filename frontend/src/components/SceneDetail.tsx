@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -17,7 +18,7 @@ interface SceneDetailProps {
   templateId: string
   onBack: () => void
   onPlay: (templateId: string, mode: 'my-voice' | 'ai-voice') => void
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
   setActiveTab: (tab: Tab) => void
 }
 

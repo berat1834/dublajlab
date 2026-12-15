@@ -240,7 +240,7 @@ def test_signed_in_free_user_has_daily_export_limit(
     )
 
     assert [response.status_code for response in responses] == [202, 202, 429]
-    assert "2 export/gün" in responses[2].json()["detail"]
+    assert "günde 2" in responses[2].json()["detail"]
     assert int(responses[2].headers["retry-after"]) > 0
     assert other.status_code == 202
     assert len(subtitle_job_dependencies) == 3

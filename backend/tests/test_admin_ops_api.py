@@ -68,7 +68,7 @@ def test_admin_route_with_cookie_session_only_asks_for_mfa(db_session, monkeypat
     })
     response = cookie_client.get("/api/admin/reports")
     assert response.status_code == 403
-    assert "MFA" in response.json()["detail"]
+    assert "doğrulama kodunu" in response.json()["detail"]
 
 
 def test_admin_accounts_cannot_lose_vip(db_session, auth_headers_factory):

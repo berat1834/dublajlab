@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useLanguage } from '../LanguageContext'
 import { useEffect, useRef, useState } from 'react'
 import { getAdminAuditLogs, getAdminOpsMetrics, getAdminUsers, updateUserMembership, type AdminAuditLog, type AdminOpsMetrics } from '../lib/api'
@@ -5,7 +6,7 @@ import type { User } from '../types'
 import { Activity, Database, HardDrive, CheckCircle2, XCircle, Users, FileVideo, AlertCircle, RefreshCw, Search, Server, Mail } from 'lucide-react'
 
 interface AdminOpsPanelProps {
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 const AUDIT_ACTIONS = ['membership_updated', 'report_status_updated', 'project_moderation_updated', 'comment_hidden', 'weekly_dub_selected', 'weekly_dub_reset']
@@ -36,7 +37,7 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
       setAuditLogs(auditData)
       setLastUpdatedAt(new Date())
     } catch {
-      onToast(t('admin.metrics_error'))
+      onToast(t('admin.metrics_error'), 'error')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -78,9 +79,9 @@ export function AdminOpsPanel({ onToast }: AdminOpsPanelProps) {
     try {
       const updated = await updateUserMembership(user.id, tier, 30)
       setUsers((items) => items.map((item) => item.id === user.id ? updated : item))
-      onToast(tier === 'vip' ? t('admin.vip_granted') : t('admin.vip_removed'))
+      onToast(tier === 'vip' ? t('admin.vip_granted') : t('admin.vip_removed'), 'success')
     } catch (error: unknown) {
-      onToast(error instanceof Error ? error.message : t('admin.membership_error'))
+      onToast(error instanceof Error ? error.message : t('admin.membership_error'), 'error')
     }
   }
 

@@ -498,7 +498,7 @@ def test_unknown_job_returns_turkish_404() -> None:
     response = client.get(f"/api/jobs/{uuid4()}")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Export işi bulunamadı."
+    assert response.json()["detail"] == "Bu dublaj işi bulunamadı. Sayfayı yenileyip tekrar dene."
 
 
 def test_ai_worker_completes_job(
@@ -618,8 +618,8 @@ def test_ai_worker_applies_lip_sync_before_ffmpeg(
     assert completed is not None
     assert completed.status == JobStatus.COMPLETED
     assert pipeline_order == ["lip-sync", "ffmpeg"]
-    assert "Yüz analiz ediliyor..." in progress_messages
-    assert "Dudak senkronizasyonu uygulanıyor..." in progress_messages
+    assert "Yüz analiz ediliyor…" in progress_messages
+    assert "Dudak senkronizasyonu uygulanıyor…" in progress_messages
 
 
 def test_ai_worker_marks_job_failed(

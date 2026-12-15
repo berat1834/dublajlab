@@ -255,7 +255,7 @@ def validate_recording_timeline(
     ):
         raise HTTPException(status_code=422, detail="Ses kaydı kimlikleri geçersiz.")
     if not 1 <= len(lines) <= 20:
-        raise HTTPException(status_code=422, detail="1 ile 20 arasında replik ekleyin.")
+        raise HTTPException(status_code=422, detail="1 ile 20 arasında replik ekle.")
     if burn_subtitles and any(not line.text for line in lines):
         raise HTTPException(
             status_code=422,
@@ -315,7 +315,7 @@ async def create_ai_job(
         await enforce_beta_ai_limit(current_user)
     try:
         await enforce_public_demo_export_limit(request, current_user)
-        job = await job_registry.create("AI dublaj export sırasına alındı.")
+        job = await job_registry.create("AI dublaj sıraya alındı.")
 
         project_id = None
         if current_user:
@@ -375,7 +375,7 @@ async def create_subtitle_job(
     lines = [line.model_copy(update={"end": min(line.end, duration)}) for line in payload.timeline]
     ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
-    job = await job_registry.create("Altyazı export sırasına alındı.")
+    job = await job_registry.create("Altyazılı video sıraya alındı.")
 
     vip_enabled = has_active_vip(current_user)
     max_video_width = 1920 if vip_enabled else 1280
@@ -449,7 +449,7 @@ async def create_recording_job(
     )
     ensure_export_capacity()
     await enforce_public_demo_export_limit(request, current_user)
-    job = await job_registry.create("Mikrofon kayıtları export sırasına alındı.")
+    job = await job_registry.create("Ses kayıtların sıraya alındı.")
 
     project_id = None
     vip_enabled = has_active_vip(current_user)
@@ -509,6 +509,6 @@ async def get_job(job_id: str) -> JobResponse:
     if job is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Export işi bulunamadı.",
+            detail="Bu dublaj işi bulunamadı. Sayfayı yenileyip tekrar dene.",
         )
     return job

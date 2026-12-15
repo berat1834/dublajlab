@@ -88,7 +88,7 @@ def _delete_project_and_media(
         if not provider.delete_file(filename):
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Proje dosyaları silinemedi. Lütfen daha sonra tekrar deneyin.",
+                detail="Dublajın dosyaları silinemedi. Biraz sonra tekrar dene.",
             )
 
         try:
@@ -124,7 +124,7 @@ def get_engagement_progress(
 def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get_db), current_user: models_db.User = Depends(get_current_user)):
     # Eski kayıtlarda adın başında/sonunda boşluk kalmış olabilir; iki taraf da kırpılır.
     if body.confirmation.strip() != (current_user.display_name or "").strip():
-        raise HTTPException(status_code=400, detail="Kullanıcı adı eşleşmiyor.")
+        raise HTTPException(status_code=400, detail="Yazdığın kullanıcı adı hesabınla eşleşmiyor.")
 
     if current_user.password_hash:
         # A stolen session must not be a way to guess the password without limit.
@@ -134,7 +134,7 @@ def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get
         auth_attempt_limiter.enforce(limiter_key)
         if not body.password or not verify_password(body.password, current_user.password_hash):
             auth_attempt_limiter.record_failure(limiter_key)
-            raise HTTPException(status_code=400, detail="Geçersiz şifre.")
+            raise HTTPException(status_code=400, detail="Şifre yanlış.")
         auth_attempt_limiter.clear(limiter_key)
 
     projects = db.query(models_db.DubbingProject).filter(
@@ -210,7 +210,7 @@ def update_user_project(project_id: str, project_update: schemas.ProjectUpdate, 
             if project.moderation_status != "visible":
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="İnceleme nedeniyle gizlenen proje yeniden yayınlanamaz. Destek ekibine itiraz edebilirsiniz.",
+                    detail="İnceleme sonucu gizlenen bir dublaj tekrar yayınlanamaz. İtiraz etmek için destek@dublajlab.com.tr adresine yazabilirsin.",
                 )
             export = db.query(models_db.DubbingExport).filter(
                 models_db.DubbingExport.project_id == project.id
@@ -218,12 +218,12 @@ def update_user_project(project_id: str, project_update: schemas.ProjectUpdate, 
             if project.status != "completed" or not export or not export.output_video_id:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Yalnızca tamamlanmış ve oynatılabilir projeler yayınlanabilir.",
+                    detail="Yalnızca tamamlanmış ve oynatılabilen dublajlar yayınlanabilir.",
                 )
             if retention_has_expired(export.retention_expires_at):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Saklama süresi dolmuş bir video yayınlanamaz.",
+                    detail="Saklama süresi dolmuş bir dublaj yayınlanamaz.",
                 )
 
             from backend.services.file_storage import FileStorageService
@@ -239,12 +239,12 @@ def update_user_project(project_id: str, project_update: schemas.ProjectUpdate, 
                 if provider.provider_name != "s3":
                     raise HTTPException(
                         status_code=status.HTTP_409_CONFLICT,
-                        detail="Video dosyası bulunamadığı için proje yayınlanamadı.",
+                        detail="Video dosyası bulunamadığı için dublaj yayınlanamadı.",
                     ) from None
             if not provider.file_exists(filename):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Video dosyası bulunamadığı için proje yayınlanamadı.",
+                    detail="Video dosyası bulunamadığı için dublaj yayınlanamadı.",
                 )
             _keep_while_public(export)
         elif project.visibility == "public":

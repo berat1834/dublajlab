@@ -209,7 +209,7 @@ async def report_public_dub(
         if duplicate:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Bu içerik için incelemede olan bir raporunuz var.",
+                detail="Bu dublaj için gönderdiğin bildirim zaten inceleniyor.",
             )
 
     reporter_key = (
@@ -225,7 +225,7 @@ async def report_public_dub(
     if not limit.allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Günlük rapor sınırına ulaştınız. Lütfen daha sonra tekrar deneyin.",
+            detail="Bugünlük bildirim sınırına ulaştın. Yarın tekrar deneyebilirsin.",
             headers={"Retry-After": str(limit.retry_after_seconds)},
         )
 
@@ -263,7 +263,7 @@ def like_public_dub(
     ).first()
     
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı veya gizli.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
         
     existing_like = db.query(models_db.DubbingLike).filter(
         models_db.DubbingLike.project_id == project_id,
@@ -313,7 +313,7 @@ async def view_public_dub(
     ).first()
     
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı veya gizli.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
         
     # Aynı izleyici (hesap ya da IP) bir dublajı günde bir kez sayar; döngüyle şişirilemez.
     first_view_today = await export_rate_limiter.consume(
@@ -346,7 +346,7 @@ def get_public_dub_comments(
     ).first()
     
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı veya gizli.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
         
     comments = db.query(models_db.DubbingComment, models_db.User).join(
         models_db.User, models_db.DubbingComment.user_id == models_db.User.id
@@ -399,7 +399,7 @@ async def add_public_dub_comment(
     ).first()
     
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı veya gizli.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
         
     body = payload.body.strip()
     if len(body) < 1 or len(body) > 500:
@@ -499,7 +499,7 @@ def delete_public_dub_comment(
         raise HTTPException(status_code=404, detail="Yorum bulunamadı.")
         
     if comment.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Sadece kendi yorumunuzu silebilirsiniz.")
+        raise HTTPException(status_code=403, detail="Yalnızca kendi yorumunu silebilirsin.")
         
     comment.status = "hidden"
     comment.hidden_at = datetime.now(timezone.utc)

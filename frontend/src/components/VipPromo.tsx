@@ -1,8 +1,9 @@
+import type { ToastKind } from './AppToast'
 import { Crown } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
 
 interface VipPromoProps {
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 export function VipPromo({ onToast }: VipPromoProps) {

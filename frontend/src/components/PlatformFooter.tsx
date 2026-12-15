@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import type { Tab, User } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
@@ -9,7 +10,7 @@ interface PlatformFooterProps {
   handleLegalLink: (pageId: LegalPageId) => void
   setShowHowTo: (show: boolean) => void
   currentUser?: User | null
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, currentUser, onToast }: PlatformFooterProps) {

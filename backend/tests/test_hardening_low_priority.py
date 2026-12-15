@@ -48,7 +48,7 @@ def test_api_docs_are_disabled_in_production():
 
 def test_unauthorized_message_is_plain_language():
     detail = client.get("/api/auth/me").json()["detail"]
-    assert detail == "Oturumun geçersiz veya süresi dolmuş. Lütfen yeniden giriş yap."
+    assert detail == "Oturumunun süresi dolmuş. Tekrar giriş yap."
 
 
 def test_login_failures_from_one_ip_across_many_emails_are_limited():

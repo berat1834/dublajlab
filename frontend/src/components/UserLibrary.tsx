@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useEffect, useState } from 'react'
 import { Download, Play, Trash2, Clock, CheckCircle2, AlertCircle, Globe, Lock, Pencil, Share2 } from 'lucide-react'
 import { getUserProjects, getUserExports, deleteUserProject, renameProject, updateProjectVisibility, absoluteApiUrl, downloadFileUrl } from '../lib/api'
@@ -5,7 +6,7 @@ import type { DubbingProject, DubbingExport, Tab } from '../types'
 import { VideoPreviewModal, VideoThumbnail } from './VideoPreviewModal'
 
 interface UserLibraryProps {
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
   setActiveTab: (tab: Tab) => void
 }
 import { useLanguage } from '../LanguageContext'
@@ -37,7 +38,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
         setProjects(projs)
         setExports(exps)
       } catch {
-        onToast(t('library.fetch_error'))
+        onToast(t('library.fetch_error'), 'error')
       } finally {
         setLoading(false)
       }
@@ -49,14 +50,14 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
     if (!window.confirm(t('library.delete_confirm'))) return
     try {
       await deleteUserProject(projectId)
-      onToast(t('library.deleted'))
+      onToast(t('library.deleted'), 'success')
       setProjects(projects.filter(p => p.id !== projectId))
       setExports(exports.filter(e => e.project_id !== projectId))
     } catch (err: unknown) {
       if (err instanceof Error) {
-        onToast(err.message || t('library.delete_error'))
+        onToast(err.message || t('library.delete_error'), 'error')
       } else {
-        onToast(t('library.delete_error'))
+        onToast(t('library.delete_error'), 'error')
       }
     }
   }
@@ -68,9 +69,9 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
       const updated = await renameProject(id, title.trim())
       setProjects((items) => items.map((item) => item.id === id ? updated : item))
       setRenaming(null)
-      onToast(t('library.renamed'))
+      onToast(t('library.renamed'), 'success')
     } catch (err: unknown) {
-      onToast(err instanceof Error && err.message ? err.message : t('library.update_error'))
+      onToast(err instanceof Error && err.message ? err.message : t('library.update_error'), 'error')
     }
   }
 
@@ -83,12 +84,12 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
       setProjects(projects.map(p => p.id === project.id ? updated : p))
       // Yayınlanınca saklama süresi uzar, ücretsiz hesapta gizlenince kısalır; ekrandaki tarih yenilenir.
       getUserExports().then(setExports).catch(() => {})
-      onToast(newVisibility === 'public' ? t('library.made_public') : t('library.made_private'))
+      onToast(newVisibility === 'public' ? t('library.made_public') : t('library.made_private'), 'success')
     } catch (err: unknown) {
       if (err instanceof Error) {
-        onToast(err.message || t('library.update_error'))
+        onToast(err.message || t('library.update_error'), 'error')
       } else {
-        onToast(t('library.update_error'))
+        onToast(t('library.update_error'), 'error')
       }
     }
   }
@@ -101,10 +102,10 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
         return
       }
       await navigator.clipboard.writeText(url)
-      onToast(t('video.link_copied'))
+      onToast(t('video.link_copied'), 'success')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      onToast(t('action.failed'))
+      onToast(t('action.failed'), 'error')
     }
   }
 

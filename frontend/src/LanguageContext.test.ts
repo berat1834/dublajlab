@@ -10,8 +10,8 @@ describe('English product navigation and core screens', () => {
   })
 
   it('translates job progress and empty feed states', () => {
-    expect(translate('studio.job.timeline', 'EN')).toBe('Placing recordings on the timeline…')
-    expect(translate('studio.job.saving', 'EN')).toBe('Saving the MP4 output…')
+    expect(translate('studio.job.timeline', 'EN')).toBe('Placing the recordings on the video…')
+    expect(translate('studio.job.saving', 'EN')).toBe('Saving the video…')
     expect(translate('dubs.empty_title', 'EN')).toBe('Share the first dub')
     expect(translate('dubs.load_error_title', 'EN')).toBe('Dubs could not be loaded')
   })

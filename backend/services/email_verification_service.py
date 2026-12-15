@@ -82,8 +82,8 @@ def smtp_settings() -> SmtpSettings:
     ]
     if missing:
         raise EmailDeliveryConfigurationError(
-            "E-posta doğrulama servisi henüz yapılandırılmamış. "
-            "Lütfen daha sonra tekrar deneyin."
+            "E-posta servisi şu anda hazır değil. "
+            "Biraz sonra tekrar dene."
         )
     try:
         port = int(os.getenv("SMTP_PORT", "587"))
@@ -118,8 +118,8 @@ def resend_settings() -> ResendSettings:
     reply_to = os.getenv("RESEND_REPLY_TO", "").strip() or None
     if not api_key or not from_email:
         raise EmailDeliveryConfigurationError(
-            "E-posta doğrulama servisi henüz yapılandırılmamış. "
-            "Lütfen daha sonra tekrar deneyin."
+            "E-posta servisi şu anda hazır değil. "
+            "Biraz sonra tekrar dene."
         )
     return ResendSettings(api_key, from_email, reply_to)
 

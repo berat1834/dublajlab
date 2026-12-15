@@ -152,7 +152,7 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
       icon: ServerCrash,
     }
   }
-  if (normalized.includes('export hakkınızı doldurdunuz') || message === t('error.account_daily_message')) {
+  if (normalized.includes('export hakkınızı doldurdunuz') || normalized.includes('video oluşturma hakkını doldurdun') || message === t('error.account_daily_message')) {
     return {
       title: t('error.account_daily_title'),
       message,
@@ -160,7 +160,7 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
       icon: ShieldCheck,
     }
   }
-  if (normalized.includes('günlük export sınırı') || normalized.includes('çok fazla istek')) {
+  if (normalized.includes('günlük export sınırı') || normalized.includes('bugünlük video sınırı') || normalized.includes('çok fazla istek')) {
     return {
       title: t('error.daily_title'),
       message,
@@ -223,13 +223,17 @@ function localizeJobMessage(
   const knownStages: Array<[string, string]> = [
     ['ai ses hazırlanıyor', 'studio.job.ai_audio'],
     ['ses kayıtları doğrulandı', 'studio.job.recordings_validated'],
+    ['ses kayıtları kontrol edildi', 'studio.job.recordings_validated'],
+    ['altyazılar kontrol edildi', 'studio.job.subtitles'],
     ['yüz analiz ediliyor', 'studio.job.face_analysis'],
     ['dudak senkronizasyonu uygulanıyor', 'studio.job.lipsync'],
     ['altyazı hazırlanıyor', 'studio.job.subtitles'],
     ['altyazılar hazırlandı', 'studio.job.subtitles'],
     ['video, ses ve altyazı birleştiriliyor', 'studio.job.mixing'],
     ['kayıtlar zaman çizelgesine yerleştiriliyor', 'studio.job.timeline'],
+    ['kayıtlar videoya yerleştiriliyor', 'studio.job.timeline'],
     ['mp4 çıktısı kaydediliyor', 'studio.job.saving'],
+    ['video kaydediliyor', 'studio.job.saving'],
     ['sırada bekliyor', 'studio.job.waiting'],
     ['sıraya alındı', 'studio.job.queued'],
   ]
@@ -254,14 +258,17 @@ function localizeServerMessage(
   if (normalized.includes('ai dublaj hakkını doldurdun')) {
     return t('error.ai_daily_message')
   }
-  if (normalized.includes('export hakkınızı doldurdunuz')) {
+  if (normalized.includes('export hakkınızı doldurdunuz') || normalized.includes('video oluşturma hakkını doldurdun')) {
     return t('error.account_daily_message')
   }
-  if (normalized.includes('replik bitiş zamanı') || normalized.includes('video süresini aşıyor')) {
+  if (normalized.includes('replik bitiş zamanı') || normalized.includes('video süresini aşıyor') || normalized.includes('videonun bitişinden sonra')) {
     return t('timeline.duration_error')
   }
   if (normalized.includes('sadece vip') || normalized.includes('vip kullanıc')) {
     return t('error.vip_message')
+  }
+  if (normalized.includes('bugünlük video sınırı') || normalized.includes('günlük export sınırı')) {
+    return t('error.guest_daily_message')
   }
   if (normalized.includes('dudak senkronizasyonu')) {
     return t('error.lipsync_message')
@@ -544,10 +551,12 @@ function App() {
   const showToast = useCallback((message: string, kind: ToastKind = 'info') => {
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
     setToast({ id: Date.now(), message, kind })
+    // Long messages and errors stay longer, so there is time to read them.
+    const readingTime = Math.min(10000, Math.max(4000, message.length * 60))
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null)
       toastTimerRef.current = null
-    }, 5000)
+    }, kind === 'error' || kind === 'warning' ? Math.max(readingTime, 7000) : readingTime)
   }, [])
 
   const expireSession = useCallback(() => {
@@ -559,7 +568,7 @@ function App() {
     setCurrentUser(null)
     if (hadSession) {
       setActiveTab('login')
-      showToast(t('auth.session_expired'), 'error')
+      showToast(t('auth.session_expired'), 'warning')
     }
   }, [currentUser, showToast, t])
 
@@ -797,7 +806,7 @@ function App() {
     setStage('completed')
     setUsedBackupVoice(backupVoice)
     if (currentUser) {
-      showToast(t('action.saved'))
+      showToast(t('action.saved'), 'success')
     }
   }
 
@@ -940,7 +949,7 @@ function App() {
       return
     }
     if (!currentUser) {
-      showToast(t('studio.ai.login_vip'))
+      showToast(t('studio.ai.login_vip'), 'warning')
       setActiveTab('membership')
       return
     }

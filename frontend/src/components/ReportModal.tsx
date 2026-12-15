@@ -1,3 +1,4 @@
+import type { ToastKind } from './AppToast'
 import { useLanguage } from '../LanguageContext'
 import { useState } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
@@ -6,7 +7,7 @@ import { reportPublicDub } from '../lib/api'
 interface ReportModalProps {
   projectId: string
   onClose: () => void
-  onToast: (msg: string) => void
+  onToast: (message: string, kind?: ToastKind) => void
 }
 
 export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
@@ -27,13 +28,13 @@ export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
     setIsSubmitting(true)
     try {
       await reportPublicDub(projectId, reason, details)
-      onToast(t('report.success'))
+      onToast(t('report.success'), 'success')
       onClose()
     } catch (err: unknown) {
       if (err instanceof Error) {
-        onToast(err.message || t('report.error'))
+        onToast(err.message || t('report.error'), 'error')
       } else {
-        onToast(t('report.error'))
+        onToast(t('report.error'), 'error')
       }
     } finally {
       setIsSubmitting(false)

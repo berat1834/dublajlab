@@ -70,7 +70,7 @@ it('takes the like back when the server refuses it', async () => {
   await card()
   await act(async () => button('Beğen')?.click())
   expect(button('Beğen')?.textContent?.trim()).toBe('2')
-  expect(onToast).toHaveBeenCalledWith('İşlem başarısız.')
+  expect(onToast).toHaveBeenCalledWith('İşlem başarısız.', 'error')
 })
 
 it('likes a comment and refreshes the card when the window closes', async () => {
