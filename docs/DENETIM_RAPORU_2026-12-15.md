@@ -31,16 +31,14 @@ Her maddede kimin yapacağı yazıyor: **Ben** (kodda düzeltirim, yayınlamadan
 
 ## Durum (15 Aralık, akşam)
 
-**Kodda yapıldı (yayın bekliyor):** A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A19.
+**Yayında (95c9cfd):** A1–A15, A19 ve bağımsız incelemenin bulduğu 4 sorun.
 
-Kısmen yapılanlar:
-- **A16:** İngilizce başlık düzeldi. Sahne adlarının İngilizcesi henüz yok.
-- **A17:** Bildir/Dublaj ve üç nokta düzeldi. Oyna/Stüdyo henüz düzelmedi.
-- **A20:** Kayıt sırasında sessiz kalan video düzeldi.
+**Kodda yapıldı (yayın bekliyor):** A17, A18, A20, A21. A16 zaten doğruydu: sahne adları İngilizcede de çevriliyor, denetçi yanılmıştı.
+
 
 Ayrıca güvenlik bulgusu yapıldı: doğrulama ve şifre e-postalarında artık kullanıcının yazdığı ad geçmiyor (kimlik avı riski).
 
-**Kalanlar:** A18, A20'nin geri kalanı, A21; B, C ve D grupları.
+**Kalanlar:** B, C ve D grupları.
 
 ---
 
