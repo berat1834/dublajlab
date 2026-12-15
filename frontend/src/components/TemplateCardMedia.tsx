@@ -9,14 +9,17 @@ function prefersReducedMotion() {
   return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 }
 
-function hasNoHover() {
-  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(hover: none)').matches)
+function savesData() {
+  return typeof navigator !== 'undefined'
+    && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
 }
 
 /**
  * Sahne kartının görseli: kapak karesi + sessiz, döngülü video önizlemesi.
- * Masaüstünde fare kartın üstündeyken, dokunmatik cihazlarda kart ekranın ortasındayken oynar.
- * `preload="none"` ile video yalnızca oynatılacağı an indirilir; "hareketi azalt" açıksa hiç oynamaz.
+ * Önizleme yalnızca masaüstünde, fare kartın üstündeyken oynar. Telefonda kaydırırken
+ * video indirilmez (her sahne 1-2 MB; listeyi gezmek 20 MB'a kadar mobil veri harcıyordu);
+ * videoyu görmek için karta dokunulur. `preload="none"` ile video yalnızca oynatılacağı an
+ * indirilir; "hareketi azalt" ya da veri tasarrufu açıksa hiç oynamaz.
  */
 export function TemplateCardMedia({ template }: { template: Pick<VideoTemplate, 'video_url' | 'category'> }) {
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -26,7 +29,7 @@ export function TemplateCardMedia({ template }: { template: Pick<VideoTemplate, 
 
   const play = () => {
     const video = videoRef.current
-    if (!video || prefersReducedMotion()) return
+    if (!video || prefersReducedMotion() || savesData()) return
     if (activeVideo && activeVideo !== video) activeVideo.pause()
     activeVideo = video
     void video.play().catch(() => undefined)
@@ -38,19 +41,8 @@ export function TemplateCardMedia({ template }: { template: Pick<VideoTemplate, 
 
   useEffect(() => {
     const video = videoRef.current
-    if (!video || !hasNoHover() || typeof IntersectionObserver === 'undefined') return
-    // Dokunmatik cihazlarda ekranın orta bandına giren kart oynar.
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) play()
-        else video.pause()
-      },
-      { rootMargin: '-35% 0px -35% 0px', threshold: 0.01 },
-    )
-    observer.observe(video)
     return () => {
-      observer.disconnect()
-      video.pause()
+      video?.pause()
       if (activeVideo === video) activeVideo = null
     }
   }, [])
