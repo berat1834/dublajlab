@@ -1,5 +1,5 @@
 import type { ToastKind } from './AppToast'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Download, Eye, Flag, Heart, MessageSquare, Play } from 'lucide-react'
 import { absoluteApiUrl, downloadFileUrl, getPublicDub, recordViewPublicDub, toggleLikePublicDub, type PublicDub } from '../lib/api'
 import type { Tab, User } from '../types'
@@ -26,9 +26,14 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
   const [commenting, setCommenting] = useState(false)
   const [reporting, setReporting] = useState(false)
 
+  const countedViewRef = useRef(false)
   const play = () => {
     recordViewPublicDub(dub.project_id).catch(() => {})
-    setDub((current) => ({ ...current, view_count: current.view_count + 1 }))
+    // The server counts one view per viewer per day; repeat clicks must not inflate it here.
+    if (!countedViewRef.current) {
+      countedViewRef.current = true
+      setDub((current) => ({ ...current, view_count: current.view_count + 1 }))
+    }
     setPlaying(true)
     onOpenChange?.(dub.project_id)
   }

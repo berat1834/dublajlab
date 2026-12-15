@@ -272,6 +272,16 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                       {t('library.status_failed')}
                     </span>
                   )}
+                  {project.status === 'completed' && relatedExport && (
+                    <span className="flex items-center gap-1.5">
+                      {project.visibility === 'public' ? <Globe className="h-4 w-4 text-lime-400" /> : <Lock className="h-4 w-4" />}
+                      {project.visibility === 'public' ? t('library.state_public') : t('library.state_private')}
+                    </span>
+                  )}
+                  {/* The privacy text promises the deletion date is shown here. */}
+                  {project.status === 'completed' && relatedExport && (
+                    <span className="min-w-0 basis-full break-words text-xs text-white/40">{retentionLabel}</span>
+                  )}
                 </div>
                 {project.moderation_status !== 'visible' && (
                   <p className="mt-3 rounded-xl border border-amber-400/15 bg-amber-400/[0.05] px-3 py-2 text-xs leading-5 text-amber-100/80">
@@ -291,14 +301,18 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
                 {project.status === 'completed' && relatedExport && (
                   relatedExport.download_url ? (
                     <>
-                      <button
-                        onClick={() => handleToggleVisibility(project, relatedExport)}
-                        className={`flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-medium leading-5 transition-colors ${project.visibility === 'public' ? 'bg-lime-400/10 text-lime-400 border-lime-400/30 hover:bg-lime-400/20' : 'bg-white/5 text-zinc-300 border-white/10 hover:bg-white/10'}`}
-                        title={project.visibility === 'public' ? t('library.public_tooltip') : t('library.private_tooltip')}
-                      >
-                        {project.visibility === 'public' ? <Globe className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-                        <span className="min-w-0 break-words">{project.visibility === 'public' ? t('library.public') : t('library.private')}</span>
-                      </button>
+                      {/* The button says what it does, not the current state; a dub hidden
+                          after a report cannot be published again, so it gets no button. */}
+                      {project.moderation_status === 'visible' && (
+                        <button
+                          onClick={() => handleToggleVisibility(project, relatedExport)}
+                          className={`flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-center text-sm font-medium leading-5 transition-colors ${project.visibility === 'public' ? 'bg-white/5 text-zinc-300 border-white/10 hover:bg-white/10' : 'bg-lime-400/10 text-lime-400 border-lime-400/30 hover:bg-lime-400/20'}`}
+                          title={project.visibility === 'public' ? t('library.public_tooltip') : t('library.private_tooltip')}
+                        >
+                          {project.visibility === 'public' ? <Lock className="w-4 h-4" /> : <Globe className="w-4 h-4" />}
+                          <span className="min-w-0 break-words">{project.visibility === 'public' ? t('library.make_private') : t('library.make_public')}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setPreview({ sourceUrl: mediaUrl, title: project.title, retentionLabel, projectId: project.id, isPublic: project.visibility === 'public' })}

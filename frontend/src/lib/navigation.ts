@@ -12,7 +12,6 @@ const TAB_PATHS: Partial<Record<Tab, string>> = {
   library: '/kutuphanem',
   admin: '/admin/moderasyon',
   admin_ops: '/admin/sistem',
-  profile: '/profil',
   account: '/hesap',
   membership: '/uyelik',
 }

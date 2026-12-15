@@ -1,8 +1,8 @@
 import type { ToastKind } from './AppToast'
 import { useState } from 'react'
-import { User, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond } from 'lucide-react'
+import { User, Trash2, Edit3, MessageSquare, Diamond } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
-import { deleteAccount, forgotPassword, updateProfile } from '../lib/api'
+import { deleteAccount, forgotPassword, resendVerification, updateProfile } from '../lib/api'
 import { markOAuthStarted } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
@@ -27,6 +27,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
   const [deletePassword, setDeletePassword] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
   const [isSendingReset, setIsSendingReset] = useState(false)
+  const [isSendingVerification, setIsSendingVerification] = useState(false)
   const discordAuthEnabled = import.meta.env.VITE_DISCORD_AUTH_ENABLED
     ? import.meta.env.VITE_DISCORD_AUTH_ENABLED === 'true'
     : import.meta.env.DEV
@@ -53,6 +54,18 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
       onToast(err instanceof Error ? err.message : t('account.err_generic'), 'error')
     } finally {
       setIsSendingReset(false)
+    }
+  }
+
+  const handleResendVerification = async () => {
+    setIsSendingVerification(true)
+    try {
+      const response = await resendVerification(currentUser.email)
+      onToast(response.message || t('account.verification_sent'), 'success')
+    } catch (err: unknown) {
+      onToast(err instanceof Error ? err.message : t('account.err_generic'), 'error')
+    } finally {
+      setIsSendingVerification(false)
     }
   }
 
@@ -92,7 +105,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
       {/* Header Profile Section */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-12">
         <div className="flex items-center gap-6">
-          <div className="relative group cursor-pointer">
+          <div className="relative">
             <div className="h-24 w-24 rounded-2xl bg-gradient-to-br from-lime-400 to-emerald-600 p-1">
               <div className="h-full w-full bg-[#0a0a0a] rounded-xl flex items-center justify-center overflow-hidden">
                 {avatar ? (
@@ -102,12 +115,10 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
                 )}
               </div>
             </div>
-            <div className="absolute inset-0 bg-black/60 rounded-2xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition backdrop-blur-sm">
-              <ImageIcon className="h-6 w-6 text-white" />
-            </div>
           </div>
           <div>
             <h1 className="text-3xl font-black text-white tracking-tight">{currentUser.display_name}</h1>
+            <p className="mt-1 break-all text-sm text-zinc-400">{currentUser.email}</p>
           </div>
         </div>
       </div>
@@ -182,6 +193,11 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
             <div className="flex items-center gap-3 text-sm text-zinc-300">
               <div className={`w-1.5 h-1.5 rounded-full ${currentUser.email_verified ? 'bg-lime-400' : 'bg-amber-500'}`}></div>
               <span>{t(currentUser.email_verified ? 'account.email_verified' : 'account.email_unverified')}</span>
+              {!currentUser.email_verified && (
+                <button type="button" disabled={isSendingVerification} onClick={() => void handleResendVerification()} className="font-bold text-white underline transition hover:text-lime-400 disabled:opacity-50">
+                  {t('account.resend_verification')}
+                </button>
+              )}
             </div>
             <div className="text-sm text-zinc-400">
               {t('account.pw_reset_prefix')}

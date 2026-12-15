@@ -7,8 +7,6 @@ import type { User } from '../types'
 import { BetaInfo } from './BetaInfo'
 import { PlatformFooter } from './PlatformFooter'
 import { PlatformNavbar } from './PlatformNavbar'
-import { PublicProfile } from './PublicProfile'
-import { UserFavorites } from './UserFavorites'
 
 const noop = () => {}
 const user = { id: 'u', email: 'a@b.co', display_name: 'Deneme', role: 'user', has_active_vip: false } as unknown as User
@@ -24,8 +22,6 @@ function render(node: ReactNode, beta: boolean) {
 const screens: [string, ReactNode][] = [
   ['navbar', <PlatformNavbar activeTab="play" setActiveTab={noop} mobileMenuOpen setMobileMenuOpen={noop} currentUser={user} />],
   ['navbar (guest)', <PlatformNavbar activeTab="play" setActiveTab={noop} mobileMenuOpen setMobileMenuOpen={noop} currentUser={null} />],
-  ['favorites', <UserFavorites setActiveTab={noop} />],
-  ['profile', <PublicProfile currentUser={user} setActiveTab={noop} />],
 ]
 
 describe('free beta', () => {

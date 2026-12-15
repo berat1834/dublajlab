@@ -193,7 +193,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                         </div>
                         <div>
                           <div className="text-sm font-black text-white">{currentUser.display_name}</div>
-                          <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">{t('nav.account_registered')}</div>
+                          <div className="break-all text-[11px] text-zinc-500">{currentUser.email}</div>
                         </div>
                       </div>
                       
@@ -212,7 +212,6 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                         {!beta && (
                           <button onClick={() => handleDropdownNav('membership')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.membership')}</button>
                         )}
-                        <button onClick={() => handleDropdownNav('library')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.library')}</button>
                         <button onClick={() => handleDropdownNav('account')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.account')}</button>
                       </div>
 
@@ -251,7 +250,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                   </div>
                   <div className="min-w-0">
                     <div className="truncate text-sm font-black text-white">{currentUser.display_name}</div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{t('nav.account_registered')}</div>
+                    <div className="break-all text-[11px] text-zinc-500">{currentUser.email}</div>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2">

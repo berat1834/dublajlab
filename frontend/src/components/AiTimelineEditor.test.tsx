@@ -125,7 +125,7 @@ describe('AiTimelineEditor auto placement', () => {
         </LanguageProvider>,
       )
     })
-    const autoButton = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Otomatik yerleştir'))
+    const autoButton = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('yerleştir'))
     await act(async () => autoButton?.click())
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string)
@@ -160,7 +160,7 @@ describe('AiTimelineEditor auto placement', () => {
       })
       const find = (label: string) => [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(label))
       expect(find('İptal')).toBeUndefined()
-      await act(async () => find('Otomatik yerleştir')?.click())
+      await act(async () => find('yerleştir')?.click())
       expect(find('Yerleştiriliyor')).toBeDefined()
 
       await act(async () => {
@@ -168,7 +168,7 @@ describe('AiTimelineEditor auto placement', () => {
         else await vi.advanceTimersByTimeAsync(90_000)
       })
 
-      expect(find('Otomatik yerleştir')?.disabled).toBe(false)
+      expect(find('yerleştir')?.disabled).toBe(false)
       expect(find('İptal')).toBeUndefined()
       expect(onChange.mock.calls[onChange.mock.calls.length - 1][0][0]).toMatchObject({ start: 0, end: 3 })
       if (reason === 'cancel') expect(onError).not.toHaveBeenCalled()
@@ -191,7 +191,7 @@ describe('AiTimelineEditor auto placement', () => {
         </LanguageProvider>,
       )
     })
-    const place = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('Otomatik yerleştir'))
+    const place = [...container.querySelectorAll('button')].find((button) => button.textContent?.includes('yerleştir'))
     await act(async () => place?.click())
     expect(onNotice).toHaveBeenCalledWith(expect.stringContaining('hazır zamanları korundu'))
     expect(container.textContent).toContain('hazır zamanları korundu')

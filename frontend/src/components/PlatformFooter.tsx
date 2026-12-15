@@ -13,7 +13,7 @@ interface PlatformFooterProps {
   onToast: (message: string, kind?: ToastKind) => void
 }
 
-export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, currentUser, onToast }: PlatformFooterProps) {
+export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, currentUser }: PlatformFooterProps) {
   const { t } = useLanguage()
   const beta = useBetaAccess()
 
@@ -42,32 +42,22 @@ export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, cu
       <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:py-16 3xl:max-w-[1600px] 4xl:max-w-[1800px]">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-6">
           <div className="col-span-2 lg:col-span-2">
-            <a href="#" onClick={(e) => { e.preventDefault(); handleNav('play'); }} className="inline-block" aria-label="DublajLab ana sayfa">
+            <a href="/" onClick={(e) => { e.preventDefault(); handleNav('play'); }} className="inline-block" aria-label="DublajLab">
               <img src="/assets/dublajlab-logo.svg" alt="DublajLab" className="h-10 w-auto max-w-[190px]" />
             </a>
             <p className="mt-4 text-sm leading-6 text-zinc-400">
               {t('footer.desc')}
             </p>
-            <div className="mt-6 flex items-center gap-4 text-zinc-400">
-              {/* Only accounts that exist are shown; a list of dead "X IG DC IN" letters confused people. */}
-              {socialLinks.filter((social) => social.url).map((social, index) => (
-                social.url ? (
-                  <a key={index} href={social.url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label={social.ariaLabel}>
+            {/* Only accounts that exist are shown; a list of dead "X IG DC IN" letters confused people. */}
+            {socialLinks.some((social) => social.url) && (
+              <div className="mt-6 flex items-center gap-4 text-zinc-400">
+                {socialLinks.filter((social) => social.url).map((social) => (
+                  <a key={social.label} href={social.url} target="_blank" rel="noopener noreferrer" className="hover:text-white transition" aria-label={social.ariaLabel}>
                     {social.label}
                   </a>
-                ) : (
-                  <button 
-                    key={index} 
-                    onClick={() => onToast(t('toast.social_soon'))} 
-                    className="opacity-50 cursor-not-allowed hover:opacity-100 transition"
-                    title={t('social.soon')}
-                    aria-label={`${social.ariaLabel} (${t('social.soon')})`}
-                  >
-                    {social.label}
-                  </button>
-                )
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">{t('footer.links.play')}</h3>

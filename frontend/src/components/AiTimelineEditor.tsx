@@ -198,7 +198,9 @@ export function AiTimelineEditor({
             className="inline-flex items-center gap-1.5 rounded-lg border border-violet/40 bg-violet/10 px-3 py-2 text-xs font-semibold text-violet transition hover:bg-violet/20 disabled:opacity-40"
           >
             {placing ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-            {placing ? t('studio.ai.auto_running') : t('studio.ai.auto_place')}
+            {/* Without VIP the server only spreads lines by length; the label says so,
+                since phones never show the hover hint. */}
+            {placing ? t('studio.ai.auto_running') : t(smartPlacement ? 'studio.ai.auto_place' : 'studio.ai.auto_place_length')}
           </button>
           {placing && (
             <button

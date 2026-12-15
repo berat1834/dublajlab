@@ -136,6 +136,12 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     <p className="max-w-xs truncate font-medium text-white" title={report.project_title || ''}>{report.project_title || t('mod.unknown_content')}</p>
                     {report.project_owner_name && <p className="mt-1 text-xs text-zinc-400">{t('mod.owner')} {report.project_owner_name}</p>}
                     <p className="mt-1 font-mono text-[10px] text-zinc-500" title={report.project_id}>{report.project_id.split('-')[0]}...</p>
+                    {/* The admin must see the dub before hiding or dismissing it. */}
+                    {!report.content_deleted_at && (
+                      <a href={`/dublajlar?dub=${encodeURIComponent(report.project_id)}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-bold text-lime underline">
+                        {t('mod.view_content')}
+                      </a>
+                    )}
                     {report.content_deleted_at && <p className="mt-1 text-xs font-semibold text-amber-400">{t('mod.content_deleted')}</p>}
                     {report.project_hidden && <p className="mt-1 text-xs font-semibold text-red-400">{t('mod.content_hidden')}</p>}
                   </td>
