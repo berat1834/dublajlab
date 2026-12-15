@@ -18,6 +18,9 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
   const [projects, setProjects] = useState<DubbingProject[]>([])
   const [exports, setExports] = useState<DubbingExport[]>([])
   const [loading, setLoading] = useState(true)
+  // A failed load must not look like an empty library ("did my dubs get deleted?").
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null)
   const [preview, setPreview] = useState<{
     sourceUrl: string
@@ -31,6 +34,7 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
     const fetchData = async () => {
       try {
         setLoading(true)
+        setLoadFailed(false)
         const [projs, exps] = await Promise.all([
           getUserProjects(),
           getUserExports()
@@ -38,13 +42,13 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
         setProjects(projs)
         setExports(exps)
       } catch {
-        onToast(t('library.fetch_error'), 'error')
+        setLoadFailed(true)
       } finally {
         setLoading(false)
       }
     }
     fetchData()
-  }, [onToast, t])
+  }, [reloadKey])
 
   const handleDelete = async (projectId: string) => {
     if (!window.confirm(t('library.delete_confirm'))) return
@@ -113,6 +117,21 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
     return (
       <div className="max-w-4xl mx-auto py-12 px-4 flex justify-center">
         <div className="w-8 h-8 border-4 border-lime-400 border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-0 pb-24">
+        <h1 className="text-3xl font-black text-white tracking-tight mb-8">{t('library.title')}</h1>
+        <div role="alert" className="rounded-2xl border border-red-400/30 bg-red-500/10 py-16 px-4 flex flex-col items-center text-center">
+          <AlertCircle className="h-8 w-8 text-red-300 mb-3" aria-hidden="true" />
+          <p className="text-sm text-red-100 max-w-sm mb-6">{t('library.fetch_error')}</p>
+          <button onClick={() => setReloadKey((key) => key + 1)} className="px-6 py-2.5 rounded-xl bg-lime text-black text-sm font-bold hover:brightness-110 transition">
+            {t('templates.retry')}
+          </button>
+        </div>
       </div>
     )
   }

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 from backend.config import FFMPEG_BINARY, FFPROBE_BINARY
+
+logger = logging.getLogger(__name__)
 
 
 # A TTS line longer than its timeline slot is sped up at most this much.
@@ -121,7 +124,9 @@ class FFmpegService:
     def ensure_available(self) -> FFmpegStatus:
         availability = self.check_availability()
         if not availability.available:
-            raise MediaProcessingError(availability.message)
+            # The install hint is for us, not for the person making a dub.
+            logger.error("Media tools unavailable: %s", availability.message)
+            raise MediaProcessingError("Video şu an hazırlanamıyor. Biraz sonra tekrar dene.")
         return availability
 
     @staticmethod
@@ -165,12 +170,17 @@ class FFmpegService:
                 timeout=timeout_seconds,
             )
         except FileNotFoundError as exc:
-            raise MediaProcessingError(
-                "FFmpeg bulunamadı. FFmpeg'i kurup PATH ayarını kontrol edin."
-            ) from exc
+            logger.error("FFmpeg binary not found")
+            raise MediaProcessingError("Video şu an hazırlanamıyor. Biraz sonra tekrar dene.") from exc
         except subprocess.CalledProcessError as exc:
             detail = FFmpegService._failure_detail(exc)
-            raise MediaProcessingError(f"{failure_message} ({detail})") from exc
+            logger.error("FFmpeg failed (%s): %s", failure_message, detail)
+            if exc.returncode < 0:
+                # Killed for using too much memory or CPU: a smaller video helps.
+                raise MediaProcessingError(
+                    f"{failure_message} Video çok büyük olabilir; daha kısa ya da küçük bir videoyla tekrar dene."
+                ) from exc
+            raise MediaProcessingError(f"{failure_message} Birkaç dakika sonra tekrar dene.") from exc
         except subprocess.TimeoutExpired as exc:
             raise MediaProcessingError(
                 "Medya işlemi çok uzun sürdü. Daha kısa bir videoyla tekrar dene."

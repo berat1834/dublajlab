@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, HTTPException, status
 
 from backend.models import VideoTemplate
@@ -14,9 +16,10 @@ def _catalog_or_service_error() -> list[VideoTemplate]:
     try:
         return template_service.list_templates()
     except TemplateCatalogError as exc:
+        logging.getLogger(__name__).error("Template catalog error: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
+            detail="Hazır sahneler şu an açılamıyor. Biraz sonra tekrar dene.",
         ) from exc
 
 

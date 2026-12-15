@@ -12,7 +12,7 @@ from fastapi import HTTPException, status
 
 from backend.config import max_concurrent_exports, max_pending_exports
 from backend.models import DubbingLine, JobResponse, JobStatus, ProcessRequest
-from backend.services.ffmpeg_service import FFmpegService
+from backend.services.ffmpeg_service import FFmpegService, MediaProcessingError
 from backend.services.file_storage import FileStorageService
 from backend.services.lip_sync_service import LipSyncService
 from backend.services.subtitle_service import SubtitleService
@@ -28,10 +28,27 @@ from backend.config import get_redis_url
 import redis.asyncio as redis
 import json
 
-EXPORT_WAITING_MESSAGE = "Sunucu yoğun; export sırada bekliyor."
+EXPORT_WAITING_MESSAGE = "Sunucu yoğun, dublajın sırada bekliyor…"
 EXPORT_CAPACITY_ERROR = (
-    "Sunucu şu anda çok yoğun. Lütfen birkaç dakika sonra tekrar deneyin."
+    "Sunucu şu anda çok yoğun. Birkaç dakika sonra tekrar dene."
 )
+JOB_FAILED_MESSAGE = "Video oluşturulamadı."
+JOB_GENERIC_ERROR = "Video hazırlanamadı. Birkaç dakika sonra tekrar dene."
+JOB_INTERRUPTED_MESSAGE = "Sunucu yeniden başladığı için video yarıda kaldı."
+JOB_INTERRUPTED_ERROR = "Video yarıda kaldı. «Videoyu tekrar oluştur»a bas."
+
+
+def user_facing_job_error(exc: BaseException) -> str:
+    """What the user sees when a dub fails: our own Turkish texts, never tool output."""
+
+    from backend.services.storage_provider import STORAGE_UPLOAD_ERROR
+
+    message = str(exc).strip()
+    if isinstance(exc, MediaProcessingError) and message:
+        return message
+    if message == STORAGE_UPLOAD_ERROR:
+        return message
+    return JOB_GENERIC_ERROR
 
 
 class ExportSlots:
@@ -87,19 +104,50 @@ class ExportSlots:
             semaphore.release()
 
 
+# Each running server process; during a Railway deploy the old and the new one overlap.
+INSTANCE_ID = uuid4().hex
+INSTANCE_ALIVE_SECONDS = 90
+JOB_KEEP_SECONDS = 86400
+
+
 class JobRegistry:
-    """Thread-safe in-memory registry replaceable by a persistent queue later."""
+    """Jobs of this process in memory, every job in Redis so any process can answer."""
 
     def __init__(self) -> None:
         self._jobs: dict[str, JobResponse] = {}
+        # Jobs this process runs: their memory copy is the newest one.
+        self._local_jobs: set[str] = set()
         self._lock = RLock()
         redis_url = get_redis_url()
         self._redis = redis.from_url(redis_url, decode_responses=True) if redis_url else None
 
+    async def heartbeat(self) -> None:
+        """Tells other processes that this one is alive and still runs its jobs."""
+        if self._redis:
+            try:
+                await self._redis.setex(f"instance:{INSTANCE_ID}", INSTANCE_ALIVE_SECONDS, "1")
+            except Exception as e:
+                logger.error(f"Redis heartbeat error: {e}")
+
+    async def remember_refunds(self, job_id: str, uses: list[tuple[str, str]]) -> None:
+        """Daily uses to give back if the process dies before the job ends."""
+        if self._redis and uses:
+            try:
+                await self._redis.setex(f"job_refund:{job_id}", JOB_KEEP_SECONDS, json.dumps(uses))
+            except Exception as e:
+                logger.error(f"Redis refund save error for job {job_id}: {e}")
+
+    async def forget_refunds(self, job_id: str) -> None:
+        if self._redis:
+            try:
+                await self._redis.delete(f"job_refund:{job_id}")
+            except Exception as e:
+                logger.error(f"Redis refund delete error for job {job_id}: {e}")
+
     async def _save_to_redis(self, job: JobResponse) -> None:
         if self._redis:
             try:
-                await self._redis.setex(f"job:{job.job_id}", 86400, job.model_dump_json())
+                await self._redis.setex(f"job:{job.job_id}", JOB_KEEP_SECONDS, job.model_dump_json())
             except Exception as e:
                 logger.error(f"Redis save error for job {job.job_id}: {e}")
 
@@ -112,27 +160,32 @@ class JobRegistry:
         )
         with self._lock:
             self._jobs[job.job_id] = job
+            self._local_jobs.add(job.job_id)
+        if self._redis:
+            try:
+                await self._redis.setex(f"job_owner:{job.job_id}", JOB_KEEP_SECONDS, INSTANCE_ID)
+            except Exception as e:
+                logger.error(f"Redis owner save error for job {job.job_id}: {e}")
         await self._save_to_redis(job)
         return job.model_copy(deep=True)
 
     async def get(self, job_id: str) -> JobResponse | None:
         with self._lock:
             job = self._jobs.get(job_id)
-            if job:
+            if job and (job_id in self._local_jobs or not self._redis):
                 return job.model_copy(deep=True)
-                
+
+        # Another process runs it (e.g. the previous one during a deploy): its
+        # progress is only in Redis, so a stale memory copy must not be served.
         if self._redis:
             try:
                 data = await self._redis.get(f"job:{job_id}")
                 if data:
-                    job = JobResponse.model_validate_json(data)
-                    with self._lock:
-                        self._jobs[job_id] = job
-                    return job.model_copy(deep=True)
+                    return JobResponse.model_validate_json(data)
             except Exception as e:
                 logger.error(f"Redis read error for job {job_id}: {e}")
-                
-        return None
+
+        return job.model_copy(deep=True) if job else None
 
     async def update(
         self,
@@ -187,7 +240,7 @@ class JobRegistry:
             updated = current.model_copy(
                 update={
                     "status": JobStatus.FAILED,
-                    "message": "Export tamamlanamadı.",
+                    "message": JOB_FAILED_MESSAGE,
                     "error": error,
                 }
             )
@@ -196,8 +249,30 @@ class JobRegistry:
         await self._save_to_redis(updated)
         return updated.model_copy(deep=True)
 
+    async def _owner_is_alive(self, job_id: str) -> bool:
+        owner = await self._redis.get(f"job_owner:{job_id}")
+        if not owner:
+            return False
+        if owner == INSTANCE_ID:
+            return True
+        return bool(await self._redis.exists(f"instance:{owner}"))
+
+    async def _refund_orphan(self, job_id: str) -> None:
+        from backend.services.rate_limit_service import export_rate_limiter
+
+        data = await self._redis.get(f"job_refund:{job_id}")
+        if not data:
+            return
+        for client_id, namespace in json.loads(data):
+            await export_rate_limiter.refund(client_id, namespace=namespace)
+        await self._redis.delete(f"job_refund:{job_id}")
+
     async def recover_interrupted_jobs(self) -> int:
-        """Mark Redis-backed jobs interrupted by a process restart as terminal failures."""
+        """Fails unfinished jobs whose process is gone, and gives back their daily uses.
+
+        Jobs of a process that is still alive (the old one during a deploy) are left
+        alone: they finish there and write their result to Redis.
+        """
         if not self._redis:
             return 0
 
@@ -210,14 +285,17 @@ class JobRegistry:
                 job = JobResponse.model_validate_json(data)
                 if job.status not in {JobStatus.QUEUED, JobStatus.PROCESSING}:
                     continue
+                if await self._owner_is_alive(job.job_id):
+                    continue
                 failed = job.model_copy(update={
                     "status": JobStatus.FAILED,
-                    "message": "Sunucu yeniden başlatıldığı için export kesildi.",
-                    "error": "İşlem tamamlanamadı. Lütfen yeniden deneyin.",
+                    "message": JOB_INTERRUPTED_MESSAGE,
+                    "error": JOB_INTERRUPTED_ERROR,
                 })
                 with self._lock:
                     self._jobs[job.job_id] = failed
                 await self._save_to_redis(failed)
+                await self._refund_orphan(job.job_id)
                 recovered += 1
         except Exception:
             logger.exception("Could not recover interrupted jobs from Redis.")
@@ -243,6 +321,15 @@ class DubbingJobService:
         self.subtitle_service = subtitle_service or SubtitleService()
         self.lip_sync_service = lip_sync_service or LipSyncService()
         self.export_slots = ExportSlots()
+        # Jobs that already got (paid) ElevenLabs voices.
+        self._paid_voice_jobs: set[str] = set()
+
+    def used_paid_voice(self, job_id: str) -> bool:
+        """True once per job when ElevenLabs voiced at least one line of it."""
+        if job_id in self._paid_voice_jobs:
+            self._paid_voice_jobs.discard(job_id)
+            return True
+        return False
 
     def has_export_capacity(self) -> bool:
         return self.export_slots.has_capacity()
@@ -286,6 +373,8 @@ class DubbingJobService:
             await self.tts_service.synthesize_line(
                 script_line, payload.voice_style, raw_path, speaker_slot=slot
             )
+            if self.tts_service.provider_of(raw_path) == "elevenlabs":
+                self._paid_voice_jobs.add(job_id)
             # Only a real ElevenLabs failure is worth a "try again later" notice.
             if elevenlabs_failure_count() > failures_before:
                 await self.registry.update(job_id, backup_voice=True)
@@ -302,7 +391,7 @@ class DubbingJobService:
                 DubbingLine(id=line.id, start=start, end=end, text=script_line.spoken_text or line.text)
             )
         if not audio_paths:
-            raise RuntimeError("AI dublaj için seslendirilecek replik bulunamadı.")
+            raise MediaProcessingError("Seslendirilecek replik bulunamadı. Repliklere metin yazıp tekrar dene.")
         return audio_paths, spans, subtitle_lines
 
     async def _run_ai_job(self, job_id: str, payload: ProcessRequest, membership_tier: str = "free") -> None:
@@ -433,7 +522,7 @@ class DubbingJobService:
             logger.exception("AI dubbing job %s failed: %s", job_id, exc)
             if output_path:
                 output_path.unlink(missing_ok=True)
-            await self.registry.fail(job_id, str(exc) or "Video işlenirken bilinmeyen hata oluştu.")
+            await self.registry.fail(job_id, user_facing_job_error(exc))
         finally:
             audio_path.unlink(missing_ok=True)
             subtitle_path.unlink(missing_ok=True)
@@ -574,7 +663,7 @@ class DubbingJobService:
             logger.exception("Recording dubbing job %s failed: %s", job_id, exc)
             if output_path:
                 output_path.unlink(missing_ok=True)
-            await self.registry.fail(job_id, str(exc) or "Video işlenirken bilinmeyen hata oluştu.")
+            await self.registry.fail(job_id, user_facing_job_error(exc))
         finally:
             subtitle_path.unlink(missing_ok=True)
             lip_sync_video_path.unlink(missing_ok=True)

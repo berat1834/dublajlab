@@ -49,6 +49,8 @@ def subtitle_job_dependencies(
 
     async def record_start(job_id: str, *_args, **_kwargs) -> None:
         started.append(job_id)
+        # A finished dub keeps its daily use; only failed ones give it back.
+        await jobs_router.job_registry.complete(job_id, str(uuid4()))
 
     monkeypatch.setattr(service.ffmpeg_service, "ensure_available", lambda: None)
     monkeypatch.setattr(service.storage_service, "get_video_path", lambda _id: video_path)

@@ -347,7 +347,8 @@ class TTSService:
         )
         source_path.unlink(missing_ok=True)
         try:
-            gTTS(text=text, lang="tr").save(str(source_path))
+            # Without a timeout a stuck request would hold the export slot forever.
+            gTTS(text=text, lang="tr", timeout=15).save(str(source_path))
             result = subprocess.run(
                 [
                     FFMPEG_BINARY,

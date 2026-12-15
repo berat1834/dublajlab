@@ -156,17 +156,27 @@ export_rate_limiter = DailyExportRateLimiter()
 
 
 USER_EXPORT_NAMESPACE = "userexport"
+GUEST_EXPORT_NAMESPACE = "export"
+
+# One daily use taken from a counter: (client id, namespace). Given back when the
+# dub fails on our side.
+QuotaUse = tuple[str, str]
 
 
-async def enforce_user_export_limit(current_user: object) -> None:
+async def refund_uses(uses: list[QuotaUse]) -> None:
+    for client_id, namespace in uses:
+        await export_rate_limiter.refund(client_id, namespace=namespace)
+
+
+async def enforce_user_export_limit(current_user: object) -> QuotaUse | None:
     """Applies the daily export quota of signed-in accounts without VIP."""
 
     # has_active_vip also covers admin accounts.
     if has_active_vip(current_user):
-        return
+        return None
     user_id = getattr(current_user, "id", None)
     if not user_id:
-        return
+        return None
 
     limit = user_daily_export_limit()
     result = await export_rate_limiter.consume(
@@ -175,7 +185,7 @@ async def enforce_user_export_limit(current_user: object) -> None:
         namespace=USER_EXPORT_NAMESPACE,
     )
     if result.allowed:
-        return
+        return (str(user_id), USER_EXPORT_NAMESPACE)
 
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -217,13 +227,13 @@ async def enforce_upload_limit(request: Request, current_user: object | None) ->
 AI_DUB_NAMESPACE = "betaai"
 
 
-async def enforce_beta_ai_limit(current_user: object) -> None:
+async def enforce_beta_ai_limit(current_user: object) -> QuotaUse:
     """Applies the daily AI dub quota of beta accounts (no VIP)."""
 
     limit = beta_daily_ai_limit()
     result = await export_rate_limiter.consume(str(current_user.id), limit, namespace=AI_DUB_NAMESPACE)
     if result.allowed:
-        return
+        return (str(current_user.id), AI_DUB_NAMESPACE)
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         detail=(
@@ -237,25 +247,25 @@ async def enforce_beta_ai_limit(current_user: object) -> None:
 async def enforce_public_demo_export_limit(
     request: Request,
     current_user: object | None = None,
-) -> None:
+) -> QuotaUse | None:
     # The daily IP quota protects the anonymous public demo. Authenticated
     # accounts use a per-account quota instead, so people sharing one network
     # (office, campus) are not blocked by each other.
     if current_user is not None:
-        await enforce_user_export_limit(current_user)
-        return
+        return await enforce_user_export_limit(current_user)
 
     policy = public_demo_policy()
     if not policy.enabled:
-        return
+        return None
 
     client_ip = resolve_client_ip(request, policy.trust_proxy_headers)
     result = await export_rate_limiter.consume(
         client_ip,
         policy.max_exports_per_ip_per_day,
+        namespace=GUEST_EXPORT_NAMESPACE,
     )
     if result.allowed:
-        return
+        return (client_ip, GUEST_EXPORT_NAMESPACE)
 
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,

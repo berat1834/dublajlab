@@ -30,10 +30,17 @@ def test_redis_jobs_interrupted_by_restart_become_failed() -> None:
         async def get(self, key: str) -> str | None:
             return self.values.get(key)
 
+        async def exists(self, key: str) -> int:
+            return int(key in self.values)
+
+        async def delete(self, key: str) -> None:
+            self.values.pop(key, None)
+
         async def scan_iter(self, match: str):
             assert match == "job:*"
             for key in list(self.values):
-                yield key
+                if key.startswith("job:"):
+                    yield key
 
     registry = JobRegistry()
     redis_client = MemoryRedis()
@@ -50,19 +57,46 @@ def test_redis_jobs_interrupted_by_restart_become_failed() -> None:
         progress=100,
         message="Tamamlandı.",
     )
+    running_elsewhere = JobResponse(
+        job_id="running-on-old-process",
+        status=JobStatus.PROCESSING,
+        progress=50,
+        message="Hazırlanıyor…",
+    )
     redis_client.values = {
         f"job:{queued.job_id}": queued.model_dump_json(),
         f"job:{completed.job_id}": completed.model_dump_json(),
+        # The previous process is still alive during a deploy and finishes this one.
+        f"job:{running_elsewhere.job_id}": running_elsewhere.model_dump_json(),
+        f"job_owner:{running_elsewhere.job_id}": "old-process",
+        "instance:old-process": "1",
+        # The dead process had taken one guest use for the cut-off dub.
+        f"job_owner:{queued.job_id}": "dead-process",
+        f"job_refund:{queued.job_id}": '[["203.0.113.9", "export"]]',
     }
+    refunded: list[tuple[str, str]] = []
 
-    recovered = asyncio.run(registry.recover_interrupted_jobs())
+    async def fake_refund(client_id: str, *, namespace: str) -> None:
+        refunded.append((client_id, namespace))
+
+    from backend.services import rate_limit_service
+    original_refund = rate_limit_service.export_rate_limiter.refund
+    rate_limit_service.export_rate_limiter.refund = fake_refund
+    try:
+        recovered = asyncio.run(registry.recover_interrupted_jobs())
+    finally:
+        rate_limit_service.export_rate_limiter.refund = original_refund
 
     assert recovered == 1
+    assert refunded == [("203.0.113.9", "export")]
+    assert f"job_refund:{queued.job_id}" not in redis_client.values
+    still_running = asyncio.run(registry.get(running_elsewhere.job_id))
+    assert still_running is not None and still_running.status == JobStatus.PROCESSING
     failed = asyncio.run(registry.get(queued.job_id))
     untouched = asyncio.run(registry.get(completed.job_id))
     assert failed is not None
     assert failed.status == JobStatus.FAILED
-    assert failed.error == "İşlem tamamlanamadı. Lütfen yeniden deneyin."
+    assert failed.error == "Video yarıda kaldı. «Videoyu tekrar oluştur»a bas."
     assert untouched is not None
     assert untouched.status == JobStatus.COMPLETED
 
@@ -444,10 +478,7 @@ def test_vip_lip_sync_job_fails_cleanly_when_local_models_are_missing(
     polled = client.get(f"/api/jobs/{response.json()['job_id']}")
     assert polled.status_code == 200
     assert polled.json()["status"] == "failed"
-    assert polled.json()["error"] == (
-        "Dudak senkronizasyonu model dosyaları sunucuda bulunamadı. "
-        "Lütfen sistem yöneticisiyle iletişime geçin."
-    )
+    assert polled.json()["error"] == "Video hazırlanamadı. Birkaç dakika sonra tekrar dene."
 
 
 def test_recording_job_rejects_timeline_after_video_end() -> None:
@@ -652,7 +683,8 @@ def test_ai_worker_marks_job_failed(
     failed = asyncio.run(jobs_router.job_registry.get(job.job_id))
     assert failed is not None
     assert failed.status == JobStatus.FAILED
-    assert failed.error == "TTS servisi kullanılamıyor."
+    # Tool and service errors stay in the logs; the user gets a plain next step.
+    assert failed.error == "Video hazırlanamadı. Birkaç dakika sonra tekrar dene."
 
 
 def test_ai_worker_voices_each_timeline_line_at_its_start(

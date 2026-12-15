@@ -562,7 +562,9 @@ function App() {
   }, [])
 
   const expireSession = useCallback(() => {
-    const hadSession = Boolean(currentUser || localStorage.getItem('token') || getSessionExpiry())
+    // Only a session that ended while in use sends the visitor to the login page;
+    // leftovers from an old visit are cleared quietly, so a shared link still opens.
+    const hadSession = Boolean(currentUser)
     localStorage.removeItem('token')
     clearSessionExpiry()
     clearCachedSessionUser()

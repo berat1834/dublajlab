@@ -79,6 +79,18 @@ function backendConnectionError() {
   return new Error(translate('api.network_error', storedLanguage()))
 }
 
+/** fetch + parseResponse: the server's own reason, or a plain message when offline. */
+async function request<T>(input: string, init: RequestInit = {}): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(input, init)
+  } catch (error) {
+    if (error instanceof TypeError) throw backendConnectionError()
+    throw error
+  }
+  return parseResponse<T>(response)
+}
+
 /** Upload progress: the fraction of the request body sent, from 0 to 1. */
 export type UploadProgressHandler = (fraction: number) => void
 
@@ -282,22 +294,39 @@ function pollingDelay(milliseconds: number, signal: AbortSignal): Promise<void> 
   })
 }
 
+const JOB_WAIT_LIMIT_MS = 10 * 60 * 1000
+// About a minute of failed checks in a row before giving up.
+const JOB_CHECK_RETRIES = 8
+
 export async function waitForJobCompletion(
   jobId: string,
   onUpdate: (job: JobResponse) => void,
   signal: AbortSignal,
 ): Promise<JobResponse> {
-  const deadline = Date.now() + 5 * 60 * 1000
+  const deadline = Date.now() + JOB_WAIT_LIMIT_MS
+  let failedChecks = 0
   while (Date.now() < deadline) {
-    const job = await fetchJob(jobId, signal)
+    let job: JobResponse
+    try {
+      job = await fetchJob(jobId, signal)
+    } catch (error) {
+      if (signal.aborted) throw error
+      // A phone switching from Wi-Fi to mobile data loses a check or two while the
+      // dub keeps rendering on the server: ask again instead of failing the dub.
+      failedChecks += 1
+      if (failedChecks > JOB_CHECK_RETRIES) throw error
+      await pollingDelay(Math.min(1000 * 2 ** failedChecks, 8000), signal)
+      continue
+    }
+    failedChecks = 0
     onUpdate(job)
     if (job.status === 'completed') return job
     if (job.status === 'failed') {
-      throw new Error(job.error || job.message || 'Export tamamlanamadı.')
+      throw new Error(job.error || job.message || translate('error.job_failed', storedLanguage()))
     }
     await pollingDelay(1000, signal)
   }
-  throw new Error('Export bekleme süresi aşıldı. Job durumunu tekrar kontrol edin.')
+  throw new Error(translate('error.job_timeout', storedLanguage()))
 }
 
 export function absoluteApiUrl(path: string): string {
@@ -624,7 +653,7 @@ export async function toggleLikeComment(projectId: string, commentId: string, li
 }
 
 export async function reportPublicDub(projectId: string, reason: string, details?: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/report`, {
+  await request<unknown>(`${API_BASE_URL}/api/public/dubs/${projectId}/report`, {
     method: 'POST',
     headers: {
       ...getAuthHeaders(),
@@ -632,20 +661,14 @@ export async function reportPublicDub(projectId: string, reason: string, details
     },
     body: JSON.stringify({ reason, details })
   })
-  if (!response.ok) {
-    throw new Error('Rapor gönderilemedi.')
-  }
 }
 
 export async function toggleLikePublicDub(projectId: string, isLiking: boolean): Promise<void> {
   const method = isLiking ? 'POST' : 'DELETE'
-  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/like`, {
+  await request<unknown>(`${API_BASE_URL}/api/public/dubs/${projectId}/like`, {
     method,
     headers: getAuthHeaders()
   })
-  if (!response.ok) {
-    throw new Error('Beğeni işlemi başarısız.')
-  }
 }
 
 export async function recordViewPublicDub(projectId: string): Promise<void> {
@@ -670,29 +693,24 @@ export interface CommentResponse {
 }
 
 export async function getPublicDubComments(projectId: string): Promise<CommentResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/comments`, {
+  return request<CommentResponse[]>(`${API_BASE_URL}/api/public/dubs/${projectId}/comments`, {
     headers: getAuthHeaders()
   })
-  if (!response.ok) throw new Error('Yorumlar alınamadı.')
-  return response.json()
 }
 
 export async function addPublicDubComment(projectId: string, body: string): Promise<CommentResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/comments`, {
+  return request<CommentResponse>(`${API_BASE_URL}/api/public/dubs/${projectId}/comments`, {
     method: 'POST',
     headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ body })
   })
-  if (!response.ok) throw new Error('Yorum gönderilemedi.')
-  return response.json()
 }
 
 export async function deletePublicDubComment(projectId: string, commentId: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/public/dubs/${projectId}/comments/${commentId}`, {
+  await request<unknown>(`${API_BASE_URL}/api/public/dubs/${projectId}/comments/${commentId}`, {
     method: 'DELETE',
     headers: getAuthHeaders()
   })
-  if (!response.ok) throw new Error('Yorum silinemedi.')
 }
 
 // ═══════════════════════════ ADMIN API ═══════════════════════════

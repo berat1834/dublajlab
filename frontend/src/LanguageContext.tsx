@@ -490,6 +490,8 @@ const translations: Record<string, Record<Language, string>> = {
   'error.ffmpeg_hint': { TR: 'Video işleme servisi şu anda kullanılamıyor. Kayıtların kaybolmadı; birkaç dakika sonra tekrar dene.', EN: 'The video processing service is unavailable right now. Your recordings are kept; try again in a few minutes.' },
   'error.microphone_title': { TR: 'Mikrofon erişimi gerekli', EN: 'Microphone access is required' },
   'error.microphone_hint': { TR: 'Adres çubuğundaki kilit simgesinden mikrofona izin ver ve kayıt düğmesine tekrar bas.', EN: 'Allow microphone access from the lock icon in the address bar, then press record again.' },
+  'error.job_failed': { TR: 'Video oluşturulamadı. Tekrar dene.', EN: 'The video could not be made. Please try again.' },
+  'error.job_timeout': { TR: 'Video beklenenden uzun sürüyor. Birkaç dakika sonra tekrar dene.', EN: 'The video is taking longer than expected. Try again in a few minutes.' },
   'error.generic_title': { TR: 'İşlem tamamlanamadı', EN: 'The operation could not be completed' },
   'error.generic_hint': { TR: 'Bilgileri kontrol edip tekrar dene. Sorun sürerse sayfayı yenileyip yeniden dene.', EN: 'Check the information and try again. If it continues, refresh the page and try again.' },
   'error.server_message': { TR: 'İşlem tamamlanamadı. Bilgileri kontrol edip tekrar dene.', EN: 'The request could not be completed. Check your input and try again.' },
@@ -574,7 +576,7 @@ const translations: Record<string, Record<Language, string>> = {
   'vip.button_short': { TR: 'VIP Ol', EN: 'Go VIP' },
 
   // UserLibrary
-  'library.fetch_error': { TR: 'Dublajların yüklenemedi. Sayfayı yenileyip tekrar dene.', EN: 'Your dubs could not be loaded. Refresh the page and try again.' },
+  'library.fetch_error': { TR: 'Dublajların şu an yüklenemedi. Dublajların silinmedi; bağlantını kontrol edip tekrar dene.', EN: 'Your dubs could not be loaded right now. They were not deleted; check your connection and try again.' },
   'library.delete_confirm': { TR: 'Bu dublajı silmek istediğine emin misin? Bu işlem geri alınamaz.', EN: 'Are you sure you want to delete this dub? This cannot be undone.' },
   'library.delete_error': { TR: 'Silme işlemi başarısız.', EN: 'Deletion failed.' },
   'library.rename': { TR: 'Adını değiştir', EN: 'Rename' },

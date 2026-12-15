@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import re
 from pathlib import Path
 
@@ -30,10 +32,10 @@ from backend.services.job_service import (
 )
 from backend.services.rate_limit_service import (
     AI_DUB_NAMESPACE,
-    USER_EXPORT_NAMESPACE,
+    QuotaUse,
     enforce_beta_ai_limit,
     enforce_public_demo_export_limit,
-    export_rate_limiter,
+    refund_uses,
 )
 from backend.services.membership_service import has_active_vip, require_active_vip
 from backend.services.public_demo_service import resolve_media_request_policy
@@ -42,6 +44,7 @@ from backend.services.template_service import TemplateCatalogError, TemplateServ
 from backend.services.timeline_validation import TIMELINE_OVERLAP_ERROR, timeline_has_overlaps
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
+logger = logging.getLogger(__name__)
 
 from datetime import datetime, timedelta, timezone
 
@@ -63,7 +66,10 @@ def validated_template(template_id: str | None):
     try:
         template = template_service.get_template(template_id)
     except TemplateCatalogError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        logger.error("Template catalog error: %s", exc)
+        raise HTTPException(
+            status_code=500, detail="Hazır sahneler şu an açılamıyor. Biraz sonra tekrar dene."
+        ) from exc
     if template is None:
         raise HTTPException(status_code=422, detail="Hazır sahne kimliği geçersiz.")
     return template
@@ -118,12 +124,25 @@ async def _run_and_finalize(job_id: str, project_id: str | None, membership_tier
             _finalize_project(project_id, await job_registry.get(job_id), membership_tier)
 
 
+async def _give_back_if_failed(job_id: str, uses: list[QuotaUse] | None, *, paid_voice: bool = False) -> None:
+    """A dub that failed on the server does not use up the day's video or AI uses."""
+    if uses:
+        job = await job_registry.get(job_id)
+        if job is None or job.status != "completed":
+            if paid_voice:
+                # ElevenLabs was already paid for; giving the AI use back would let
+                # a broken video spend the monthly voice budget again and again.
+                uses = [use for use in uses if use[1] != AI_DUB_NAMESPACE]
+            await refund_uses(uses)
+    await job_registry.forget_refunds(job_id)
+
+
 async def run_ai_job_with_db(
     job_id: str,
     payload: ProcessRequest,
     project_id: str | None = None,
     membership_tier: str = "vip",
-    refund_user_id: str | None = None,
+    refunds: list[QuotaUse] | None = None,
 ):
     try:
         await _run_and_finalize(
@@ -133,12 +152,9 @@ async def run_ai_job_with_db(
             lambda: dubbing_job_service.run_ai_job(job_id, payload, membership_tier),
         )
     finally:
-        # A dub that failed on the server does not use up the daily beta quota.
-        if refund_user_id:
-            job = await job_registry.get(job_id)
-            if job is None or job.status != "completed":
-                await export_rate_limiter.refund(str(refund_user_id), namespace=AI_DUB_NAMESPACE)
-                await export_rate_limiter.refund(str(refund_user_id), namespace=USER_EXPORT_NAMESPACE)
+        await _give_back_if_failed(
+            job_id, refunds, paid_voice=dubbing_job_service.used_paid_voice(job_id)
+        )
 
 
 async def run_recording_job_with_db(
@@ -154,44 +170,79 @@ async def run_recording_job_with_db(
     membership_tier: str = "free",
     apply_lip_sync: bool = False,
     subtitles_only: bool = False,
+    refunds: list[QuotaUse] | None = None,
 ):
-    await _run_and_finalize(
-        job_id,
-        project_id,
-        membership_tier,
-        lambda: dubbing_job_service.run_recording_job(
+    try:
+        await _run_and_finalize(
             job_id,
-            video_id,
-            lines,
-            recording_paths,
-            mute_original,
-            burn_subtitles,
-            max_video_width,
-            max_video_height,
+            project_id,
             membership_tier,
-            apply_lip_sync,
-            subtitles_only,
-        ),
-    )
+            lambda: dubbing_job_service.run_recording_job(
+                job_id,
+                video_id,
+                lines,
+                recording_paths,
+                mute_original,
+                burn_subtitles,
+                max_video_width,
+                max_video_height,
+                membership_tier,
+                apply_lip_sync,
+                subtitles_only,
+            ),
+        )
+    finally:
+        await _give_back_if_failed(job_id, refunds)
 
 
-def fail_interrupted_projects() -> int:
-    """Süreç yeniden başladığında yarım kalan export projelerini başarısız işaretler.
+# No dub takes this long; a project still "processing" after it lost its process.
+STALE_PROJECT_AGE = timedelta(minutes=30)
+JOB_SWEEP_INTERVAL_SECONDS = 60
 
-    Backend tek worker ile çalışır; açılış anında "processing" durumundaki her proje
-    önceki süreçte kesilmiştir ve bir daha tamamlanmayacaktır.
+
+def fail_interrupted_projects(stale_after: timedelta = STALE_PROJECT_AGE) -> int:
+    """Marks projects whose dub was cut off (process stopped) as failed.
+
+    Not every "processing" project at startup is dead: during a deploy the previous
+    process keeps running and finishes its dubs, so only old ones are closed.
     """
+    cutoff = datetime.now(timezone.utc) - stale_after
     db = SessionLocal()
     try:
         count = (
             db.query(models_db.DubbingProject)
-            .filter(models_db.DubbingProject.status == "processing")
+            .filter(
+                models_db.DubbingProject.status == "processing",
+                models_db.DubbingProject.updated_at <= cutoff,
+            )
             .update({models_db.DubbingProject.status: "failed"}, synchronize_session=False)
         )
         db.commit()
         return count
     finally:
         db.close()
+
+
+async def sweep_interrupted_jobs() -> None:
+    """Closes dubs whose process died, so nobody waits forever and uses come back."""
+    await job_registry.heartbeat()
+    jobs_failed = await job_registry.recover_interrupted_jobs()
+    projects_failed = await asyncio.to_thread(fail_interrupted_projects)
+    if jobs_failed or projects_failed:
+        logger.warning(
+            "Closed %s interrupted job(s) and %s interrupted project(s).",
+            jobs_failed,
+            projects_failed,
+        )
+
+
+async def run_job_sweeper(interval: float = JOB_SWEEP_INTERVAL_SECONDS) -> None:
+    while True:
+        try:
+            await sweep_interrupted_jobs()
+        except Exception:
+            logger.exception("Interrupted job sweep failed; it will be retried.")
+        await asyncio.sleep(interval)
 
 
 def ensure_media_tools() -> None:
@@ -311,11 +362,15 @@ async def create_ai_job(
     metadata = dubbing_job_service.storage_service.get_video_metadata(payload.video_id)
     ensure_video_owner(metadata, current_user)
     ensure_export_capacity()
+    uses: list[QuotaUse] = []
     if not vip_enabled:
-        await enforce_beta_ai_limit(current_user)
+        uses.append(await enforce_beta_ai_limit(current_user))
     try:
-        await enforce_public_demo_export_limit(request, current_user)
+        export_use = await enforce_public_demo_export_limit(request, current_user)
+        if export_use:
+            uses.append(export_use)
         job = await job_registry.create("AI dublaj sıraya alındı.")
+        await job_registry.remember_refunds(job.job_id, uses)
 
         project_id = None
         if current_user:
@@ -332,10 +387,9 @@ async def create_ai_job(
             db.refresh(project)
             project_id = project.id
     except BaseException:
-        # No dub was started, so the AI dub taken above is given back
+        # No dub was started, so the uses taken above are given back
         # (e.g. the daily export limit was already reached).
-        if not vip_enabled:
-            await export_rate_limiter.refund(str(current_user.id), namespace=AI_DUB_NAMESPACE)
+        await refund_uses(uses)
         raise
 
     background_tasks.add_task(
@@ -344,7 +398,7 @@ async def create_ai_job(
         payload,
         project_id,
         "vip" if vip_enabled else "free",
-        refund_user_id=None if vip_enabled else current_user.id,
+        refunds=uses,
     )
     return job
 
@@ -374,8 +428,10 @@ async def create_subtitle_job(
         raise HTTPException(status_code=422, detail=TIMELINE_DURATION_ERROR)
     lines = [line.model_copy(update={"end": min(line.end, duration)}) for line in payload.timeline]
     ensure_export_capacity()
-    await enforce_public_demo_export_limit(request, current_user)
+    export_use = await enforce_public_demo_export_limit(request, current_user)
+    uses = [export_use] if export_use else []
     job = await job_registry.create("Altyazılı video sıraya alındı.")
+    await job_registry.remember_refunds(job.job_id, uses)
 
     vip_enabled = has_active_vip(current_user)
     max_video_width = 1920 if vip_enabled else 1280
@@ -410,6 +466,7 @@ async def create_subtitle_job(
         membership_tier,
         False,
         True,
+        refunds=uses,
     )
     return job
 
@@ -448,8 +505,10 @@ async def create_recording_job(
         burn_subtitles,
     )
     ensure_export_capacity()
-    await enforce_public_demo_export_limit(request, current_user)
+    export_use = await enforce_public_demo_export_limit(request, current_user)
+    uses = [export_use] if export_use else []
     job = await job_registry.create("Ses kayıtların sıraya alındı.")
+    await job_registry.remember_refunds(job.job_id, uses)
 
     project_id = None
     vip_enabled = has_active_vip(current_user)
@@ -480,6 +539,9 @@ async def create_recording_job(
         )
     except Exception as exc:
         await job_registry.fail(job.job_id, str(exc) or "Ses kayıtları kaydedilemedi.")
+        # The recordings were refused (too big, wrong format): no video was made.
+        await refund_uses(uses)
+        await job_registry.forget_refunds(job.job_id)
         if project_id:
             db_project = db.query(models_db.DubbingProject).filter(models_db.DubbingProject.id == project_id).first()
             if db_project:
@@ -499,6 +561,7 @@ async def create_recording_job(
         max_video_height,
         membership_tier,
         apply_lip_sync,
+        refunds=uses,
     )
     return job
 

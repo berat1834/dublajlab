@@ -102,6 +102,8 @@ export function TimelineRecorder({
   const previousMutedRef = useRef(false)
   const clipsRef = useRef(clips)
   const mountedRef = useRef(false)
+  // True while the browser asks for the microphone; a second click then does nothing.
+  const startingRef = useRef(false)
   const wasCompletedRef = useRef(completed)
 
   useEffect(() => {
@@ -125,15 +127,21 @@ export function TimelineRecorder({
 
   useEffect(() => {
     mountedRef.current = true
+    // The scene video lives in the page, not in this component.
+    const video = videoRef.current
     return () => {
       mountedRef.current = false
       if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current)
-      if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+      if (recorderRef.current?.state === 'recording') {
+        recorderRef.current.stop()
+        // Switching mode mid-take must not leave the scene video silent.
+        if (video) video.muted = previousMutedRef.current
+      }
       streamRef.current?.getTracks().forEach((track) => track.stop())
       // With a draft the recordings live on until the project changes.
       if (!draftRef) clipsRef.current.forEach((clip) => URL.revokeObjectURL(clip.url))
     }
-  }, [draftRef])
+  }, [draftRef, videoRef])
 
   const completedCount = useMemo(
     () => lines.filter((line) => clips.has(line.id)).length,
@@ -224,6 +232,7 @@ export function TimelineRecorder({
   }
 
   const startRecording = async (line: TimelineLine) => {
+    if (startingRef.current || recorderRef.current) return
     onError('')
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       onError(t('timeline.unsupported'))
@@ -238,6 +247,7 @@ export function TimelineRecorder({
       return
     }
 
+    startingRef.current = true
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -314,6 +324,8 @@ export function TimelineRecorder({
       } else {
         onError(t('timeline.microphone_error'))
       }
+    } finally {
+      startingRef.current = false
     }
   }
 

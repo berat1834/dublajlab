@@ -43,8 +43,9 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
       setComments([...comments, added])
       setNewComment('')
       onToast(t('comments.added'), 'success')
-    } catch {
-      onToast(t('comments.add_error'), 'error')
+    } catch (error) {
+      // The server says why: daily limit, too fast, too long…
+      onToast(error instanceof Error && error.message ? error.message : t('comments.add_error'), 'error')
     } finally {
       setSubmitting(false)
     }
@@ -75,8 +76,8 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
       await deletePublicDubComment(projectId, commentId)
       setComments(comments.filter(c => c.id !== commentId))
       onToast(t('comments.deleted'), 'success')
-    } catch {
-      onToast(t('comments.delete_error'), 'error')
+    } catch (error) {
+      onToast(error instanceof Error && error.message ? error.message : t('comments.delete_error'), 'error')
     }
   }
 

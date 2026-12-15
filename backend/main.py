@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from backend.config import allowed_origins, app_environment, ensure_media_directories, public_demo_policy
 from backend.middleware.security_headers import SecurityHeadersMiddleware
 from backend.models import DemoPolicyResponse, HealthResponse
-from backend.routers.jobs import fail_interrupted_projects, job_registry, router as jobs_router
+from backend.routers.jobs import router as jobs_router, run_job_sweeper
 from backend.routers.maintenance import router as maintenance_router
 from backend.services.cleanup_service import run_periodic_cleanup
 from backend.routers.templates import router as templates_router
@@ -30,18 +30,9 @@ logger = logging.getLogger("dublajlab")
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     ensure_media_directories()
-    interrupted_jobs = await job_registry.recover_interrupted_jobs()
-    if interrupted_jobs:
-        logger.warning(
-            "Marked %s interrupted export job(s) as failed after process restart.",
-            interrupted_jobs,
-        )
-    interrupted_projects = await asyncio.to_thread(fail_interrupted_projects)
-    if interrupted_projects:
-        logger.warning(
-            "Marked %s interrupted project(s) as failed after process restart.",
-            interrupted_projects,
-        )
+    # Runs now and every minute: also closes dubs of the previous process once it
+    # has stopped (during a deploy it is still running and finishes them itself).
+    job_sweeper = asyncio.create_task(run_job_sweeper())
     demo_policy = public_demo_policy()
     application.state.demo_policy = demo_policy
     if demo_policy.enabled:
@@ -65,9 +56,11 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        job_sweeper.cancel()
+        tasks = [job_sweeper] + ([cleanup_task] if cleanup_task else [])
         if cleanup_task:
             cleanup_task.cancel()
-            await asyncio.gather(cleanup_task, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 # Canlıda API dokümantasyonu kapalıdır; tüm uç noktaların (admin dahil) listesi herkese açık olmaz.
