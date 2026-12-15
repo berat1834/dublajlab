@@ -34,7 +34,7 @@ class LipSyncService:
         # Local mode execution
         if not self.wav2lip_path.exists() or not self.s3fd_path.exists():
             raise LipSyncError(
-                "Dudak senkronizasyonu model dosyaları sunucuda bulunamadı. Lütfen sistem yöneticisiyle iletişime geçin."
+                "Dudak senkronizasyonu model dosyaları sunucuda bulunamadı. Dudak senkronizasyonunu kapatıp tekrar dene."
             )
         if not face_video_path.is_file():
             raise LipSyncError("Dudak senkronizasyonu için video dosyası bulunamadı.")
@@ -42,7 +42,7 @@ class LipSyncService:
             raise LipSyncError("Dudak senkronizasyonu için ses dosyası bulunamadı.")
         if not self.inference_script.is_file():
             raise LipSyncError(
-                "Dudak senkronizasyonu motoru sunucuda bulunamadı. Lütfen sistem yöneticisiyle iletişime geçin."
+                "Dudak senkronizasyonu motoru sunucuda bulunamadı. Dudak senkronizasyonunu kapatıp tekrar dene."
             )
 
         output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -340,3 +340,16 @@ def test_upload_is_refused_when_disk_is_almost_full(monkeypatch: pytest.MonkeyPa
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Sunucu şu an çok dolu. Birkaç dakika sonra tekrar dene."
+
+
+def test_refused_upload_does_not_use_up_the_daily_uploads(monkeypatch: pytest.MonkeyPatch) -> None:
+    _enable_public_demo(monkeypatch)
+    monkeypatch.setenv("GUEST_DAILY_UPLOAD_LIMIT", "1")
+    monkeypatch.setattr(video_router.ffmpeg_service, "ensure_available", lambda: None)
+
+    not_a_video = [
+        client.post("/api/video/upload", files={"file": ("x.mp4", b"not a video at all", "video/mp4")}).status_code
+        for _ in range(3)
+    ]
+
+    assert not_a_video == [415, 415, 415]

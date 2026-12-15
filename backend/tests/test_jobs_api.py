@@ -478,7 +478,10 @@ def test_vip_lip_sync_job_fails_cleanly_when_local_models_are_missing(
     polled = client.get(f"/api/jobs/{response.json()['job_id']}")
     assert polled.status_code == 200
     assert polled.json()["status"] == "failed"
-    assert polled.json()["error"] == "Video hazırlanamadı. Birkaç dakika sonra tekrar dene."
+    assert polled.json()["error"] == (
+        "Dudak senkronizasyonu model dosyaları sunucuda bulunamadı. "
+        "Dudak senkronizasyonunu kapatıp tekrar dene."
+    )
 
 
 def test_recording_job_rejects_timeline_after_video_end() -> None:
@@ -850,3 +853,49 @@ def test_backup_voice_notice_only_after_a_real_elevenlabs_failure(tmp_path, monk
     assert completed is not None
     assert completed.status == JobStatus.COMPLETED
     assert completed.backup_voice is False
+
+
+def test_sweeper_never_fails_a_job_of_its_own_process() -> None:
+    class MemoryRedis:
+        def __init__(self) -> None:
+            self.values: dict[str, str] = {}
+
+        async def setex(self, key: str, _ttl: int, value: str) -> None:
+            self.values[key] = value
+
+        async def get(self, key: str) -> str | None:
+            return self.values.get(key)
+
+        async def exists(self, key: str) -> int:
+            return int(key in self.values)
+
+        async def delete(self, key: str) -> None:
+            self.values.pop(key, None)
+
+        async def scan_iter(self, match: str):
+            for key in list(self.values):
+                if key.startswith("job:"):
+                    yield key
+
+    registry = JobRegistry()
+    redis_client = MemoryRedis()
+    registry._redis = redis_client
+    job = asyncio.run(registry.create("Sırada."))
+    # Redis restarted and lost every key; the next progress update writes the job back.
+    redis_client.values.clear()
+    asyncio.run(registry.update(job.job_id, progress=40))
+
+    assert asyncio.run(registry.recover_interrupted_jobs()) == 0
+    assert asyncio.run(registry.get(job.job_id)).status == JobStatus.QUEUED
+    # The heartbeat writes the owner key again for other processes.
+    asyncio.run(registry.heartbeat())
+    assert redis_client.values[f"job_owner:{job.job_id}"]
+
+
+def test_job_errors_keep_their_useful_reason() -> None:
+    from backend.services.job_service import user_facing_job_error
+    from backend.services.lip_sync_service import LipSyncError
+
+    assert user_facing_job_error(HTTPException(status_code=404, detail="Video bulunamadı.")) == "Video bulunamadı."
+    assert user_facing_job_error(LipSyncError("Dudak senkronizasyonu kapalı.")) == "Dudak senkronizasyonu kapalı."
+    assert user_facing_job_error(RuntimeError("edge-tts 503")) == "Video hazırlanamadı. Birkaç dakika sonra tekrar dene."

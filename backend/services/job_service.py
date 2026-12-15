@@ -43,8 +43,13 @@ def user_facing_job_error(exc: BaseException) -> str:
 
     from backend.services.storage_provider import STORAGE_UPLOAD_ERROR
 
+    from backend.services.lip_sync_service import LipSyncError
+
+    if isinstance(exc, HTTPException) and isinstance(exc.detail, str):
+        # e.g. "Video bulunamadı." when the uploaded video was already cleaned up.
+        return exc.detail
     message = str(exc).strip()
-    if isinstance(exc, MediaProcessingError) and message:
+    if isinstance(exc, (MediaProcessingError, LipSyncError)) and message:
         return message
     if message == STORAGE_UPLOAD_ERROR:
         return message
@@ -126,6 +131,20 @@ class JobRegistry:
         if self._redis:
             try:
                 await self._redis.setex(f"instance:{INSTANCE_ID}", INSTANCE_ALIVE_SECONDS, "1")
+                # Redis may have restarted and lost them: other processes must still
+                # see that our unfinished jobs are running here.
+                with self._lock:
+                    running = [
+                        job_id for job_id in self._local_jobs
+                        if self._jobs[job_id].status in {JobStatus.QUEUED, JobStatus.PROCESSING}
+                    ]
+                    finished = [job_id for job_id in self._local_jobs if job_id not in running]
+                    # Finished jobs stay readable in Redis; memory keeps only running ones.
+                    for job_id in finished:
+                        self._local_jobs.discard(job_id)
+                        self._jobs.pop(job_id, None)
+                for job_id in running:
+                    await self._redis.setex(f"job_owner:{job_id}", JOB_KEEP_SECONDS, INSTANCE_ID)
             except Exception as e:
                 logger.error(f"Redis heartbeat error: {e}")
 
@@ -285,7 +304,8 @@ class JobRegistry:
                 job = JobResponse.model_validate_json(data)
                 if job.status not in {JobStatus.QUEUED, JobStatus.PROCESSING}:
                     continue
-                if await self._owner_is_alive(job.job_id):
+                # Our own jobs are alive by definition, even if Redis lost their owner key.
+                if job.job_id in self._local_jobs or await self._owner_is_alive(job.job_id):
                     continue
                 failed = job.model_copy(update={
                     "status": JobStatus.FAILED,
@@ -425,6 +445,8 @@ class DubbingJobService:
                     payload.voice_style,
                     audio_path,
                 )
+                if self.tts_service.provider_of(audio_path) == "elevenlabs":
+                    self._paid_voice_jobs.add(job_id)
             processing_video_path = video_path
             if payload.apply_lip_sync and timeline_audio:
                 await asyncio.to_thread(

@@ -159,7 +159,7 @@ def is_beta_access() -> bool:
 def guest_daily_upload_limit() -> int:
     """Video uploads per guest IP and UTC day; picking a ready scene also uploads it."""
 
-    return _positive_int_setting("GUEST_DAILY_UPLOAD_LIMIT", 30)
+    return _positive_int_setting("GUEST_DAILY_UPLOAD_LIMIT", 60)
 
 
 def user_daily_upload_limit() -> int:

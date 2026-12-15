@@ -315,6 +315,13 @@ export function TimelineRecorder({
         Math.max(250, (latestUsableEnd(lines, line.id, duration) - line.start) * 1000),
       )
     } catch (error) {
+      // A recorder that failed to start must not block every later take or keep the mic on.
+      if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current)
+      stopTimerRef.current = null
+      streamRef.current?.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
+      recorderRef.current = null
+      setActiveLineId(null)
       if (error instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(error.name)) {
         onError(t('timeline.permission_denied'))
       } else if (error instanceof DOMException && error.name === 'NotFoundError') {

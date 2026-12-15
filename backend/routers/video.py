@@ -21,7 +21,7 @@ from backend.services.media_access import retention_has_expired
 from backend.services.public_demo_service import resolve_media_request_policy
 from backend.services.membership_service import has_active_vip
 from backend.services import auto_timeline
-from backend.services.rate_limit_service import enforce_upload_limit
+from backend.services.rate_limit_service import enforce_upload_limit, refund_uses
 
 
 # Export işleri /api/jobs/* üzerinden kuyrukla çalışır; eski senkron
@@ -200,11 +200,16 @@ async def upload_video(
     media_policy = resolve_media_request_policy(current_user)
     ensure_media_tools()
     storage_service.ensure_free_space()
-    await enforce_upload_limit(request, current_user)
-    video_id, path, size, original_filename = await storage_service.save_upload(
-        file,
-        media_policy.max_file_size_bytes,
-    )
+    upload_use = await enforce_upload_limit(request, current_user)
+    try:
+        video_id, path, size, original_filename = await storage_service.save_upload(
+            file,
+            media_policy.max_file_size_bytes,
+        )
+    except HTTPException:
+        # A refused file (too big, not a video) does not count as an upload.
+        await refund_uses([upload_use] if upload_use else [])
+        raise
     try:
         info = await asyncio.to_thread(ffmpeg_service.probe, path)
         if info.duration_seconds > media_policy.max_video_duration_seconds:
@@ -228,9 +233,11 @@ async def upload_video(
         )
     except HTTPException:
         path.unlink(missing_ok=True)
+        await refund_uses([upload_use] if upload_use else [])
         raise
     except MediaProcessingError as exc:
         path.unlink(missing_ok=True)
+        await refund_uses([upload_use] if upload_use else [])
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return UploadResponse(

@@ -200,11 +200,11 @@ async def enforce_user_export_limit(current_user: object) -> QuotaUse | None:
 UPLOAD_NAMESPACE = "upload"
 
 
-async def enforce_upload_limit(request: Request, current_user: object | None) -> None:
+async def enforce_upload_limit(request: Request, current_user: object | None) -> QuotaUse | None:
     """Caps video uploads per day, so nobody can fill the server's disk."""
 
     if current_user is not None and has_active_vip(current_user):
-        return
+        return None
     user_id = getattr(current_user, "id", None) if current_user is not None else None
     if user_id:
         client_id, limit = f"user:{user_id}", user_daily_upload_limit()
@@ -213,7 +213,7 @@ async def enforce_upload_limit(request: Request, current_user: object | None) ->
         client_id, limit = f"ip:{resolve_client_ip(request, trust_proxy)}", guest_daily_upload_limit()
     result = await export_rate_limiter.consume(client_id, limit, namespace=UPLOAD_NAMESPACE)
     if result.allowed:
-        return
+        return (client_id, UPLOAD_NAMESPACE)
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         detail=(

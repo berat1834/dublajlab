@@ -158,6 +158,7 @@ class FFmpegService:
         command: list[str],
         failure_message: str,
         timeout_seconds: int = 180,
+        retry_hint: str = "Birkaç dakika sonra tekrar dene.",
     ) -> subprocess.CompletedProcess[str]:
         try:
             return subprocess.run(
@@ -180,7 +181,7 @@ class FFmpegService:
                 raise MediaProcessingError(
                     f"{failure_message} Video çok büyük olabilir; daha kısa ya da küçük bir videoyla tekrar dene."
                 ) from exc
-            raise MediaProcessingError(f"{failure_message} Birkaç dakika sonra tekrar dene.") from exc
+            raise MediaProcessingError(f"{failure_message} {retry_hint}") from exc
         except subprocess.TimeoutExpired as exc:
             raise MediaProcessingError(
                 "Medya işlemi çok uzun sürdü. Daha kısa bir videoyla tekrar dene."
@@ -198,8 +199,10 @@ class FFmpegService:
                 "json",
                 str(video_path),
             ],
-            "Video dosyası okunamadı veya bozuk.",
+            "Video dosyası okunamadı ya da bozuk.",
             timeout_seconds=self.probe_timeout_seconds,
+            # Retrying the same broken file never helps.
+            retry_hint="Başka bir video seç.",
         )
         try:
             payload = json.loads(result.stdout)

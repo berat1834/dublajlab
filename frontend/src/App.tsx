@@ -188,7 +188,7 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
       icon: ServerCrash,
     }
   }
-  if (normalized.includes('ffmpeg') || normalized.includes('medya işlemi')) {
+  if (normalized.includes('ffmpeg') || normalized.includes('medya işlemi') || normalized.includes('video işlenemedi') || normalized.includes('video şu an hazırlanamıyor')) {
     return {
       title: t('error.ffmpeg_title'),
       message,
@@ -271,6 +271,15 @@ function localizeServerMessage(
   }
   if (normalized.includes('bugünlük video sınırı') || normalized.includes('günlük export sınırı')) {
     return t('error.guest_daily_message')
+  }
+  if (normalized.includes('çok fazla video yükledin')) {
+    return t('error.upload_daily_message')
+  }
+  if (normalized.includes('sunucu şu an çok dolu')) {
+    return t('error.busy_message')
+  }
+  if (normalized.includes('video şu an hazırlanamıyor')) {
+    return t('error.ffmpeg_message')
   }
   if (normalized.includes('dudak senkronizasyonu')) {
     return t('error.lipsync_message')
