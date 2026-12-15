@@ -1,3 +1,4 @@
+import functools
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import IntegrityError
@@ -427,6 +428,11 @@ def reset_password(
         )
     )
 
+@functools.lru_cache(maxsize=1)
+def _dummy_password_hash() -> str:
+    return auth.get_password_hash("dublajlab-timing-equaliser-not-a-real-password")
+
+
 def _authenticate_password_user(
     request: Request,
     user_credentials: schemas.UserLogin,
@@ -438,12 +444,15 @@ def _authenticate_password_user(
     )
     limiter_key = f"{client_ip}:{email_lower}"
     ip_key = f"login-ip:{client_ip}"
-    auth_attempt_limiter.enforce(limiter_key)
+    # The network limit first: a blocked network gets no further per-address work.
     login_ip_limiter.enforce(ip_key)
+    auth_attempt_limiter.enforce(limiter_key)
     user = db.query(models_db.User).filter(models_db.User.email == email_lower).first()
-    if not user or not user.password_hash or not auth.verify_password(
-        user_credentials.password, user.password_hash
-    ):
+    # An unknown address takes as long as a wrong password, so timing does not
+    # tell which addresses have an account.
+    password_hash = user.password_hash if user and user.password_hash else _dummy_password_hash()
+    password_ok = auth.verify_password(user_credentials.password, password_hash)
+    if not user or not user.password_hash or not password_ok:
         auth_attempt_limiter.record_failure(limiter_key)
         login_ip_limiter.record_failure(ip_key)
         raise HTTPException(status_code=400, detail="E-posta veya şifre hatalı.")

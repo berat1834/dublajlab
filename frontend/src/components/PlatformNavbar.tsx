@@ -86,7 +86,10 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
     try {
       await logout()
     } catch {
-      localStorage.removeItem('token')
+      // The session cookie is still valid on the server: saying "logged out" here
+      // would leave the account open on a shared computer.
+      onToast?.(t('nav.logout_failed'), 'error')
+      return
     }
     clearAdminMfaSession()
     clearSessionExpiry()

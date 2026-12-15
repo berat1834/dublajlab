@@ -12,7 +12,7 @@ class UserCreate(BaseModel):
 
 class UserLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=1024)
 
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

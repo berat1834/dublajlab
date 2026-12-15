@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, Link2, Play, X } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
 import { downloadFileUrl } from '../lib/api'
@@ -9,18 +9,44 @@ interface VideoThumbnailProps {
   onOpen: () => void
 }
 
+function prefersSavingData(): boolean {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  return Boolean(connection?.saveData)
+}
+
 export function VideoThumbnail({ sourceUrl, title, onOpen }: VideoThumbnailProps) {
   const { t } = useLanguage()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  // A list of 24 dubs must not fetch 24 videos at once on mobile data: a card's
+  // first frame is loaded only when the card comes near the screen.
+  const [nearScreen, setNearScreen] = useState(false)
+  useEffect(() => {
+    const element = buttonRef.current
+    if (!element || prefersSavingData()) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearScreen(true)
+      return
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setNearScreen(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '200px 0px' })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   return (
     <button
+      ref={buttonRef}
       type="button"
       onClick={onOpen}
       className="group relative block aspect-video w-full overflow-hidden rounded-xl bg-black/50 text-left"
       aria-label={t('video.play_named').replace('{title}', title)}
     >
       <video
-        src={sourceUrl}
-        preload="metadata"
+        src={nearScreen ? sourceUrl : undefined}
+        preload={nearScreen ? 'metadata' : 'none'}
         muted
         playsInline
         className="h-full w-full object-cover opacity-80 transition group-hover:scale-[1.02] group-hover:opacity-100"

@@ -493,6 +493,7 @@ const translations: Record<string, Record<Language, string>> = {
   'action.record_each_line': { TR: 'Her replik için bir kayıt al.', EN: 'Record every line first.' },
   'account.delete_failed': { TR: 'Hesabın silinemedi. Biraz sonra tekrar dene.', EN: 'Your account could not be deleted. Try again shortly.' },
   'error.upload_daily_message': { TR: 'Bugün çok fazla video yükledin. Yarın tekrar deneyebilirsin.', EN: 'You uploaded a lot of videos today. You can try again tomorrow.' },
+  'nav.logout_failed': { TR: 'Çıkış yapılamadı. İnternet bağlantını kontrol edip tekrar dene.', EN: 'Could not log out. Check your internet connection and try again.' },
   'error.job_failed': { TR: 'Video oluşturulamadı. Tekrar dene.', EN: 'The video could not be made. Please try again.' },
   'error.job_timeout': { TR: 'Video beklenenden uzun sürüyor. Birkaç dakika sonra tekrar dene.', EN: 'The video is taking longer than expected. Try again in a few minutes.' },
   'error.generic_title': { TR: 'İşlem tamamlanamadı', EN: 'The operation could not be completed' },

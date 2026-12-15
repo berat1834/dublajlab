@@ -1,10 +1,14 @@
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import deque
 from threading import RLock
 from time import time
 
 from fastapi import HTTPException, status
+
+
+# Above this many keys, expired ones are dropped before a new one is added.
+PRUNE_AT_KEYS = 5000
 
 
 class AuthAttemptLimiter:
@@ -19,20 +23,25 @@ class AuthAttemptLimiter:
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
         self.detail = detail
-        self._attempts: dict[str, deque[float]] = defaultdict(deque)
+        self._attempts: dict[str, deque[float]] = {}
         self._lock = RLock()
 
-    def _active_attempts(self, key: str, now: float) -> deque[float]:
-        attempts = self._attempts[key]
+    def _trim(self, attempts: deque[float], now: float) -> deque[float]:
         cutoff = now - self.window_seconds
         while attempts and attempts[0] <= cutoff:
             attempts.popleft()
         return attempts
 
+    def _prune(self, now: float) -> None:
+        """Drops keys without recent attempts, so random e-mails cannot fill the memory."""
+        for key in [key for key, attempts in self._attempts.items() if not self._trim(attempts, now)]:
+            del self._attempts[key]
+
     def enforce(self, key: str) -> None:
         now = time()
         with self._lock:
-            attempts = self._active_attempts(key, now)
+            # Reading must not create an entry for every new key.
+            attempts = self._trim(self._attempts.get(key, deque()), now)
             if len(attempts) < self.max_attempts:
                 return
             retry_after = max(1, int(attempts[0] + self.window_seconds - now))
@@ -45,7 +54,9 @@ class AuthAttemptLimiter:
     def record_failure(self, key: str) -> None:
         now = time()
         with self._lock:
-            self._active_attempts(key, now).append(now)
+            if len(self._attempts) >= PRUNE_AT_KEYS:
+                self._prune(now)
+            self._trim(self._attempts.setdefault(key, deque()), now).append(now)
 
     def clear(self, key: str) -> None:
         with self._lock:

@@ -42,6 +42,7 @@ export function SceneDetail({ templateId, onBack, onPlay, onToast }: SceneDetail
   useEffect(() => {
     let active = true
     setLoading(true)
+    setError('')
     setVideoError(false)
     fetchTemplate(templateId)
       .then((data) => {

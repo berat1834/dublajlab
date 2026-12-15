@@ -77,6 +77,8 @@ export function AiTimelineEditor({
     onNotice?.(message)
   }
   const placementRef = useRef<AbortController | null>(null)
+  const stopPreviewRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => stopPreviewRef.current?.(), [])
   useEffect(() => () => placementRef.current?.abort(), [])
   const canAutoPlace = Boolean(videoId) && lines.every((line) => line.text.trim()) && !disabled && !placing
 
@@ -157,15 +159,25 @@ export function AiTimelineEditor({
   const previewLine = (line: TimelineLine) => {
     const video = videoRef.current
     if (!video) return
-    video.currentTime = line.start
-    void video.play()
+    // Only one line preview at a time, and pausing ends it, so the video does not
+    // stop by itself later at an old line's end.
+    stopPreviewRef.current?.()
     const stopAtEnd = () => {
       if (video.currentTime >= line.end - 0.05) {
         video.pause()
-        video.removeEventListener('timeupdate', stopAtEnd)
+        cleanup()
       }
     }
+    const cleanup = () => {
+      video.removeEventListener('timeupdate', stopAtEnd)
+      video.removeEventListener('pause', cleanup)
+      if (stopPreviewRef.current === cleanup) stopPreviewRef.current = null
+    }
+    video.currentTime = line.start
     video.addEventListener('timeupdate', stopAtEnd)
+    video.addEventListener('pause', cleanup)
+    void video.play().catch(cleanup)
+    stopPreviewRef.current = cleanup
   }
 
   return (
