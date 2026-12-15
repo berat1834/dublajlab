@@ -74,7 +74,6 @@ export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, cu
             <ul className="mt-4 space-y-3 text-sm text-zinc-500">
               <li><button onClick={() => handleNav('scenes')} className="hover:text-white">{t('footer.links.scenes')}</button></li>
               <li><button onClick={() => setShowHowTo(true)} className="hover:text-white">{t('footer.links.howto')}</button></li>
-              <li><button onClick={() => onToast(t('toast.suggest_soon'))} className="hover:text-white">{t('footer.links.suggest')}</button></li>
             </ul>
           </div>
           <div>

@@ -22,7 +22,7 @@ from backend.config import (
 
 
 STORAGE_CONFIGURATION_ERROR = (
-    "Nesne depolama yapılandırması eksik. Lütfen sistem yöneticisiyle iletişime geçin."
+    "Video şu an kaydedilemiyor. Biraz sonra tekrar dene."
 )
 STORAGE_UPLOAD_ERROR = (
     "Video depolamaya yüklenemedi. Biraz sonra tekrar dene."

@@ -191,7 +191,7 @@ def get_user_project(project_id: str, db: Session = Depends(get_db), current_use
         models_db.DubbingProject.user_id == current_user.id
     ).first()
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı. Sayfayı yenileyip tekrar dene.")
     return project
 
 @router.patch("/projects/{project_id}", response_model=schemas.ProjectResponse)
@@ -201,7 +201,7 @@ def update_user_project(project_id: str, project_update: schemas.ProjectUpdate, 
         models_db.DubbingProject.user_id == current_user.id
     ).first()
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı. Sayfayı yenileyip tekrar dene.")
 
     if project_update.title is not None:
         project.title = project_update.title.strip()
@@ -268,7 +268,7 @@ def delete_user_project(project_id: str, db: Session = Depends(get_db), current_
         models_db.DubbingProject.user_id == current_user.id
     ).first()
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı. Sayfayı yenileyip tekrar dene.")
 
     _delete_project_and_media(db, project)
     db.commit()

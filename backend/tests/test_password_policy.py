@@ -49,7 +49,7 @@ def test_password_policy_rejects_identity_information():
             display_name="Berat Baylan",
         )
     except PasswordPolicyError as exc:
-        assert "e-posta adresinizi veya kullanıcı adınızı" in str(exc)
+        assert "e-posta adresini ya da kullanıcı adını" in str(exc)
     else:
         raise AssertionError("Identity-based password should be rejected")
 

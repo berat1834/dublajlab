@@ -238,7 +238,7 @@ def test_reset_password_rejects_reusing_current_password(db_session, sent_emails
     )
 
     assert response.status_code == 400
-    assert "mevcut parolanızdan farklı" in response.json()["detail"]
+    assert "eskisinden farklı" in response.json()["detail"]
 
 
 def test_reset_password_invalidates_existing_sessions(db_session, sent_emails):

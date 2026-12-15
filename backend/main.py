@@ -135,7 +135,7 @@ async def validation_error_handler(
         errors.append({"field": field or "istek", "message": message})
     return JSONResponse(
         status_code=422,
-        content={"detail": "Gönderilen alanları kontrol edin.", "errors": errors},
+        content={"detail": "Bilgileri kontrol edip tekrar dene.", "errors": errors},
     )
 
 

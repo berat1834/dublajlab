@@ -16,7 +16,7 @@ from backend import config
 
 
 VERIFICATION_SUBJECT = "DublajLab e-posta doğrulama"
-PASSWORD_RESET_SUBJECT = "DublajLab parola sıfırlama"
+PASSWORD_RESET_SUBJECT = "DublajLab şifre sıfırlama"
 RESEND_EMAILS_URL = "https://api.resend.com/emails"
 
 
@@ -195,21 +195,24 @@ def deliver_email(
 def send_verification_email(
     *, recipient: str, display_name: str, verification_url: str
 ) -> None:
-    safe_name = html.escape(display_name)
+    # The display name is not put in the mail: whoever registers chooses it, and our
+    # own domain must not carry someone else's text to this address.
+    del display_name
     safe_url = html.escape(verification_url, quote=True)
     text_content = (
-        f"Merhaba {display_name},\n\n"
-        "DublajLab hesabınızı doğrulamak için aşağıdaki bağlantıyı açın:\n"
+        "Merhaba,\n\n"
+        "DublajLab hesabını doğrulamak için aşağıdaki bağlantıyı aç:\n"
         f"{verification_url}\n\n"
-        "Bu bağlantı süreli ve tek kullanımlıktır. Bu kaydı siz yapmadıysanız "
-        "iletiyi yok sayabilirsiniz."
+        "Bu bağlantı süreli ve tek kullanımlık. Bu kaydı sen yapmadıysan "
+        "bu e-postayı yok sayabilirsin."
     )
     html_content = (
         "<html><body>"
-        f"<p>Merhaba {safe_name},</p>"
-        "<p>DublajLab hesabınızı doğrulamak için aşağıdaki düğmeyi kullanın.</p>"
+        "<p>Merhaba,</p>"
+        "<p>DublajLab hesabını doğrulamak için aşağıdaki bağlantıya tıkla.</p>"
         f'<p><a href="{safe_url}">E-posta adresimi doğrula</a></p>'
-        "<p>Bu bağlantı süreli ve tek kullanımlıktır.</p>"
+        "<p>Bu bağlantı süreli ve tek kullanımlık. Bu kaydı sen yapmadıysan "
+        "bu e-postayı yok sayabilirsin.</p>"
         "</body></html>"
     )
     deliver_email(
@@ -228,12 +231,13 @@ def send_password_reset_email(
     ttl_minutes: int,
     language: str = "TR",
 ) -> None:
-    safe_name = html.escape(display_name)
+    # Same as above: no user-chosen text in our mails.
+    del display_name
     safe_url = html.escape(reset_url, quote=True)
     if language == "EN":
         subject = "DublajLab password reset"
         text_content = (
-            f"Hello {display_name},\n\n"
+            "Hello,\n\n"
             "We received a request to reset the password for your DublajLab account. "
             "Open the link below to choose a new password:\n"
             f"{reset_url}\n\n"
@@ -243,7 +247,7 @@ def send_password_reset_email(
         )
         html_content = (
             "<html><body>"
-            f"<p>Hello {safe_name},</p>"
+            "<p>Hello,</p>"
             "<p>We received a request to reset the password for your DublajLab account.</p>"
             f'<p><a href="{safe_url}">Choose a new password</a></p>'
             f"<p>This link expires in {ttl_minutes} minutes and can only be used once.</p>"
@@ -254,22 +258,22 @@ def send_password_reset_email(
     else:
         subject = PASSWORD_RESET_SUBJECT
         text_content = (
-            f"Merhaba {display_name},\n\n"
-            "DublajLab hesabınız için parola sıfırlama talebi aldık. Yeni parola "
-            "belirlemek için aşağıdaki bağlantıyı açın:\n"
+            "Merhaba,\n\n"
+            "DublajLab hesabın için şifre sıfırlama isteği aldık. Yeni şifre "
+            "belirlemek için aşağıdaki bağlantıyı aç:\n"
             f"{reset_url}\n\n"
-            f"Bu bağlantı {ttl_minutes} dakika geçerlidir ve yalnızca bir kez "
-            "kullanılabilir. Talebi siz yapmadıysanız bu iletiyi yok sayın; "
-            "mevcut parolanız değişmez."
+            f"Bu bağlantı {ttl_minutes} dakika geçerli ve yalnızca bir kez "
+            "kullanılabilir. Bu isteği sen yapmadıysan bu e-postayı yok say; "
+            "şifren değişmez."
         )
         html_content = (
             "<html><body>"
-            f"<p>Merhaba {safe_name},</p>"
-            "<p>DublajLab hesabınız için parola sıfırlama talebi aldık.</p>"
-            f'<p><a href="{safe_url}">Yeni parola belirle</a></p>'
-            f"<p>Bu bağlantı {ttl_minutes} dakika geçerlidir ve yalnızca bir kez "
+            "<p>Merhaba,</p>"
+            "<p>DublajLab hesabın için şifre sıfırlama isteği aldık.</p>"
+            f'<p><a href="{safe_url}">Yeni şifre belirle</a></p>'
+            f"<p>Bu bağlantı {ttl_minutes} dakika geçerli ve yalnızca bir kez "
             "kullanılabilir.</p>"
-            "<p>Talebi siz yapmadıysanız bu iletiyi yok sayın; mevcut parolanız "
+            "<p>Bu isteği sen yapmadıysan bu e-postayı yok say; şifren "
             "değişmez.</p>"
             "</body></html>"
         )

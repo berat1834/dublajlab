@@ -245,12 +245,12 @@ def resend_verification(
 
 
 PASSWORD_RESET_GENERIC_MESSAGE = (
-    "Bu adres kayıtlıysa parola sıfırlama bağlantısı gönderildi. "
-    "Gelen kutunuzu ve spam klasörünü kontrol edin."
+    "Bu adres kayıtlıysa şifre sıfırlama bağlantısı gönderdik. "
+    "Gelen kutunu ve spam klasörünü kontrol et."
 )
 PASSWORD_RESET_INVALID_MESSAGE = (
-    "Parola sıfırlama bağlantısı geçersiz, kullanılmış veya süresi dolmuş. "
-    "Lütfen yeni bir bağlantı isteyin."
+    "Bu şifre sıfırlama bağlantısı geçersiz, kullanılmış ya da süresi dolmuş. "
+    "Yeni bir bağlantı iste."
 )
 PASSWORD_RESET_GENERIC_MESSAGE_EN = (
     "If this address is registered, a password reset link has been sent. "
@@ -403,7 +403,7 @@ def reset_password(
             detail=(
                 "Your new password must be different from your current password."
                 if payload.language == "EN"
-                else "Yeni parolanız mevcut parolanızdan farklı olmalıdır."
+                else "Yeni şifren eskisinden farklı olmalı."
             ),
         )
 
@@ -423,7 +423,7 @@ def reset_password(
         message=(
             "Your password has been updated. You can now log in with your new password."
             if payload.language == "EN"
-            else "Parolanız güncellendi. Yeni parolanızla giriş yapabilirsiniz."
+            else "Şifren güncellendi. Yeni şifrenle giriş yapabilirsin."
         )
     )
 
@@ -559,7 +559,7 @@ def start_admin_mfa_setup(
     auth_attempt_limiter.enforce(limiter_key)
     if not auth.verify_password(payload.password, current_user.password_hash):
         auth_attempt_limiter.record_failure(limiter_key)
-        raise HTTPException(status_code=403, detail="Parola doğrulanamadı.")
+        raise HTTPException(status_code=403, detail="Şifre yanlış. Tekrar dene.")
     auth_attempt_limiter.clear(limiter_key)
 
     secret = generate_totp_secret()

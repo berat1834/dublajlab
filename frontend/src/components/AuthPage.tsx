@@ -1,6 +1,6 @@
 import type { ToastKind } from './AppToast'
 import { useState, useEffect } from 'react'
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Github, Mail, MailCheck, Mic2, PlayCircle, RefreshCw, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Mail, MailCheck, MessageSquare, Mic2, PlayCircle, RefreshCw, X } from 'lucide-react'
 import type { Tab, User } from '../types'
 import { login, register, getMe, getMeFromSessionCookie, resendVerification, forgotPassword, resetPassword } from '../lib/api'
 import { cacheSessionUser, markOAuthStarted, setSessionExpiry } from '../lib/session'
@@ -454,13 +454,16 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {/* Discord is shown only when it works; a greyed-out button looked unfinished. */}
+              <div className={`grid gap-3 ${discordAuthEnabled ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 <button type="button" onClick={() => handleSocial('Google')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-bold text-white hover:bg-white/10 transition">
                   <Mail className="h-4 w-4" /> Google
                 </button>
-                <button type="button" disabled={!discordAuthEnabled} title={!discordAuthEnabled ? t('auth.discord_unavailable') : undefined} onClick={() => handleSocial('Discord')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#5865F2]/20 py-3 text-sm font-bold hover:bg-[#5865F2]/40 transition text-[#5865F2] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#5865F2]/20">
-                  <Github className="h-4 w-4" /> Discord
-                </button>
+                {discordAuthEnabled && (
+                  <button type="button" onClick={() => handleSocial('Discord')} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#5865F2]/20 py-3 text-sm font-bold hover:bg-[#5865F2]/40 transition text-[#5865F2]">
+                    <MessageSquare className="h-4 w-4" /> Discord
+                  </button>
+                )}
               </div>
 
               <p className="mt-8 text-center text-xs text-zinc-500">

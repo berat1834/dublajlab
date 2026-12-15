@@ -212,7 +212,7 @@ def test_ai_job_is_locked_for_free_members(auth_headers_factory) -> None:
     )
 
     assert response.status_code == 403
-    assert "VIP üyelere özeldir" in response.json()["detail"]
+    assert "VIP üyelere özel" in response.json()["detail"]
 
 
 def test_lip_sync_is_locked_for_free_ai_job(
@@ -232,7 +232,7 @@ def test_lip_sync_is_locked_for_free_ai_job(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "Bu özellik sadece VIP kullanıcılara özeldir."
+    assert response.json()["detail"] == "Bu özellik yalnızca VIP üyelere açık."
 
 
 def test_recording_job_is_created_after_files_are_saved(
@@ -368,7 +368,7 @@ def test_lip_sync_is_locked_for_free_recording_job(
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "Bu özellik sadece VIP kullanıcılara özeldir."
+    assert response.json()["detail"] == "Bu özellik yalnızca VIP üyelere açık."
 
 
 def test_vip_recording_job_forwards_lip_sync_flag(
@@ -496,8 +496,8 @@ def test_recording_job_rejects_timeline_after_video_end() -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"] == (
-        "Replik bitiş zamanı video süresini aşıyor. "
-        "Lütfen son repliği video bitişinden önce tamamlayın."
+        "Son replik videodan sonra bitiyor. "
+        "Son repliği video bitmeden bitir."
     )
 
 

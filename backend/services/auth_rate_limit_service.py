@@ -82,7 +82,7 @@ registration_limiter = AuthAttemptLimiter(
 comment_burst_limiter = AuthAttemptLimiter(
     max_attempts=5,
     window_seconds=60,
-    detail="Çok hızlı yorum gönderiyorsun. Lütfen bir dakika sonra tekrar dene.",
+    detail="Çok hızlı yorum gönderiyorsun. Bir dakika sonra tekrar dene.",
 )
 # Tek IP'den çok sayıda farklı e-postayla deneme (credential stuffing) için ek sınır.
 # Ofis/kampüs gibi ortak ağlar etkilenmesin diye eşik geniş tutulur.

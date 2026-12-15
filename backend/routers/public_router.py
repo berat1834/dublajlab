@@ -196,7 +196,7 @@ async def report_public_dub(
     ).first()
     
     if not project:
-        raise HTTPException(status_code=404, detail="Proje bulunamadı.")
+        raise HTTPException(status_code=404, detail="Dublaj bulunamadı. Sayfayı yenileyip tekrar dene.")
 
     if current_user:
         duplicate = db.query(models_db.ContentReport).filter(

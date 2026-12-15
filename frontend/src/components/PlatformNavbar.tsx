@@ -147,16 +147,12 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
             <button onClick={() => setLanguage(language === 'TR' ? 'EN' : 'TR')} className="flex items-center gap-1.5 text-zinc-400 hover:text-white transition w-[50px] justify-center">
               <Globe className="h-4 w-4" /> {language}
             </button>
-            <button onClick={() => {
-              const discordUrl = import.meta.env.VITE_SOCIAL_DISCORD_URL;
-              if (discordUrl) {
-                window.open(discordUrl, '_blank', 'noopener,noreferrer')
-              } else if (onToast) {
-                onToast(t('toast.social_soon'))
-              }
-            }} className={`flex items-center gap-1.5 transition ${import.meta.env.VITE_SOCIAL_DISCORD_URL ? 'text-zinc-400 hover:text-white' : 'text-zinc-600 cursor-not-allowed'}`} title={!import.meta.env.VITE_SOCIAL_DISCORD_URL ? t('social.soon') : undefined}>
-              <MessageSquare className="h-4 w-4" /> Discord
-            </button>
+            {/* Shown only when the community server exists; a disabled button looked unfinished. */}
+            {import.meta.env.VITE_SOCIAL_DISCORD_URL && (
+              <a href={import.meta.env.VITE_SOCIAL_DISCORD_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-zinc-400 transition hover:text-white">
+                <MessageSquare className="h-4 w-4" /> Discord
+              </a>
+            )}
             <div className="h-4 w-[1px] bg-white/10"></div>
             {currentUser ? (
               <div className="flex items-center gap-4 relative">
@@ -209,7 +205,6 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
 
                       <div className="py-2">
                         <div className="px-4 py-1.5 text-[10px] font-black text-zinc-600 uppercase tracking-widest">{t('nav.account_section')}</div>
-                        <button onClick={() => handleDropdownNav('profile')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.profile')}</button>
                         {!beta && (
                           <button onClick={() => handleDropdownNav('membership')} className="w-full text-left px-4 py-2 text-sm text-zinc-300 hover:text-white hover:bg-white/5 transition">{t('drop.membership')}</button>
                         )}
@@ -255,10 +250,9 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                     <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{t('nav.account_registered')}</div>
                   </div>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   {([
                     ['library', t('drop.library'), Library],
-                    ['profile', t('drop.profile'), UserIcon],
                     ['account', t('drop.account'), Settings],
                   ] as const).map(([tab, label, Icon]) => (
                     <button

@@ -51,10 +51,10 @@ from datetime import datetime, timedelta, timezone
 # Clients see the duration rounded to 2 decimals, so a line that ends exactly at
 # the end of the video may be up to 5 ms "too late". It is clamped right after.
 TIMELINE_DURATION_EPSILON_SECONDS = 0.006
-LIP_SYNC_VIP_REQUIRED_ERROR = "Bu özellik sadece VIP kullanıcılara özeldir."
+LIP_SYNC_VIP_REQUIRED_ERROR = "Bu özellik yalnızca VIP üyelere açık."
 TIMELINE_DURATION_ERROR = (
-    "Replik bitiş zamanı video süresini aşıyor. "
-    "Lütfen son repliği video bitişinden önce tamamlayın."
+    "Son replik videodan sonra bitiyor. "
+    "Son repliği video bitmeden bitir."
 )
 timeline_adapter = TypeAdapter(list[DubbingLine])
 template_service = TemplateService()
@@ -298,13 +298,13 @@ def validate_recording_timeline(
     except (ValidationError, json.JSONDecodeError, TypeError):
         raise HTTPException(
             status_code=422,
-            detail="Replik zaman çizelgesi geçersiz.",
+            detail="Replikler okunamadı. Sayfayı yenileyip tekrar dene.",
         ) from None
 
     if not isinstance(parsed_recording_ids, list) or not all(
         isinstance(item, str) for item in parsed_recording_ids
     ):
-        raise HTTPException(status_code=422, detail="Ses kaydı kimlikleri geçersiz.")
+        raise HTTPException(status_code=422, detail="Ses kayıtları okunamadı. Sayfayı yenileyip tekrar dene.")
     if not 1 <= len(lines) <= 20:
         raise HTTPException(status_code=422, detail="1 ile 20 arasında replik ekle.")
     if burn_subtitles and any(not line.text for line in lines):
@@ -314,7 +314,7 @@ def validate_recording_timeline(
         )
     line_ids = [line.id for line in lines]
     if len(set(line_ids)) != len(line_ids):
-        raise HTTPException(status_code=422, detail="Replik kimlikleri benzersiz olmalıdır.")
+        raise HTTPException(status_code=422, detail="Replikler karıştı. Sayfayı yenileyip tekrar dene.")
     if parsed_recording_ids != line_ids:
         raise HTTPException(
             status_code=422,

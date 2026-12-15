@@ -170,7 +170,7 @@ def test_anonymous_upload_requires_enabled_public_demo(
 
     assert response.status_code == 401
     assert response.json()["detail"] == (
-        "Girişsiz dublaj şu anda kapalı. Devam etmek için giriş yapın veya kayıt olun."
+        "Girişsiz dublaj şu an kapalı. Devam etmek için giriş yap ya da kayıt ol."
     )
 
 
@@ -191,7 +191,7 @@ def test_anonymous_recording_export_requires_enabled_public_demo(
 
     assert response.status_code == 401
     assert response.json()["detail"] == (
-        "Girişsiz dublaj şu anda kapalı. Devam etmek için giriş yapın veya kayıt olun."
+        "Girişsiz dublaj şu an kapalı. Devam etmek için giriş yap ya da kayıt ol."
     )
 
 

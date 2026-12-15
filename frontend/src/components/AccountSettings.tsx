@@ -1,6 +1,6 @@
 import type { ToastKind } from './AppToast'
 import { useState } from 'react'
-import { User, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond, Fingerprint } from 'lucide-react'
+import { User, Trash2, Edit3, Image as ImageIcon, MessageSquare, Diamond } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
 import { deleteAccount, forgotPassword, updateProfile } from '../lib/api'
 import { markOAuthStarted } from '../lib/session'
@@ -108,18 +108,8 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
           </div>
           <div>
             <h1 className="text-3xl font-black text-white tracking-tight">{currentUser.display_name}</h1>
-            <div className="flex items-center gap-3 mt-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs font-bold text-zinc-300">
-                <Fingerprint className="h-3 w-3 text-lime-400" />
-                Acemi Denek
-              </span>
-              <span className="text-xs font-bold text-zinc-500">{t('account.level_1')}</span>
-            </div>
           </div>
         </div>
-        <button onClick={() => setActiveTab('profile')} className="px-5 py-2.5 rounded-xl border border-white/10 bg-white/5 text-sm font-bold text-white hover:bg-white/10 transition">
-          {t('account.public_profile')}
-        </button>
       </div>
 
       <div className="space-y-6">

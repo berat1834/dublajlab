@@ -6,7 +6,7 @@ from typing import Protocol
 
 TIMELINE_OVERLAP_ERROR = (
     "Repliklerin zaman aralıkları çakışıyor. "
-    "Her replik, önceki replik bittikten sonra başlamalıdır."
+    "Her replik, önceki replik bittikten sonra başlamalı."
 )
 TIMELINE_OVERLAP_EPSILON_SECONDS = 0.001
 

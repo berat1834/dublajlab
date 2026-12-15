@@ -28,7 +28,7 @@ def test_register_rejects_short_password_with_clear_message():
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Parola en az 10 karakter olmalıdır."
+    assert response.json()["detail"] == "Şifre en az 10 karakter olmalı."
 
 
 def test_register_rejects_common_password_with_clear_message():

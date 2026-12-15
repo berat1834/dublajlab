@@ -8,7 +8,7 @@ from backend import models_db
 
 
 VIP_REQUIRED_MESSAGE = (
-    "Bu özellik VIP üyelere özeldir. VIP üyeliğinizi etkinleştirip tekrar deneyin."
+    "Bu özellik VIP üyelere özel. VIP olup tekrar dene."
 )
 
 

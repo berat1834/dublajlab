@@ -404,7 +404,7 @@ class FFmpegService:
         add_watermark: bool = False,
     ) -> list[str]:
         if recording_paths and len(recording_paths) != len(timeline):
-            raise MediaProcessingError("Ses kayıtları ile zaman çizelgesi eşleşmiyor.")
+            raise MediaProcessingError("Ses kayıtları repliklerle eşleşmiyor. Sayfayı yenileyip tekrar dene.")
         audio_timeline = timeline if recording_paths else []
         command = [self.ffmpeg_binary, "-y", "-i", str(video_path)]
         for recording_path in recording_paths:

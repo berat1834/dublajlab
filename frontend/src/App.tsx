@@ -263,10 +263,10 @@ function localizeServerMessage(
   if (normalized.includes('export hakkınızı doldurdunuz') || normalized.includes('video oluşturma hakkını doldurdun')) {
     return t('error.account_daily_message')
   }
-  if (normalized.includes('replik bitiş zamanı') || normalized.includes('video süresini aşıyor') || normalized.includes('videonun bitişinden sonra')) {
+  if (normalized.includes('replik bitiş zamanı') || normalized.includes('video süresini aşıyor') || normalized.includes('videonun bitişinden sonra') || normalized.includes('videodan sonra bitiyor')) {
     return t('timeline.duration_error')
   }
-  if (normalized.includes('sadece vip') || normalized.includes('vip kullanıc')) {
+  if (normalized.includes('sadece vip') || normalized.includes('vip kullanıc') || normalized.includes('vip üyelere')) {
     return t('error.vip_message')
   }
   if (normalized.includes('bugünlük video sınırı') || normalized.includes('günlük export sınırı')) {
@@ -274,6 +274,9 @@ function localizeServerMessage(
   }
   if (normalized.includes('dudak senkronizasyonu')) {
     return t('error.lipsync_message')
+  }
+  if (normalized.includes('video hazırlanamadı') || normalized.includes('video oluşturulamadı') || normalized.includes('video yarıda kaldı')) {
+    return t('error.job_failed')
   }
   if (normalized.includes('ffmpeg') || normalized.includes('medya işlemi')) {
     return t('error.ffmpeg_message')

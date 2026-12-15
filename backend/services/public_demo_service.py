@@ -8,7 +8,7 @@ from backend import config
 
 
 PUBLIC_DEMO_LOGIN_REQUIRED_ERROR = (
-    "Girişsiz dublaj şu anda kapalı. Devam etmek için giriş yapın veya kayıt olun."
+    "Girişsiz dublaj şu an kapalı. Devam etmek için giriş yap ya da kayıt ol."
 )
 
 

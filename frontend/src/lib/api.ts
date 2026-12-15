@@ -238,7 +238,7 @@ export async function processRecordings(payload: {
   if (payload.templateId) formData.append('template_id', payload.templateId)
   for (const id of recordingIds) {
     const recording = payload.recordings.get(id)
-    if (!recording) throw new Error('Her replik için bir kayıt alın.')
+    if (!recording) throw new Error(translate('action.record_each_line', storedLanguage()))
     const extension = recording.type.includes('mp4') ? 'm4a' : 'webm'
     formData.append('recordings', recording, `${id}.${extension}`)
   }
@@ -521,7 +521,7 @@ export async function deleteAccount(confirmation: string, password?: string): Pr
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
-    throw new Error(errorData?.detail || 'Hesap silinirken bir hata oluştu.')
+    throw new Error(errorData?.detail || translate('account.delete_failed', storedLanguage()))
   }
 }
 
@@ -563,7 +563,7 @@ export async function deleteUserProject(projectId: string): Promise<void> {
     } catch {
       // empty
     }
-    throw new Error(body.detail || 'Proje silinemedi.')
+    throw new Error(body.detail || translate('library.delete_error', storedLanguage()))
   }
 }
 

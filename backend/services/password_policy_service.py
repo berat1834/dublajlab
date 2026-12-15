@@ -43,24 +43,24 @@ def _identity_terms(email: str, display_name: str) -> set[str]:
 def validate_new_password(password: str, *, email: str, display_name: str) -> None:
     if len(password) < MIN_PASSWORD_LENGTH:
         raise PasswordPolicyError(
-            f"Parola en az {MIN_PASSWORD_LENGTH} karakter olmalıdır.",
+            f"Şifre en az {MIN_PASSWORD_LENGTH} karakter olmalı.",
             code="too_short",
         )
     if len(password) > MAX_PASSWORD_LENGTH:
         raise PasswordPolicyError(
-            f"Parola en fazla {MAX_PASSWORD_LENGTH} karakter olabilir.",
+            f"Şifre en fazla {MAX_PASSWORD_LENGTH} karakter olabilir.",
             code="too_long",
         )
 
     normalized = password.casefold().strip()
     if normalized in COMMON_PASSWORDS:
         raise PasswordPolicyError(
-            "Bu parola çok yaygın veya kolay tahmin edilebilir. Lütfen daha güçlü bir parola seçin.",
+            "Bu şifre çok yaygın ya da kolay tahmin edilir. Daha güçlü bir şifre seç.",
             code="common",
         )
 
     if any(term in normalized for term in _identity_terms(email, display_name)):
         raise PasswordPolicyError(
-            "Parola e-posta adresinizi veya kullanıcı adınızı içermemelidir.",
+            "Şifre e-posta adresini ya da kullanıcı adını içermemeli.",
             code="contains_identity",
         )

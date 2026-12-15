@@ -76,7 +76,7 @@ it('says the dub was hidden only when the server did it', async () => {
   await show([report({})])
   api.updateReportStatus.mockRejectedValueOnce(new Error('500'))
   await act(async () => button('Dublajı gizle')?.click())
-  expect(onToast.mock.calls).toEqual([['İşlem başarısız.', 'error']])
+  expect(onToast.mock.calls).toEqual([['Olmadı. Sayfayı yenileyip tekrar dene.', 'error']])
 
   api.updateReportStatus.mockResolvedValue(report({ status: 'action_taken' }))
   await act(async () => button('Dublajı gizle')?.click())
