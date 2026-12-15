@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Globe, MessageSquare, Crown, Download, Menu, X, User as UserIcon, LogOut, Diamond } from 'lucide-react'
+import { Activity, Clapperboard, Crown, Diamond, Download, Film, Globe, Library, LogOut, Menu, MessageSquare, PlaySquare, Settings, Shield, Trophy, User as UserIcon, X } from 'lucide-react'
 import type { Tab, User } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
@@ -85,6 +85,11 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
     if (setCurrentUser) setCurrentUser(null)
     setActiveTab('play')
     setDropdownOpen(false)
+  }
+
+  const goTo = (tab: Tab) => {
+    setActiveTab(tab)
+    setMobileMenuOpen(false)
   }
 
   const handleDropdownNav = (tab: Tab) => {
@@ -230,50 +235,102 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
         </div>
       </nav>
       {mobileMenuOpen && (
-        <div className={`border-b border-white/10 bg-black/95 px-4 py-4 ${narrowOnly} text-sm font-medium max-h-[80vh] overflow-y-auto`} style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
-          <div className="flex flex-col gap-4 text-zinc-300">
-            <button onClick={() => { setActiveTab('play'); setMobileMenuOpen(false); }} className="text-left">{t('nav.play')}</button>
-            <button onClick={() => { setActiveTab('scenes'); setMobileMenuOpen(false); }} className="text-left">{t('nav.scenes')}</button>
-            <button onClick={() => { setActiveTab('dubs'); setMobileMenuOpen(false); }} className="text-left">{t('nav.dubs')}</button>
-            <button onClick={() => { setActiveTab('daily'); setMobileMenuOpen(false); }} className="text-left">{t('nav.daily')}</button>
-            <hr className="border-white/10" />
+        <div className={`border-b border-white/10 bg-black/95 px-4 pb-4 pt-3 ${narrowOnly} text-sm font-medium max-h-[calc(100dvh-4rem)] overflow-y-auto`} style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+          {currentUser ? (
+            <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+              <div className="flex items-center gap-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-400/20 text-lime-400">
+                  <UserIcon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-black text-white">{currentUser.display_name}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">{t('nav.account_registered')}</div>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {([
+                  ['library', t('drop.library'), Library],
+                  ['profile', t('drop.profile'), UserIcon],
+                  ['account', t('drop.account'), Settings],
+                ] as const).map(([tab, label, Icon]) => (
+                  <button
+                    key={tab}
+                    onClick={() => goTo(tab)}
+                    className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-bold transition ${activeTab === tab ? 'bg-lime-400 text-black' : 'bg-white/5 text-zinc-200 hover:bg-white/10'}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="max-w-full truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              <button onClick={() => goTo('login')} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 font-bold text-white">{t('nav.login')}</button>
+              <button onClick={() => goTo('register')} className="rounded-xl bg-lime px-3 py-2.5 font-bold text-ink">{t('nav.register')}</button>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1">
+            {([
+              ['play', t('nav.play'), Clapperboard],
+              ['scenes', t('nav.scenes'), Film],
+              ['dubs', t('nav.dubs'), PlaySquare],
+              ['daily', t('nav.daily'), Trophy],
+            ] as const).map(([tab, label, Icon]) => (
+              <button
+                key={tab}
+                onClick={() => goTo(tab)}
+                aria-current={activeTab === tab ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold transition ${activeTab === tab ? 'bg-white/10 text-white' : 'text-zinc-300 hover:bg-white/5 hover:text-white'}`}
+              >
+                <Icon className={`h-4 w-4 ${activeTab === tab ? 'text-lime' : 'text-zinc-500'}`} />
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {isAdmin && (
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <div className="px-3 pb-1 text-[10px] font-black uppercase tracking-widest text-zinc-600">{t('nav.admin_section')}</div>
+              {([
+                ['admin', t('nav.moderation_panel'), Shield],
+                ['admin_ops', t('nav.system_status'), Activity],
+              ] as const).map(([tab, label, Icon]) => (
+                <button
+                  key={tab}
+                  onClick={() => goTo(tab)}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold transition ${activeTab === tab ? 'bg-violet-500/20 text-violet-200' : 'text-violet-300 hover:bg-white/5'}`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!beta && (
+            <button onClick={() => goTo('membership')} className="mt-3 flex w-full items-center gap-2 rounded-xl border border-lime/25 bg-lime/10 px-3 py-2.5 font-bold text-lime"><Crown className="h-4 w-4" /> {currentUser?.has_active_vip ? t('nav.vip_active') : t('vip.button')}</button>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+            <button onClick={() => setLanguage(language === 'TR' ? 'EN' : 'TR')} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-zinc-300" aria-label={language === 'TR' ? 'Switch to English' : 'Türkçeye geç'}>
+              <Globe className="h-4 w-4" /> {language === 'TR' ? 'TR · EN' : 'EN · TR'}
+            </button>
             {canInstall && (
-              <button onClick={() => { void handleInstall(); setMobileMenuOpen(false) }} className="text-left flex items-center gap-2 rounded-xl border border-lime/25 bg-lime/10 px-3 py-3 font-bold text-lime">
+              <button onClick={() => { void handleInstall(); setMobileMenuOpen(false) }} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-zinc-300">
                 <Download className="h-4 w-4" /> {t('pwa.install')}
               </button>
             )}
-            <button onClick={() => setLanguage(language === 'TR' ? 'EN' : 'TR')} className="text-left flex items-center gap-2 py-3"><Globe className="h-4 w-4" /> {language}</button>
-            <button onClick={() => {
-              const discordUrl = import.meta.env.VITE_SOCIAL_DISCORD_URL;
-              if (discordUrl) {
-                window.open(discordUrl, '_blank', 'noopener,noreferrer')
-              } else {
-                if (onToast) onToast(t('toast.social_soon'))
-                setMobileMenuOpen(false);
-              }
-            }} className={`text-left flex items-center gap-2 py-3 text-sm font-bold transition ${import.meta.env.VITE_SOCIAL_DISCORD_URL ? 'text-zinc-300 hover:text-white' : 'text-zinc-600 cursor-not-allowed'}`} title={!import.meta.env.VITE_SOCIAL_DISCORD_URL ? t('social.soon') : undefined}><MessageSquare className="h-4 w-4" /> Discord</button>
-            {currentUser ? (
-              <>
-                {currentUser.role === 'admin' && (
-                  <>
-                    <button onClick={() => { setActiveTab('admin'); setMobileMenuOpen(false); }} className="text-left text-violet-400 font-bold">{t('nav.moderation_panel')}</button>
-                    <button onClick={() => { setActiveTab('admin_ops'); setMobileMenuOpen(false); }} className="text-left text-violet-400 font-bold">{t('nav.system_status')}</button>
-                  </>
-                )}
-                <button onClick={() => { setActiveTab('library'); setMobileMenuOpen(false); }} className="text-left text-lime-400 font-bold">{t('drop.library')}</button>
-                <div className="flex items-center gap-2 py-2 text-white">
-                  <UserIcon className="h-4 w-4 text-lime-400" /> {currentUser.display_name}
-                </div>
-                <button onClick={() => { void handleLogout(); setMobileMenuOpen(false); }} className="text-left text-zinc-400">{t('drop.logout')}</button>
-              </>
-            ) : (
-              <>
-                <button onClick={() => { setActiveTab('login'); setMobileMenuOpen(false); }} className="text-left">{t('nav.login')}</button>
-                <button onClick={() => { setActiveTab('register'); setMobileMenuOpen(false); }} className="text-left">{t('nav.register')}</button>
-              </>
+            {import.meta.env.VITE_SOCIAL_DISCORD_URL && (
+              <button onClick={() => window.open(import.meta.env.VITE_SOCIAL_DISCORD_URL, '_blank', 'noopener,noreferrer')} className="flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-2 text-zinc-300">
+                <MessageSquare className="h-4 w-4" /> Discord
+              </button>
             )}
-            {!beta && (
-              <button onClick={() => { setActiveTab('membership'); setMobileMenuOpen(false); }} className="text-left text-lime flex items-center gap-2 py-3 text-sm font-bold transition"><Crown className="h-4 w-4" /> {currentUser?.has_active_vip ? t('nav.vip_active') : t('vip.button')}</button>
+            {currentUser && (
+              <button onClick={() => { void handleLogout(); setMobileMenuOpen(false) }} className="ml-auto flex items-center gap-1.5 rounded-lg px-3 py-2 text-zinc-400 hover:text-white">
+                <LogOut className="h-4 w-4" /> {t('drop.logout')}
+              </button>
             )}
           </div>
         </div>

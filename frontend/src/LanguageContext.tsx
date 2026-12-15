@@ -27,6 +27,7 @@ const translations: Record<string, Record<Language, string>> = {
   'nav.vip_join': { TR: 'VIP ol', EN: 'Go VIP' },
   'nav.vip_active_desc': { TR: '1080p ve AI ses özelliklerin açık.', EN: '1080p and AI voice features are enabled.' },
   'nav.vip_join_desc': { TR: '1080p çıktı ve AI ses modunu aç.', EN: 'Unlock 1080p export and AI voice mode.' },
+  'nav.admin_section': { TR: 'Yönetim', EN: 'Admin' },
   'nav.moderation_panel': { TR: 'Moderasyon Paneli', EN: 'Moderation Panel' },
   'nav.system_status': { TR: 'Sistem Durumu (Ops)', EN: 'System Status (Ops)' },
   'pwa.install': { TR: 'Uygulamayı yükle', EN: 'Install app' },
