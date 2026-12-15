@@ -14,6 +14,7 @@ from backend.models import JobResponse, JobStatus, ProcessRequest
 from backend.routers import jobs as jobs_router
 from backend.services.job_service import JobRegistry
 from backend.services.lip_sync_service import LipSyncService
+from backend.services.tts_service import note_elevenlabs_failure
 
 
 client = TestClient(app)
@@ -670,7 +671,10 @@ def test_ai_worker_voices_each_timeline_line_at_its_start(
     async def fake_line(line, _style, destination, speaker_slot=0):
         voiced.append((line.speaker, line.expressive_text, speaker_slot))
         destination.write_bytes(b"mp3")
-        return "edge" if speaker_slot else "elevenlabs"
+        if speaker_slot:
+            note_elevenlabs_failure()
+            return "edge"
+        return "elevenlabs"
 
     monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
 
@@ -756,3 +760,61 @@ def test_recording_timeline_accepts_the_rounded_end_of_the_video() -> None:
 
     with pytest.raises(HTTPException):
         jobs_router.validate_recording_timeline(timeline.replace("16.77", "16.9"), '["a"]', 16.7655, True)
+
+
+def test_backup_voice_notice_only_after_a_real_elevenlabs_failure(tmp_path, monkeypatch) -> None:
+    """A spent monthly budget also gives Edge voices, but "try again later" would not help then."""
+
+    service = jobs_router.dubbing_job_service
+    job = asyncio.run(jobs_router.job_registry.create("AI dublaj export sırasına alındı."))
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+
+    async def fake_line(_line, _style, destination, speaker_slot=0):
+        destination.write_bytes(b"mp3")
+        return "edge"
+
+    def fake_fit(_source, _max_seconds, destination):
+        destination.write_bytes(b"wav")
+        return 1.0
+
+    output_path = tmp_path / "out.mp4"
+
+    def fake_recordings(*_args, **_kwargs):
+        output_path.write_bytes(b"mp4")
+        return output_path
+
+    monkeypatch.setattr(service.storage_service, "audio_path", lambda job_id: tmp_path / f"{job_id}.mp3")
+    monkeypatch.setattr(service.storage_service, "subtitle_path", lambda _id: tmp_path / "subtitle.ass")
+    monkeypatch.setattr(service.storage_service, "get_video_path", lambda _id: tmp_path / "source.mp4")
+    monkeypatch.setattr(
+        service.storage_service,
+        "get_video_metadata",
+        lambda _id: {"duration_seconds": 10.0, "has_audio": True, "original_filename": "a.mp4"},
+    )
+    monkeypatch.setattr(service.storage_service, "new_output_path", lambda: (str(uuid4()), output_path))
+    monkeypatch.setattr(service.storage_service, "register_output", lambda *_: None)
+    monkeypatch.setattr(service.tts_service, "synthesize_line", fake_line)
+    monkeypatch.setattr(service.ffmpeg_service, "fit_audio", fake_fit)
+    monkeypatch.setattr(
+        service.subtitle_service,
+        "create_timeline_ass",
+        lambda **kwargs: kwargs["output_path"].write_text("s", encoding="utf-8"),
+    )
+    monkeypatch.setattr(service.ffmpeg_service, "process_recordings", fake_recordings)
+
+    asyncio.run(
+        service.run_ai_job(
+            job.job_id,
+            ProcessRequest(
+                video_id=str(uuid4()),
+                text="Merhaba",
+                voice_style="energetic",
+                timeline=[{"id": "l1", "start": 1, "end": 3, "text": "Merhaba"}],
+            ),
+        )
+    )
+
+    completed = asyncio.run(jobs_router.job_registry.get(job.job_id))
+    assert completed is not None
+    assert completed.status == JobStatus.COMPLETED
+    assert completed.backup_voice is False

@@ -517,8 +517,10 @@ function App() {
 
   const handlePlayScene = (templateId: string, sceneMode: DubbingMode = 'my-voice') => {
     const draft = recorderDraftRef.current
-    const hasUnusedRecordings = draft?.key === editorKey && draft.clips.size > 0 && stage !== 'completed'
+    const hasUnusedRecordings = draft?.key === editorKey && draft.clips.size > 0 && stage !== 'completed' && stage !== 'processing'
     if (hasUnusedRecordings && !window.confirm(t('action.discard_recordings'))) return
+    // A running dub keeps running on the server (and uses a daily dub) even if the user moves on.
+    if (stage === 'processing' && !window.confirm(t(currentUser ? 'action.leave_processing_member' : 'action.leave_processing_guest'))) return
     // Stüdyo zaten açıksa adres değişmez; panel burada görünür yapılır.
     if (activeTab === 'play') requestAnimationFrame(scrollToSourcePanel)
     else openStudioRef.current = true

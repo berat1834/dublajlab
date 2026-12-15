@@ -142,10 +142,13 @@ def expressive_text(body: str) -> str:
 _FEMALE_WORDS = frozenset({
     "kadın", "kız", "anne", "annesi", "teyze", "hala", "yenge", "abla", "nine", "babaanne", "anneanne",
     "büyükanne", "gelin", "kaynana", "kayınvalide", "hanım", "kraliçe", "prenses", "celia",
+    "ayşe", "fatma", "zeynep", "elif", "merve",
 })
 _MALE_WORDS = frozenset({
     "adam", "erkek", "baba", "babası", "dede", "amca", "dayı", "enişte", "abi", "ağabey", "kayınpeder",
     "damat", "bey", "kral", "prens",
+    # Names used in the ready-made scenes.
+    "thom", "can", "ali", "emre", "kaan", "mehmet", "ahmet", "mustafa",
 })
 
 

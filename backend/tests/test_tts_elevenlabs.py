@@ -185,3 +185,16 @@ def test_known_gender_picks_a_matching_voice() -> None:
             assert elevenlabs_voice(style, slot, "male") not in ELEVENLABS_FEMALE_VOICES
             assert edge_voice(style, slot, "female").voice == "tr-TR-EmelNeural"
         assert elevenlabs_voice(style, 0, "male") != elevenlabs_voice(style, 1, "male")
+
+
+def test_two_speakers_of_one_gender_get_different_backup_voices() -> None:
+    from backend.services.tts_service import edge_voice
+    from backend.services.voice_script import speaker_gender
+
+    assert speaker_gender("Thom") == "male"
+    for style in VoiceStyle:
+        first, second = edge_voice(style, 0, "male"), edge_voice(style, 1, "male")
+        assert first.voice == second.voice == "tr-TR-AhmetNeural"
+        assert first != second
+        # A man and a woman are still told apart by voice, whatever their order.
+        assert edge_voice(style, 0, "female").voice != edge_voice(style, 1, "male").voice

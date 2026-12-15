@@ -16,7 +16,7 @@ from backend.services.ffmpeg_service import FFmpegService
 from backend.services.file_storage import FileStorageService
 from backend.services.lip_sync_service import LipSyncService
 from backend.services.subtitle_service import SubtitleService
-from backend.services.tts_service import TTSService, elevenlabs_api_key
+from backend.services.tts_service import TTSService, elevenlabs_failure_count
 from backend.services.voice_budget import limited_voice_budget
 from backend.services.voice_script import assign_speaker_slots, parse_line, parse_script
 
@@ -282,10 +282,12 @@ class DubbingJobService:
             raw_path = self.storage_service.audio_path(f"{job_id}-line{index}")
             fitted_path = raw_path.with_suffix(".wav")
             temp_paths.extend([raw_path, fitted_path])
-            provider = await self.tts_service.synthesize_line(
+            failures_before = elevenlabs_failure_count()
+            await self.tts_service.synthesize_line(
                 script_line, payload.voice_style, raw_path, speaker_slot=slot
             )
-            if provider != "elevenlabs" and elevenlabs_api_key():
+            # Only a real ElevenLabs failure is worth a "try again later" notice.
+            if elevenlabs_failure_count() > failures_before:
                 await self.registry.update(job_id, backup_voice=True)
             next_start = voiced[index + 1].start if index + 1 < len(voiced) else duration
             start = min(line.start, duration)

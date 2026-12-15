@@ -5,6 +5,7 @@ import logging
 import os
 import subprocess
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +20,17 @@ from backend.services.voice_script import ScriptLine, assign_speaker_slots, pars
 
 
 logger = logging.getLogger(__name__)
+# ElevenLabs failures in the current job. Skipping ElevenLabs because the
+# monthly budget is spent is not a failure, so it does not count here.
+_elevenlabs_failures: ContextVar[int] = ContextVar("elevenlabs_failures", default=0)
+
+
+def elevenlabs_failure_count() -> int:
+    return _elevenlabs_failures.get()
+
+
+def note_elevenlabs_failure() -> None:
+    _elevenlabs_failures.set(_elevenlabs_failures.get() + 1)
 
 
 @dataclass(frozen=True)
@@ -65,6 +77,8 @@ ELEVENLABS_FEMALE_VOICES = frozenset({
 ELEVENLABS_API_URL = "https://api.elevenlabs.io/v1/text-to-speech"
 ROBOT_FILTER = "aecho=0.8:0.88:6:0.4,flanger=delay=1:depth=3:speed=6"
 EDGE_RETRY_AFTER_SECONDS = 300
+# The second speaker of a pair talks a little higher, so the backup voices differ.
+EDGE_SECOND_SPEAKER_PITCH_HZ = 14
 SCRIPT_LINE_GAP_SECONDS = 0.3
 
 # gTTS provides a Turkish fallback when the unofficial Edge speech websocket
@@ -115,12 +129,19 @@ def elevenlabs_voice(voice_style: VoiceStyle, speaker_slot: int, gender: str | N
     return pool[(speaker_slot - 1) % len(pool)]
 
 
+def _shift_hz(pitch: str, delta: int) -> str:
+    return f"{int(pitch.removesuffix('Hz')) + delta:+d}Hz"
+
+
 def edge_voice(voice_style: VoiceStyle, speaker_slot: int, gender: str | None = None) -> VoiceConfig:
     config = VOICE_CONFIGS[voice_style]
     is_female = config.voice == "tr-TR-EmelNeural"
     # Edge has one Turkish voice per gender; without a known gender, speakers alternate.
     if (is_female != (gender == "female")) if gender else speaker_slot % 2 == 1:
-        return VoiceConfig(_EDGE_OTHER_VOICE[config.voice], config.rate, config.pitch, config.volume)
+        config = VoiceConfig(_EDGE_OTHER_VOICE[config.voice], config.rate, config.pitch, config.volume)
+    if speaker_slot % 2 == 1:
+        # Two men (Kayınpeder, Damat) would otherwise share one identical voice.
+        config = VoiceConfig(config.voice, config.rate, _shift_hz(config.pitch, EDGE_SECOND_SPEAKER_PITCH_HZ), config.volume)
     return config
 
 
@@ -184,6 +205,7 @@ class TTSService:
                 return self._remember(output_audio_path, "elevenlabs")
             except Exception as error:
                 output_audio_path.unlink(missing_ok=True)
+                note_elevenlabs_failure()
                 logger.warning("ElevenLabs TTS failed; trying Edge: %s", error)
 
         spoken = line.spoken_text or line.body
