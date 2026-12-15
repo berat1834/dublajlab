@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { translate } from './LanguageContext'
 
 describe('English product navigation and core screens', () => {
-  it('translates Play, Dubs, and My Library labels', () => {
-    expect(translate('nav.play', 'EN')).toBe('Play')
+  it('translates Studio, Dubs, and My Library labels', () => {
+    expect(translate('nav.play', 'EN')).toBe('Studio')
     expect(translate('nav.dubs', 'EN')).toBe('Dubs')
     expect(translate('drop.library', 'EN')).toBe('My Library')
     expect(translate('library.title', 'EN')).toBe('My Library')
