@@ -156,6 +156,24 @@ def is_beta_access() -> bool:
     return _boolean_setting("BETA_ACCESS", False)
 
 
+def guest_daily_upload_limit() -> int:
+    """Video uploads per guest IP and UTC day; picking a ready scene also uploads it."""
+
+    return _positive_int_setting("GUEST_DAILY_UPLOAD_LIMIT", 30)
+
+
+def user_daily_upload_limit() -> int:
+    """Video uploads per signed-in account and UTC day (VIP and admin are not limited)."""
+
+    return _positive_int_setting("USER_DAILY_UPLOAD_LIMIT", 100)
+
+
+def min_free_disk_bytes() -> int:
+    """New uploads are refused below this much free space, so running dubs can finish."""
+
+    return _positive_int_setting("MIN_FREE_DISK_MB", 150) * MEGABYTE
+
+
 def beta_daily_ai_limit() -> int:
     """AI dubs per account and UTC day during the beta (VIP and admin are not limited)."""
 

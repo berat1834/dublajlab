@@ -5,7 +5,7 @@ import hashlib
 import json
 import logging
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
@@ -21,6 +21,7 @@ from backend.services.media_access import retention_has_expired
 from backend.services.public_demo_service import resolve_media_request_policy
 from backend.services.membership_service import has_active_vip
 from backend.services import auto_timeline
+from backend.services.rate_limit_service import enforce_upload_limit
 
 
 # Export işleri /api/jobs/* üzerinden kuyrukla çalışır; eski senkron
@@ -192,11 +193,14 @@ async def suggest_timeline(
 
 @router.post("/upload", response_model=UploadResponse, status_code=status.HTTP_201_CREATED)
 async def upload_video(
+    request: Request,
     file: UploadFile = File(...),
     current_user: models_db.User | None = Depends(get_current_user_optional),
 ) -> UploadResponse:
     media_policy = resolve_media_request_policy(current_user)
     ensure_media_tools()
+    storage_service.ensure_free_space()
+    await enforce_upload_limit(request, current_user)
     video_id, path, size, original_filename = await storage_service.save_upload(
         file,
         media_policy.max_file_size_bytes,
@@ -206,7 +210,10 @@ async def upload_video(
         if info.duration_seconds > media_policy.max_video_duration_seconds:
             raise HTTPException(
                 status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                detail="Video süresi izin verilen sınırı aşıyor.",
+                detail=(
+                    f"Video en fazla {int(media_policy.max_video_duration_seconds)} saniye olabilir. "
+                    "Daha kısa bir video seç."
+                ),
             )
         storage_service.save_video_metadata(
             video_id,

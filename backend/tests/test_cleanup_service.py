@@ -130,3 +130,40 @@ def test_failed_remote_delete_does_not_stop_local_cleanup(tmp_path: Path, db_ses
     assert not old_upload.exists()
     # The export that expired a month ago is no longer asked about every hour.
     assert provider.delete_file.call_count == 1
+
+
+def test_kept_export_loses_only_its_local_copy_when_r2_has_it(
+    tmp_path: Path, db_session, monkeypatch
+) -> None:
+    from backend.models_db import DubbingExport
+    from backend.services import cleanup_service
+
+    outputs = tmp_path / "outputs"
+    outputs.mkdir()
+    kept_id, missing_id = str(uuid4()), str(uuid4())
+    for output_id in (kept_id, missing_id):
+        db_session.add(DubbingExport(
+            project_id=str(uuid4()),
+            output_video_id=output_id,
+            retention_expires_at=datetime.now(timezone.utc) + timedelta(days=20),
+        ))
+        local = outputs / f"{output_id}.mp4"
+        local.write_bytes(b"video")
+        old_time = time.time() - 48 * 3600
+        os.utime(local, (old_time, old_time))
+    db_session.commit()
+
+    provider = MagicMock(provider_name="s3")
+    provider.file_exists.side_effect = lambda name: name == f"{kept_id}.mp4"
+    import backend.database
+    from backend.tests.conftest import TestingSessionLocal
+    monkeypatch.setattr(backend.database, "SessionLocal", TestingSessionLocal)
+    monkeypatch.setattr(cleanup_service, "OUTPUT_DIR", outputs)
+    monkeypatch.setattr("backend.services.storage_provider.get_storage_provider", lambda: provider)
+
+    CleanupService((outputs,)).cleanup_old_files(older_than_hours=24)
+
+    assert not (outputs / f"{kept_id}.mp4").exists()
+    # Not in R2 (unexpected): the only copy stays.
+    assert (outputs / f"{missing_id}.mp4").exists()
+    provider.delete_file.assert_not_called()

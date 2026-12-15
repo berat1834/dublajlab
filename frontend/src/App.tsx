@@ -160,7 +160,7 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
       icon: ShieldCheck,
     }
   }
-  if (normalized.includes('günlük export sınırı') || normalized.includes('bugünlük video sınırı') || normalized.includes('çok fazla istek')) {
+  if (normalized.includes('günlük export sınırı') || normalized.includes('bugünlük video sınırı') || normalized.includes('çok fazla istek') || normalized.includes('çok fazla video yükledin')) {
     return {
       title: t('error.daily_title'),
       message,
@@ -169,8 +169,9 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
     }
   }
   if (
-    normalized.includes('en fazla')
-    && (normalized.includes('mb') || normalized.includes('saniye'))
+    (normalized.includes('en fazla')
+    && (normalized.includes('mb') || normalized.includes('saniye')))
+    || normalized.includes('izin verilen sınır')
   ) {
     return {
       title: t('error.limit_title'),
@@ -195,7 +196,8 @@ function explainError(message: string, t: (key: string) => string): ErrorDetails
       icon: Film,
     }
   }
-  if (normalized.includes('mikrofon') || normalized.includes('izin')) {
+  // Only microphone texts: "izin verilen sınır" (upload limits) also contains "izin".
+  if (normalized.includes('mikrofon') || normalized.includes('microphone')) {
     return {
       title: t('error.microphone_title'),
       message,

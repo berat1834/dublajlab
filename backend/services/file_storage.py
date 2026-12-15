@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -22,7 +24,10 @@ from backend.config import (
     active_max_file_size_bytes,
     active_max_recording_size_bytes,
     ensure_media_directories,
+    min_free_disk_bytes,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class FileStorageService:
@@ -40,6 +45,21 @@ class FileStorageService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"{label} bulunamadı.",
             ) from None
+
+    @staticmethod
+    def ensure_free_space() -> None:
+        """Refuses new uploads when the disk is almost full, so running dubs can finish."""
+
+        try:
+            free = shutil.disk_usage(UPLOAD_DIR).free
+        except OSError:
+            return
+        if free < min_free_disk_bytes():
+            logger.error("Upload refused: only %d MB free on the media disk", free // MEGABYTE)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Sunucu şu an çok dolu. Birkaç dakika sonra tekrar dene.",
+            )
 
     async def save_upload(
         self,
@@ -89,7 +109,10 @@ class FileStorageService:
                     if size > max_file_size:
                         raise HTTPException(
                             status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                            detail="Video boyutu izin verilen sınırı aşıyor.",
+                            detail=(
+                                f"Video en fazla {max_file_size // MEGABYTE} MB olabilir. "
+                                "Daha küçük bir video seç."
+                            ),
                         )
                     output.write(chunk)
         except Exception:

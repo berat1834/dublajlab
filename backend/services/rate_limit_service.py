@@ -8,7 +8,14 @@ from threading import RLock
 from typing import Callable
 
 from fastapi import HTTPException, Request, status
-from backend.config import beta_daily_ai_limit, public_demo_policy, get_redis_url, user_daily_export_limit
+from backend.config import (
+    beta_daily_ai_limit,
+    get_redis_url,
+    guest_daily_upload_limit,
+    public_demo_policy,
+    user_daily_export_limit,
+    user_daily_upload_limit,
+)
 from backend.services.membership_service import has_active_vip
 import redis.asyncio as redis
 
@@ -174,6 +181,33 @@ async def enforce_user_export_limit(current_user: object) -> None:
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         detail=(
             f"Bugünlük video oluşturma hakkını doldurdun (günde {limit}). "
+            "Yarın tekrar deneyebilirsin."
+        ),
+        headers={"Retry-After": str(result.retry_after_seconds)},
+    )
+
+
+UPLOAD_NAMESPACE = "upload"
+
+
+async def enforce_upload_limit(request: Request, current_user: object | None) -> None:
+    """Caps video uploads per day, so nobody can fill the server's disk."""
+
+    if current_user is not None and has_active_vip(current_user):
+        return
+    user_id = getattr(current_user, "id", None) if current_user is not None else None
+    if user_id:
+        client_id, limit = f"user:{user_id}", user_daily_upload_limit()
+    else:
+        trust_proxy = public_demo_policy().trust_proxy_headers
+        client_id, limit = f"ip:{resolve_client_ip(request, trust_proxy)}", guest_daily_upload_limit()
+    result = await export_rate_limiter.consume(client_id, limit, namespace=UPLOAD_NAMESPACE)
+    if result.allowed:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        detail=(
+            f"Bugün çok fazla video yükledin (günde {limit}). "
             "Yarın tekrar deneyebilirsin."
         ),
         headers={"Retry-After": str(result.retry_after_seconds)},

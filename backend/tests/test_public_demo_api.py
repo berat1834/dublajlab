@@ -91,7 +91,8 @@ def test_public_demo_rejects_oversized_upload(
     )
 
     assert response.status_code == 413
-    assert response.json()["detail"] == "Video boyutu izin verilen sınırı aşıyor."
+    assert response.json()["detail"].startswith("Video en fazla ")
+    assert "MB olabilir. Daha küçük bir video seç." in response.json()["detail"]
 
 
 def test_public_demo_rejects_video_longer_than_demo_limit(
@@ -119,7 +120,7 @@ def test_public_demo_rejects_video_longer_than_demo_limit(
     )
 
     assert response.status_code == 413
-    assert response.json()["detail"] == "Video süresi izin verilen sınırı aşıyor."
+    assert response.json()["detail"] == "Video en fazla 5 saniye olabilir. Daha kısa bir video seç."
 
 
 def test_authenticated_user_bypasses_public_demo_export_limit(
@@ -292,3 +293,50 @@ def test_cleanup_uses_demo_ttl_when_query_is_omitted(
 
     assert response.status_code == 200
     assert response.json()["older_than_hours"] == 12
+
+
+def test_guest_uploads_are_capped_per_day(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _enable_public_demo(monkeypatch)
+    monkeypatch.setenv("GUEST_DAILY_UPLOAD_LIMIT", "2")
+    video_path = tmp_path / "input.mp4"
+
+    async def fake_save_upload(_upload, _max_file_size):
+        video_path.write_bytes(b"fake-video-ftyp-here")
+        return str(uuid4()), video_path, 5, "ornek.mp4"
+
+    monkeypatch.setattr(video_router.ffmpeg_service, "ensure_available", lambda: None)
+    monkeypatch.setattr(video_router.storage_service, "save_upload", fake_save_upload)
+    monkeypatch.setattr(video_router.storage_service, "save_video_metadata", lambda *_args: None)
+    monkeypatch.setattr(
+        video_router.ffmpeg_service,
+        "probe",
+        lambda _path: VideoInfo(duration_seconds=2.0, has_audio=False),
+    )
+
+    statuses = [
+        client.post(
+            "/api/video/upload",
+            files={"file": ("ornek.mp4", b"fake-video-ftyp-here", "video/mp4")},
+        ).status_code
+        for _ in range(3)
+    ]
+
+    assert statuses == [201, 201, 429]
+
+
+def test_upload_is_refused_when_disk_is_almost_full(monkeypatch: pytest.MonkeyPatch) -> None:
+    _enable_public_demo(monkeypatch)
+    import shutil
+    from collections import namedtuple
+
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: usage(500, 450, 10 * 1024 * 1024))
+    monkeypatch.setattr(video_router.ffmpeg_service, "ensure_available", lambda: None)
+
+    response = client.post(
+        "/api/video/upload",
+        files={"file": ("ornek.mp4", b"fake-video-ftyp-here", "video/mp4")},
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Sunucu şu an çok dolu. Birkaç dakika sonra tekrar dene."

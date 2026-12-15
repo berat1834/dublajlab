@@ -114,10 +114,15 @@ class CleanupService:
 
                 is_output_directory = directory.resolve() == OUTPUT_DIR.resolve()
                 is_metadata_directory = directory.resolve() == METADATA_DIR.resolve()
+                keep_remote_only = False
                 if is_output_directory:
                     file_id = path.stem
                     if file_id in active_output_ids:
-                        continue
+                        if provider.provider_name != "s3":
+                            continue
+                        # R2 holds the kept dub and downloads fall back to it, so the
+                        # local copy only fills the small volume: drop it, keep R2.
+                        keep_remote_only = True
                 elif is_metadata_directory and path.name.startswith("output-"):
                     file_id = path.stem.replace("output-", "")
                     if file_id in active_output_ids:
@@ -127,7 +132,10 @@ class CleanupService:
                     stat = path.stat()
                     if stat.st_mtime >= cutoff:
                         continue
-                    if is_output_directory and provider.provider_name == "s3":
+                    if keep_remote_only and not provider.file_exists(path.name):
+                        logger.error("Kept export is missing in object storage, local copy stays: %s", path.name)
+                        continue
+                    if is_output_directory and provider.provider_name == "s3" and not keep_remote_only:
                         file_id = path.stem
                         if file_id not in expired_output_ids and not provider.delete_file(path.name):
                             # Keep the local copy so the next run tries R2 again.
