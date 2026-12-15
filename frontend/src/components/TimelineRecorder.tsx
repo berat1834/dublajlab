@@ -13,7 +13,7 @@ import {
   Trash2,
   WandSparkles,
 } from 'lucide-react'
-import type { RefObject } from 'react'
+import type { MutableRefObject, RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
@@ -31,7 +31,20 @@ interface RecordedClip {
   durationSeconds: number
 }
 
+/** Lines and recordings kept by the studio while the recorder is not on screen. */
+export interface RecorderDraft {
+  key: string
+  lines: TimelineLine[]
+  clips: Map<string, RecordedClip>
+  muteOriginalAudio: boolean
+  burnSubtitles: boolean
+  hasChangesSinceCompletion: boolean
+}
+
 interface TimelineRecorderProps {
+  /** Identifies the project; a draft with another key is dropped. */
+  draftKey?: string
+  draftRef?: MutableRefObject<RecorderDraft | null>
   duration: number
   videoRef: RefObject<HTMLVideoElement | null>
   initialLines?: TimelineLine[]
@@ -55,6 +68,8 @@ function supportedMimeType() {
 }
 
 export function TimelineRecorder({
+  draftKey = '',
+  draftRef,
   duration,
   videoRef,
   initialLines: providedLines,
@@ -67,39 +82,58 @@ export function TimelineRecorder({
   onProcess,
 }: TimelineRecorderProps) {
   const { t } = useLanguage()
+  const [draft] = useState(() => (draftRef?.current?.key === draftKey ? draftRef.current : null))
   const [lines, setLines] = useState(() =>
-    providedLines?.length
-      ? providedLines.map((line) => ({ ...line }))
-      : createInitialTimelineLines(duration),
+    draft
+      ? draft.lines
+      : providedLines?.length
+        ? providedLines.map((line) => ({ ...line }))
+        : createInitialTimelineLines(duration),
   )
-  const [clips, setClips] = useState<Map<string, RecordedClip>>(new Map())
+  const [clips, setClips] = useState<Map<string, RecordedClip>>(() => draft?.clips ?? new Map())
   const [activeLineId, setActiveLineId] = useState<string | null>(null)
-  const [muteOriginalAudio, setMuteOriginalAudio] = useState(true)
-  const [burnSubtitles, setBurnSubtitles] = useState(true)
-  const [hasChangesSinceCompletion, setHasChangesSinceCompletion] = useState(false)
+  const [muteOriginalAudio, setMuteOriginalAudio] = useState(draft?.muteOriginalAudio ?? true)
+  const [burnSubtitles, setBurnSubtitles] = useState(draft?.burnSubtitles ?? true)
+  const [hasChangesSinceCompletion, setHasChangesSinceCompletion] = useState(draft?.hasChangesSinceCompletion ?? false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const stopTimerRef = useRef<number | null>(null)
   const recordingStartedAtRef = useRef(0)
   const previousMutedRef = useRef(false)
   const clipsRef = useRef(clips)
+  const mountedRef = useRef(false)
+  const wasCompletedRef = useRef(completed)
 
   useEffect(() => {
     clipsRef.current = clips
   }, [clips])
 
   useEffect(() => {
-    if (completed) setHasChangesSinceCompletion(false)
+    if (!draftRef) return
+    const previous = draftRef.current
+    if (previous && previous.key !== draftKey) {
+      previous.clips.forEach((clip) => URL.revokeObjectURL(clip.url))
+    }
+    draftRef.current = { key: draftKey, lines, clips, muteOriginalAudio, burnSubtitles, hasChangesSinceCompletion }
+  }, [burnSubtitles, clips, draftKey, draftRef, hasChangesSinceCompletion, lines, muteOriginalAudio])
+
+  useEffect(() => {
+    // Only a new export resets this; coming back to a finished project keeps later changes.
+    if (completed && !wasCompletedRef.current) setHasChangesSinceCompletion(false)
+    wasCompletedRef.current = completed
   }, [completed])
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current)
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
       streamRef.current?.getTracks().forEach((track) => track.stop())
-      clipsRef.current.forEach((clip) => URL.revokeObjectURL(clip.url))
+      // With a draft the recordings live on until the project changes.
+      if (!draftRef) clipsRef.current.forEach((clip) => URL.revokeObjectURL(clip.url))
     }
-  }, [])
+  }, [draftRef])
 
   const completedCount = useMemo(
     () => lines.filter((line) => clips.has(line.id)).length,
@@ -212,6 +246,11 @@ export function TimelineRecorder({
           autoGainControl: true,
         },
       })
+      if (!mountedRef.current) {
+        // The user left while the browser was asking for the microphone.
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
       const mimeType = supportedMimeType()
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       const chunks: BlobPart[] = []

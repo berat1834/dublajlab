@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { LanguageProvider } from '../LanguageContext'
-import { TimelineRecorder } from './TimelineRecorder'
+import { TimelineRecorder, type RecorderDraft } from './TimelineRecorder'
 
 class FakeMediaRecorder {
   static isTypeSupported = () => true
@@ -97,4 +97,36 @@ it('moves a line to the current video second without cutting its recording', asy
   video.currentTime = 7
   await act(async () => button('Şu anki an')?.click())
   expect(times()).toEqual([7, 15])
+})
+
+it('keeps recordings and edits while the recorder is off screen, but not for another project', async () => {
+  const draftRef = { current: null as RecorderDraft | null }
+  const show = (draftKey: string | null) =>
+    act(async () => {
+      root.render(
+        <LanguageProvider>
+          {draftKey ? (
+            <TimelineRecorder
+              key={draftKey}
+              draftKey={draftKey}
+              draftRef={draftRef}
+              duration={18}
+              videoRef={{ current: video }}
+              initialLines={[{ id: 'a', start: 4, end: 9.5, text: 'Selam' }]}
+              onError={vi.fn()}
+              onProcess={vi.fn()}
+            />
+          ) : null}
+        </LanguageProvider>,
+      )
+    })
+
+  await show('video-1')
+  await record(5.5)
+  expect(button('Yeniden kaydet')).toBeTruthy()
+  await show(null)
+  await show('video-1')
+  expect(button('Yeniden kaydet')).toBeTruthy()
+  await show('video-2')
+  expect(button('Yeniden kaydet')).toBeUndefined()
 })

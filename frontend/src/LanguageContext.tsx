@@ -505,6 +505,7 @@ const translations: Record<string, Record<Language, string>> = {
   'action.export_preparing': { TR: 'Export isteği hazırlanıyor.', EN: 'Preparing export request.' },
   'action.export_ready': { TR: 'Dublaj videosu hazır.', EN: 'The dubbed video is ready.' },
   'action.backup_voice': { TR: 'Duygulu ses servisi şu an kullanılamadı; bazı replikler daha düz olan yedek sesle okundu. Daha sonra yeniden oluşturabilirsin.', EN: 'The expressive voice service was not available, so some lines use a flatter backup voice. You can create the dub again later.' },
+  'action.discard_recordings': { TR: 'Şu anki sahnedeki ses kayıtların silinecek. Yeni sahneye geçilsin mi?', EN: 'Your recordings in the current scene will be deleted. Switch to the new scene?' },
   'action.saved': { TR: 'Dublajın hesabına kaydedildi.', EN: 'Your dub was saved to your account.' },
   'action.processing_error': { TR: 'Video işlenirken bir hata oluştu.', EN: 'An error occurred while processing the video.' },
   'action.no_output': { TR: 'Job tamamlandı ancak çıktı bağlantısı alınamadı.', EN: 'The job completed, but no output link was returned.' },

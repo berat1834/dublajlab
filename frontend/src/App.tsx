@@ -30,8 +30,8 @@ import { AppToast, type ToastKind } from './components/AppToast'
 import { OfflineBanner } from './components/OfflineBanner'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
 import { DemoTeaser } from './components/DemoTeaser'
-import { TimelineRecorder } from './components/TimelineRecorder'
-import { AiTimelineEditor } from './components/AiTimelineEditor'
+import { TimelineRecorder, type RecorderDraft } from './components/TimelineRecorder'
+import { AiTimelineEditor, type AiDraft } from './components/AiTimelineEditor'
 import { JobFailurePanel } from './components/JobFailurePanel'
 import { TemplateGallery } from './components/TemplateGallery'
 import { Toggle } from './components/Toggle'
@@ -344,6 +344,12 @@ function App() {
   }, [])
   const aiText = aiLines.map((line) => line.text.trim()).filter(Boolean).join('\n').slice(0, 500)
   const jobStatusRef = useRef<HTMLDivElement | null>(null)
+  // Kayıtlar ve AI metni, kullanıcı ses türünü ya da sayfayı değiştirdiğinde kaybolmasın.
+  const recorderDraftRef = useRef<RecorderDraft | null>(null)
+  const aiDraftRef = useRef<AiDraft | null>(null)
+  const editorKey = upload?.video_id ?? selectedTemplate?.id ?? ''
+  /** Her yeni kaynakta artar; eski yükleme ya da dublajın sonucu yeni projeye yazılmaz. */
+  const projectRef = useRef(0)
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyle>('dramatic')
   const [lastAiProcessSignature, setLastAiProcessSignature] = useState<string | null>(null)
   const [muteOriginal, setMuteOriginal] = useState(true)
@@ -510,6 +516,9 @@ function App() {
   }
 
   const handlePlayScene = (templateId: string, sceneMode: DubbingMode = 'my-voice') => {
+    const draft = recorderDraftRef.current
+    const hasUnusedRecordings = draft?.key === editorKey && draft.clips.size > 0 && stage !== 'completed'
+    if (hasUnusedRecordings && !window.confirm(t('action.discard_recordings'))) return
     // Stüdyo zaten açıksa adres değişmez; panel burada görünür yapılır.
     if (activeTab === 'play') requestAnimationFrame(scrollToSourcePanel)
     else openStudioRef.current = true
@@ -662,6 +671,12 @@ function App() {
     retryActionRef.current = null
   }
 
+  const startProject = () => {
+    activeJobControllerRef.current?.abort()
+    projectRef.current += 1
+    return projectRef.current
+  }
+
   const handleFile = async (file: File) => {
     if (!uploadRightsConfirmed) return
     if (!isOnline) {
@@ -669,6 +684,7 @@ function App() {
       return
     }
     trackProductEvent('source_upload_selected')
+    const project = startProject()
     setSourceMode('upload')
     setSelectedTemplate(null)
     setSelectedFile(file)
@@ -680,10 +696,12 @@ function App() {
     setStage('uploading')
     try {
       const result = await uploadVideo(file, setUploadProgress)
+      if (projectRef.current !== project) return
       trackProductEvent('upload_succeeded')
       setUpload(result)
       setStage('ready')
     } catch (uploadError) {
+      if (projectRef.current !== project) return
       trackProductEvent('upload_failed')
       setStage('idle')
       setError(
@@ -702,6 +720,8 @@ function App() {
       return
     }
     trackProductEvent('source_template_selected')
+    const project = startProject()
+    const replaced = () => projectRef.current !== project
     setSourceMode('templates')
     clearFeedback()
     setSelectingTemplateId(templateId)
@@ -710,6 +730,7 @@ function App() {
     let loadedTemplate: VideoTemplate | null = null
     try {
       const template = localizeTemplate(await fetchTemplate(templateId), language)
+      if (replaced()) return
       loadedTemplate = template
       setSelectedTemplate(template)
       setSelectedFile(null)
@@ -722,15 +743,19 @@ function App() {
           throw new Error(t('action.template_file_error'))
         }
         const mediaBlob = await mediaResponse.blob()
+        if (replaced()) return
         const mediaFile = new File([mediaBlob], templateFilename(template), {
           type: mediaBlob.type || 'video/mp4',
         })
         setSelectedFile(mediaFile)
         setUploadProgress(null)
-        setUpload(await uploadVideo(mediaFile, setUploadProgress))
+        const result = await uploadVideo(mediaFile, setUploadProgress)
+        if (replaced()) return
+        setUpload(result)
       }
       setStage('ready')
     } catch (templateError) {
+      if (replaced()) return
       setStage(loadedTemplate ? 'ready' : 'idle')
       setError(
         templateError instanceof Error
@@ -738,7 +763,7 @@ function App() {
           : t('action.template_error'),
       )
     } finally {
-      setSelectingTemplateId('')
+      if (!replaced()) setSelectingTemplateId('')
     }
   }
 
@@ -819,6 +844,7 @@ function App() {
       showToast(t('network.online_required'), 'warning')
       return
     }
+    const project = projectRef.current
     const retry = () =>
       handleRecordingProcess(
         lines,
@@ -837,13 +863,14 @@ function App() {
         applyLipSync,
         templateId: selectedTemplate?.id,
       })
+      if (projectRef.current !== project) return
       const completedJob = await monitorJob(createdJob)
       if (!completedJob.download_url) {
         throw new Error(t('action.no_output'))
       }
       completeProcessing(completedJob.download_url)
     } catch (processError) {
-      if (isPollingAbort(processError)) return
+      if (isPollingAbort(processError) || projectRef.current !== project) return
       failProcessing(processError, retry)
     }
   }
@@ -867,6 +894,7 @@ function App() {
       return
     }
     const submittedSignature = aiDraftSignature
+    const project = projectRef.current
     const retry = () => handleAiProcess()
     beginProcessing()
     try {
@@ -882,6 +910,7 @@ function App() {
         apply_lip_sync: applyLipSync,
         template_id: selectedTemplate?.id,
       })
+      if (projectRef.current !== project) return
       const completedJob = await monitorJob(createdJob)
       if (!completedJob.download_url) {
         throw new Error(t('action.no_output'))
@@ -889,7 +918,7 @@ function App() {
       setLastAiProcessSignature(submittedSignature)
       completeProcessing(completedJob.download_url, completedJob.backup_voice)
     } catch (processError) {
-      if (isPollingAbort(processError)) return
+      if (isPollingAbort(processError) || projectRef.current !== project) return
       failProcessing(processError, retry)
     }
   }
@@ -921,6 +950,7 @@ function App() {
   }
 
   const reset = () => {
+    startProject()
     activeJobControllerRef.current?.abort()
     activeJobControllerRef.current = null
     setStage('idle')
@@ -1445,7 +1475,9 @@ function App() {
               </div>
             ) : mode === 'my-voice' ? (
               <TimelineRecorder
-                key={upload?.video_id ?? selectedTemplate?.id}
+                key={editorKey}
+                draftKey={editorKey}
+                draftRef={recorderDraftRef}
                 duration={upload?.duration_seconds ?? selectedTemplate?.duration_seconds ?? 0}
                 videoRef={videoRef}
                 initialLines={selectedTemplate?.lines}
@@ -1485,7 +1517,9 @@ function App() {
                   )}
                 </div>
                 <AiTimelineEditor
-                  key={upload?.video_id ?? selectedTemplate?.id}
+                  key={editorKey}
+                  draftKey={editorKey}
+                  draftRef={aiDraftRef}
                   duration={upload?.duration_seconds ?? selectedTemplate?.duration_seconds ?? 0}
                   videoRef={videoRef}
                   initialLines={aiSceneLines(selectedTemplate)}

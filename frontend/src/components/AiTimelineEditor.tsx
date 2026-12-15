@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Clock3, Crosshair, LoaderCircle, Play, Plus, Sparkles, Trash2, X } from 'lucide-react'
-import type { RefObject } from 'react'
+import type { MutableRefObject, RefObject } from 'react'
 import type { TimelineLine } from '../types'
 import { useLanguage } from '../LanguageContext'
 import { createInitialTimelineLines, createNextTimelineLine } from '../lib/timelineDefaults'
@@ -14,7 +14,15 @@ const MAX_LINES = 20
 /** The server gives up after about a minute; this covers a connection that never answers. */
 const AUTO_PLACE_TIMEOUT_MS = 90_000
 
+/** The script kept by the studio while the editor is not on screen. */
+export interface AiDraft {
+  key: string
+  lines: TimelineLine[]
+}
+
 interface AiTimelineEditorProps {
+  draftKey?: string
+  draftRef?: MutableRefObject<AiDraft | null>
   duration: number
   videoRef: RefObject<HTMLVideoElement | null>
   initialLines?: TimelineLine[]
@@ -34,6 +42,8 @@ interface AiTimelineEditorProps {
  * so each line is voiced at that moment of the video ("Sincap: …" picks a voice per speaker).
  */
 export function AiTimelineEditor({
+  draftKey = '',
+  draftRef,
   duration,
   videoRef,
   initialLines,
@@ -47,7 +57,7 @@ export function AiTimelineEditor({
 }: AiTimelineEditorProps) {
   const { t } = useLanguage()
   const [lines, setLines] = useState<TimelineLine[]>(() =>
-    initialLines?.length ? initialLines.map((line) => ({ ...line })) : createInitialTimelineLines(duration),
+    draftRef?.current?.key === draftKey ? draftRef.current.lines : initialLines?.length ? initialLines.map((line) => ({ ...line })) : createInitialTimelineLines(duration),
   )
   const overlappingLineIds = useMemo(() => findOverlappingLineIds(lines), [lines])
   const invalidLineIds = useMemo(() => findInvalidAiLines(lines, duration), [duration, lines])
@@ -55,8 +65,9 @@ export function AiTimelineEditor({
   const valid = invalidLineIds.size === 0 && totalChars > 0 && totalChars <= AI_TIMELINE_MAX_CHARS
 
   useEffect(() => {
+    if (draftRef) draftRef.current = { key: draftKey, lines }
     onChange(lines, valid)
-  }, [lines, onChange, valid])
+  }, [draftKey, draftRef, lines, onChange, valid])
 
   const [placing, setPlacing] = useState(false)
   /** Stays next to the lines: the toast is easy to miss after a long wait. */
