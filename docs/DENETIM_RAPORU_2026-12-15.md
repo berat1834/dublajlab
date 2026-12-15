@@ -29,6 +29,21 @@ Her maddede kimin yapacağı yazıyor: **Ben** (kodda düzeltirim, yayınlamadan
 
 ---
 
+## Durum (15 Aralık, akşam)
+
+**Kodda yapıldı (yayın bekliyor):** A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A19.
+
+Kısmen yapılanlar:
+- **A16:** İngilizce başlık düzeldi. Sahne adlarının İngilizcesi henüz yok.
+- **A17:** Bildir/Dublaj ve üç nokta düzeldi. Oyna/Stüdyo henüz düzelmedi.
+- **A20:** Kayıt sırasında sessiz kalan video düzeldi.
+
+Ayrıca güvenlik bulgusu yapıldı: doğrulama ve şifre e-postalarında artık kullanıcının yazdığı ad geçmiyor (kimlik avı riski).
+
+**Kalanlar:** A18, A20'nin geri kalanı, A21; B, C ve D grupları.
+
+---
+
 ## A. Önce yapılacaklar (sunumdan önce yapılabilir, risk düşük)
 
 | # | Önem | Sorun | Ne olur? | Çözüm | Kim |
