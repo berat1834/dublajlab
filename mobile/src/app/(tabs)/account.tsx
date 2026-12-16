@@ -271,11 +271,10 @@ export default function AccountScreen() {
                 style={({ pressed }) => [
                   styles.socialButton,
                   styles.discordButton,
-                  !discordAuthEnabled && styles.socialDisabled,
-                  pressed && discordAuthEnabled && styles.socialPressed,
+                  pressed && styles.socialPressed,
                 ]}>
-                <Ionicons name="logo-discord" color={discordAuthEnabled ? '#c7d2fe' : theme.muted} size={20} />
-                <Text style={[styles.socialText, styles.discordText, !discordAuthEnabled && styles.socialDisabledText]}>
+                <Ionicons name="logo-discord" color="#c7d2fe" size={20} />
+                <Text style={[styles.socialText, styles.discordText]}>
                   {socialBusy === 'discord' ? 'Açılıyor…' : 'Discord'}
                 </Text>
               </Pressable> : null}
@@ -359,14 +358,14 @@ export default function AccountScreen() {
               {user.discord_linked ? (
                 <Text style={styles.discordConnected}>✓ Discord hesabı bağlı</Text>
               ) : (
-                <Text style={styles.hint}>Güvenli hesap bağlama akışı tamamlanana kadar mevcut hesaba Discord ekleme mobilde kapalıdır. Discord ile giriş, giriş ekranından ayrı bir oturum olarak kullanılabilir.</Text>
+                <Text style={styles.hint}>Discord hesabını bu hesaba bağlamak şimdilik sadece web sitesinden yapılabilir.</Text>
               )}
             </View>
             {user.role === 'admin' ? (
               <View style={styles.panel}>
                 <Text style={styles.sectionTitle}>Yönetici: iki adımlı doğrulama</Text>
                 <Text style={user.mfa_enabled ? styles.verified : styles.copy}>
-                  {user.mfa_enabled ? '✓ Çok faktörlü kimlik doğrulama etkin' : 'Yönetici hesabını authenticator uygulamasıyla koru.'}
+                  {user.mfa_enabled ? '✓ İki adımlı doğrulama açık' : 'Yönetici hesabını bir doğrulama uygulamasıyla (Google Authenticator gibi) koru.'}
                 </Text>
                 {!user.mfa_enabled && !mfaSecret ? (
                   user.has_password ? (

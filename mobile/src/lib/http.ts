@@ -20,6 +20,9 @@ export class ApiError extends Error {
   }
 }
 
+// The server's text for fields without an own message; it does not say which field.
+const GENERIC_FIELD_MESSAGE = 'Bu alan geçersiz veya eksik.';
+
 type ApiErrorBody = { detail?: unknown; errors?: { message?: string }[] };
 
 /** Backend'in `detail` ya da doğrulama `errors` alanından kullanıcıya gösterilecek mesajı seçer. */
@@ -28,7 +31,8 @@ export function messageFromErrorBody(status: number, body: unknown): string {
   if (!body || typeof body !== 'object') return fallback;
   const { detail, errors } = body as ApiErrorBody;
   // A form error names the field problem; the general 422 detail does not.
-  if (status === 422 && errors?.[0]?.message) return errors[0].message;
+  const fieldMessage = errors?.[0]?.message;
+  if (status === 422 && fieldMessage && fieldMessage !== GENERIC_FIELD_MESSAGE) return fieldMessage;
   if (typeof detail === 'string' && detail.trim()) return detail;
   return errors?.[0]?.message || fallback;
 }

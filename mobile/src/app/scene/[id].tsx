@@ -126,7 +126,7 @@ export default function SceneStudioScreen() {
   );
   const activeSlotSeconds = activeLine ? Math.max(0.1, activeLine.end - activeLine.start) : 0;
   const isCapturing = coachSession.phase === 'recording' && recorderState.isRecording;
-  const modeLocked = Boolean(busyMessage) || recorderState.isRecording || coachSession.phase === 'countdown';
+  const modeLocked = Boolean(busyMessage) || recorderState.isRecording || coachSession.phase !== 'idle';
 
   // Kayıt sürerken her ölçümü örnek dizisine ekler.
   useEffect(() => {
@@ -306,7 +306,7 @@ export default function SceneStudioScreen() {
         }
         await delay(1500);
         const jobId = nextJob.job_id;
-        nextJob = await checkJobWithRetry(() => api.job(jobId), delay);
+        nextJob = await checkJobWithRetry(() => api.job(jobId), delay, undefined, () => !mounted.current);
         if (!mounted.current) return;
         setJob(nextJob);
         setBusyMessage(nextJob.message || 'Dublaj işleniyor…');
@@ -432,7 +432,7 @@ export default function SceneStudioScreen() {
         <View style={styles.settingsPanel}>
           <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Orijinal sesi kapat</Text><Text style={styles.settingHint}>Dublajın net duyulmasını sağlar.</Text></View><Switch value={muteOriginalAudio} onValueChange={setMuteOriginalAudio} trackColor={{ true: theme.greenDark }} thumbColor={muteOriginalAudio ? theme.green : theme.muted} /></View>
           {mode !== 'subtitles' ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı ekle</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View> : null}
-          {mode !== 'subtitles' && lipSyncEnabled && (user?.has_active_vip || !beta) ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>{beta ? 'Lip-sync' : 'Lip-sync · VIP'}</Text>{beta ? null : <Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text>}</View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
+          {mode !== 'subtitles' && lipSyncEnabled && (user?.has_active_vip || !beta) ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>{beta ? 'Dudak senkronu' : 'Dudak senkronu · VIP'}</Text>{beta ? null : <Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text>}</View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Dudak senkronu yalnızca VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}

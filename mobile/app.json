@@ -52,7 +52,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "DublajLab, repliklerini kendi sesinle kaydedebilmen için mikrofonu kullanır."
+          "microphonePermission": "DublajLab, repliklerini kendi sesinle kaydedebilmen için mikrofonu kullanır.",
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-video",

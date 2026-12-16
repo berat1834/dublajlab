@@ -39,6 +39,13 @@ export default function CameraScreen() {
   const { token } = useAuth();
   const limits = recordingLimits(Boolean(token), guestPolicy);
   const mounted = useRef(true);
+  // Some phones never report "ready"; after a few seconds the button works anyway
+  // (a failed take still shows a plain message).
+  useEffect(() => {
+    if (cameraReady || recordedUri) return;
+    const fallback = setTimeout(() => setCameraReady(true), 5000);
+    return () => clearTimeout(fallback);
+  }, [cameraReady, recordedUri, facing]);
 
   useEffect(() => {
     mounted.current = true;
@@ -111,10 +118,10 @@ export default function CameraScreen() {
   return <Screen><View style={styles.container}>
     <View style={styles.topBar}>
       <Pressable style={styles.topButton} onPress={() => router.back()}><Text style={styles.topButtonText}>← Geri</Text></Pressable>
-      {!recordedUri && !recording ? <Pressable style={styles.topButton} onPress={() => setFacing((current) => current === 'back' ? 'front' : 'back')}><Text style={styles.topButtonText}>Kamerayı çevir</Text></Pressable> : null}
+      {!recordedUri && !recording ? <Pressable style={styles.topButton} onPress={() => { setCameraReady(false); setFacing((current) => current === 'back' ? 'front' : 'back'); }}><Text style={styles.topButtonText}>Kamerayı çevir</Text></Pressable> : null}
     </View>
 
-    {recordedUri ? <RecordedPreview uri={recordedUri} /> : <CameraView ref={cameraRef} style={styles.camera} mode="video" onCameraReady={() => setCameraReady(true)} facing={facing} videoQuality={CAMERA_VIDEO_QUALITY} videoBitrate={CAMERA_VIDEO_BITRATE} onRecordingProgress={({ duration }) => setElapsed(duration)} />}
+    {recordedUri ? <RecordedPreview uri={recordedUri} /> : <CameraView ref={cameraRef} style={styles.camera} mode="video" onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraReady(true); Alert.alert('Kamera açılamadı', 'Kamerayı başka bir uygulama kullanıyor olabilir. Kapatıp tekrar dene ya da galeriden video seç.'); }} facing={facing} videoQuality={CAMERA_VIDEO_QUALITY} videoBitrate={CAMERA_VIDEO_BITRATE} onRecordingProgress={({ duration }) => setElapsed(duration)} />}
 
     <View style={styles.controls}>
       {recordedUri ? <>
