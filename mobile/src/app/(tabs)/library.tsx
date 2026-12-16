@@ -9,6 +9,7 @@ import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api, videoSource, WEB_BASE_URL } from '@/lib/api';
 import type { DubbingExport, DubbingProject } from '@/types';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 
 function ProjectVideo({ uri, token }: { uri: string; token: string }) {
   const player = useVideoPlayer(videoSource(uri, token));
@@ -34,6 +35,7 @@ export default function LibraryScreen() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Dublajların şu an yüklenemedi. Dublajların silinmedi; bağlantını kontrol edip tekrar dene.'); }
     finally { setLoading(false); }
   }, [token]);
+  const pullRefresh = usePullRefresh(load);
 
   useEffect(() => {
     // Refresh account-owned projects after native session changes.
@@ -96,7 +98,7 @@ export default function LibraryScreen() {
       <FlatList
         data={projects}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={theme.green} />}
+        refreshControl={<RefreshControl {...pullRefresh} />}
         contentContainerStyle={styles.content}
         ListHeaderComponent={<><BrandHeader eyebrow="Dublajlarım" title="Kütüphanem" /><Text style={styles.retentionNotice}>Yaptığın dublajlar burada saklanır. Her dublajın silineceği tarih altında yazar.</Text></>}
         ListEmptyComponent={<EmptyState loading={loading} icon={error ? 'cloud-offline-outline' : 'film-outline'} title={error ? 'Dublajların yüklenemedi' : 'Henüz dublajın yok'} message={error || 'Bir sahne seçip ilk dublajını oluştur.'} actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'} onAction={error ? () => void load() : () => router.navigate('/')} />}

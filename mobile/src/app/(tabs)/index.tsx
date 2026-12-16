@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { cacheScenes, readCachedScenes } from '@/lib/scene-cache';
 import { filterScenes, sceneCategories, type SceneSort } from '@/lib/scene-filter';
 import type { VideoTemplate } from '@/types';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 
 export default function ScenesScreen() {
   const { isOnline } = useNetwork();
@@ -44,6 +45,7 @@ export default function ScenesScreen() {
       setLoading(false);
     }
   }, []);
+  const pullRefresh = usePullRefresh(loadTemplates);
 
   useEffect(() => {
     // Initial remote-data hydration is intentionally performed once on mount.
@@ -68,7 +70,7 @@ export default function ScenesScreen() {
       <FlatList
         data={visibleTemplates}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={loadTemplates} tintColor={theme.green} />}
+        refreshControl={<RefreshControl {...pullRefresh} />}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <>

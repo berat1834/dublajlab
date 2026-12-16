@@ -8,6 +8,7 @@ import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import type { EngagementProgress } from '@/types';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 
 const taskLabels: Record<string, string> = {
   complete_dub: 'Bugün bir dublaj tamamla',
@@ -25,7 +26,6 @@ const achievementLabels: Record<string, string> = {
 export default function DailyScreen() {
   const { user, token } = useAuth();
   const [progress, setProgress] = useState<EngagementProgress | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const loadProgress = useCallback(async () => {
@@ -33,16 +33,14 @@ export default function DailyScreen() {
       setProgress(null);
       return;
     }
-    setLoading(true);
     setError('');
     try {
       setProgress(await api.engagement(token));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'İlerleme bilgisi alınamadı.');
-    } finally {
-      setLoading(false);
     }
   }, [token]);
+  const pullRefresh = usePullRefresh(loadProgress);
 
   useFocusEffect(useCallback(() => {
     void loadProgress();
@@ -52,7 +50,7 @@ export default function DailyScreen() {
     <Screen>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadProgress()} tintColor={theme.green} />}>
+        refreshControl={<RefreshControl {...pullRefresh} />}>
         <BrandHeader eyebrow="Görevler" title="Her gün biraz daha iyi" />
         <WeeklyDubCard token={token} />
         {user && progress ? (
@@ -96,7 +94,7 @@ export default function DailyScreen() {
           </>
         ) : user ? (
           <View style={styles.panel}>
-            <Text style={styles.sectionTitle}>{error ? 'İlerleme yüklenemedi' : 'İlerlemen yükleniyor'}</Text>
+            <Text style={styles.sectionTitle}>{error ? 'İlerleme yüklenemedi' : 'İlerlemen yükleniyor…'}</Text>
             {error ? <Text style={styles.copy}>{error}</Text> : null}
             {error ? <ActionButton label="Tekrar dene" onPress={() => void loadProgress()} /> : null}
           </View>

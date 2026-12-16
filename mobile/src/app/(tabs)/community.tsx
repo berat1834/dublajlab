@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, type Href } from 'expo-router';
 
@@ -8,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import { appendUniqueDubs, PUBLIC_DUBS_PAGE_SIZE, refreshDubs } from '@/lib/public-dubs';
 import type { DubSort, PublicDub } from '@/types';
+import { usePullRefresh } from '@/lib/use-pull-refresh';
 
 const SORTS: { key: DubSort; label: string }[] = [{ key: 'new', label: 'En yeni' }, { key: 'top', label: 'En beğenilen' }];
 
@@ -36,6 +38,7 @@ export default function CommunityScreen() {
       setLoading(false);
     }
   }, [sort, token]);
+  const pullRefresh = usePullRefresh(loadDubs);
 
   const loadMore = useCallback(async () => {
     if (loadingMore) return;
@@ -75,7 +78,7 @@ export default function CommunityScreen() {
       <FlatList
         data={dubs}
         keyExtractor={(item) => item.project_id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={loadDubs} tintColor={theme.green} />}
+        refreshControl={<RefreshControl {...pullRefresh} />}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <>
@@ -135,7 +138,7 @@ export default function CommunityScreen() {
                 }}>
                 <Text style={[styles.like, item.liked_by_me && styles.liked]}>♥ {item.like_count}</Text>
               </Pressable>
-              <Text style={styles.stats}>💬 {item.comment_count ?? 0}</Text>
+              <Text style={styles.stats} accessibilityLabel={`${item.comment_count ?? 0} yorum`}><Ionicons name="chatbubble-outline" size={14} color={theme.muted} /> {item.comment_count ?? 0}</Text>
             </View>
             {item.top_comment ? (
               <View style={styles.topComment}>
