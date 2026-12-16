@@ -134,7 +134,10 @@ try {
     }
 
     $androidDirectory = Join-Path $resolvedBuildRoot 'android'
-    $nativeInputHash = (@('app.json', 'package.json', 'package-lock.json') | ForEach-Object {
+    # Icons and the splash image are baked into the native project, so they count as native inputs too.
+    $nativeInputHash = (@('app.json', 'package.json', 'package-lock.json',
+        'assets\images\icon.png', 'assets\images\android-icon-foreground.png', 'assets\images\android-icon-background.png',
+        'assets\images\android-icon-monochrome.png', 'assets\images\splash-icon.png') | ForEach-Object {
         (Get-FileHash -LiteralPath (Join-Path $resolvedBuildRoot $_) -Algorithm SHA256).Hash
     }) -join ':'
     $nativeInputHashFile = Join-Path $resolvedBuildRoot '.native-input.sha256'
