@@ -47,7 +47,7 @@ export default function OAuthCallbackScreen() {
   useEffect(() => {
     if (oauthUrl || error) return;
     const timeout = setTimeout(() => {
-      setError('OAuth dönüş bilgisi alınamadı. Giriş ekranına dönüp tekrar deneyin.');
+      setError('Giriş tamamlanamadı. Giriş ekranına dönüp tekrar dene.');
     }, 5000);
     return () => clearTimeout(timeout);
   }, [error, oauthUrl]);

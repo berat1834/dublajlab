@@ -46,7 +46,7 @@ export default function DubDetailScreen() {
   const sendComment = useCallback(async () => {
     if (!id || !token || !body.trim()) return;
     try { const comment = await api.addComment(id, body.trim(), token); setComments((current) => [...current, comment]); setBody(''); }
-    catch (reason) { Alert.alert('Yorum gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); }
+    catch (reason) { Alert.alert('Yorum gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
   }, [body, id, token]);
 
   const likeComment = useCallback(async (comment: DubComment) => {
@@ -58,7 +58,7 @@ export default function DubDetailScreen() {
       : item));
     apply(liking);
     try { await api.likeComment(id, comment.id, liking, token); }
-    catch (reason) { apply(!liking); Alert.alert('Beğeni güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); }
+    catch (reason) { apply(!liking); Alert.alert('Beğeni güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
   }, [id, token]);
 
   const submitReport = useCallback(async () => {
@@ -70,7 +70,7 @@ export default function DubDetailScreen() {
       setReportDetails('');
       Alert.alert('Teşekkürler', 'Bildirimin moderasyona gönderildi.');
     } catch (reason) {
-      Alert.alert('Gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setReporting(false);
     }
@@ -88,7 +88,7 @@ export default function DubDetailScreen() {
     </View>
     <Text style={styles.section}>Yorumlar{comments.length ? ` (${comments.length})` : ''}</Text>
     {token ? <View style={styles.commentComposer}><TextInput value={body} onChangeText={setBody} maxLength={500} multiline placeholder="Yorum yaz…" placeholderTextColor={theme.muted} style={styles.input} /><ActionButton label="Gönder" disabled={!body.trim()} requiresOnline onPress={() => void sendComment()} /></View> : <Pressable onPress={() => router.navigate('/account')}><Text style={styles.loginHint}>Yorum yapmak ve beğenmek için giriş yap.</Text></Pressable>}
-    {comments.map((comment) => <View key={comment.id} style={styles.comment}><View style={styles.commentHead}><Text style={styles.commentAuthor}>@{comment.display_name}</Text>{comment.is_mine && token ? <Pressable onPress={async () => { try { await api.deleteComment(dub.project_id, comment.id, token); setComments((current) => current.filter((item) => item.id !== comment.id)); } catch (reason) { Alert.alert('Yorum silinemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); } }}><Text style={styles.delete}>Sil</Text></Pressable> : null}</View><Text style={styles.commentBody}>{comment.body}</Text><Pressable accessibilityRole="button" accessibilityLabel={comment.liked_by_me ? 'Yorum beğenisini kaldır' : 'Yorumu beğen'} hitSlop={8} style={styles.commentLike} onPress={() => void likeComment(comment)}><Text style={[styles.commentLikeText, comment.liked_by_me && styles.liked]}>♥ {comment.like_count ?? 0}</Text></Pressable></View>)}
+    {comments.map((comment) => <View key={comment.id} style={styles.comment}><View style={styles.commentHead}><Text style={styles.commentAuthor}>@{comment.display_name}</Text>{comment.is_mine && token ? <Pressable onPress={async () => { try { await api.deleteComment(dub.project_id, comment.id, token); setComments((current) => current.filter((item) => item.id !== comment.id)); } catch (reason) { Alert.alert('Yorum silinemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); } }}><Text style={styles.delete}>Sil</Text></Pressable> : null}</View><Text style={styles.commentBody}>{comment.body}</Text><Pressable accessibilityRole="button" accessibilityLabel={comment.liked_by_me ? 'Yorum beğenisini kaldır' : 'Yorumu beğen'} hitSlop={8} style={styles.commentLike} onPress={() => void likeComment(comment)}><Text style={[styles.commentLikeText, comment.liked_by_me && styles.liked]}>♥ {comment.like_count ?? 0}</Text></Pressable></View>)}
   </ScrollView>
   <Modal visible={reportVisible} transparent animationType="fade" onRequestClose={() => setReportVisible(false)}>
     <View style={styles.modalBackdrop}>

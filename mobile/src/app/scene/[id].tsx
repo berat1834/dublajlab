@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
+import { showPermissionAlert } from '@/lib/permission-alert';
 import type { ScrollViewInstance } from 'react-native';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import {
@@ -44,6 +45,7 @@ import {
 } from '@/store/coachSlice';
 import type { JobResponse, VideoTemplate, VoiceStyle } from '@/types';
 import { useBeta } from '@/lib/use-beta';
+import { checkJobWithRetry } from '@/lib/job-polling';
 
 const delay = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
@@ -124,6 +126,7 @@ export default function SceneStudioScreen() {
   );
   const activeSlotSeconds = activeLine ? Math.max(0.1, activeLine.end - activeLine.start) : 0;
   const isCapturing = coachSession.phase === 'recording' && recorderState.isRecording;
+  const modeLocked = Boolean(busyMessage) || recorderState.isRecording || coachSession.phase === 'countdown';
 
   // Kayıt sürerken her ölçümü örnek dizisine ekler.
   useEffect(() => {
@@ -202,7 +205,7 @@ export default function SceneStudioScreen() {
     setError('');
     const permission = await AudioModule.requestRecordingPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Mikrofon izni gerekli', 'Replik kaydetmek için mikrofon izni vermelisiniz.');
+      showPermissionAlert('Mikrofon izni gerekli', 'Replik kaydetmek için mikrofon izni gerekiyor.');
       return;
     }
     takePlayer.pause();
@@ -302,7 +305,8 @@ export default function SceneStudioScreen() {
           throw new Error(nextJob.error || nextJob.message || 'Dublaj tamamlanamadı.');
         }
         await delay(1500);
-        nextJob = await api.job(nextJob.job_id);
+        const jobId = nextJob.job_id;
+        nextJob = await checkJobWithRetry(() => api.job(jobId), delay);
         if (!mounted.current) return;
         setJob(nextJob);
         setBusyMessage(nextJob.message || 'Dublaj işleniyor…');
@@ -371,9 +375,10 @@ export default function SceneStudioScreen() {
 
         <Text style={styles.sectionTitle}>Ses yöntemi</Text>
         <View style={styles.modeRow}>
-          <Pressable style={[styles.modeButton, mode === 'recording' && styles.modeActive]} onPress={() => setMode('recording')}><Text style={styles.modeText}>Kendi sesim</Text></Pressable>
-          <Pressable style={[styles.modeButton, mode === 'subtitles' && styles.modeActive]} onPress={() => { setMode('subtitles'); setMuteOriginalAudio(false); setBurnSubtitles(true); setApplyLipSync(false); }}><Text style={styles.modeText}>Sadece altyazı</Text></Pressable>
-          <Pressable style={[styles.modeButton, mode === 'ai' && styles.modeActive]} onPress={() => void chooseAiMode()}><Text style={styles.modeText}>{beta ? 'AI ses' : 'AI ses · VIP'}</Text></Pressable>
+          {/* Locked while a take, its countdown or a dub is running: switching would hide a running recorder. */}
+          <Pressable style={[styles.modeButton, mode === 'recording' && styles.modeActive]} disabled={modeLocked} onPress={() => setMode('recording')}><Text style={styles.modeText}>Kendi sesim</Text></Pressable>
+          <Pressable style={[styles.modeButton, mode === 'subtitles' && styles.modeActive]} disabled={modeLocked} onPress={() => { setMode('subtitles'); setMuteOriginalAudio(false); setBurnSubtitles(true); setApplyLipSync(false); }}><Text style={styles.modeText}>Sadece altyazı</Text></Pressable>
+          <Pressable style={[styles.modeButton, mode === 'ai' && styles.modeActive]} disabled={modeLocked} onPress={() => void chooseAiMode()}><Text style={styles.modeText}>{beta ? 'AI ses' : 'AI ses · VIP'}</Text></Pressable>
         </View>
         {mode === 'ai' ? <View style={styles.voiceGrid}>{voiceStyles.map((item) => <VoiceChoice key={item.id} item={item} selected={voiceStyle === item.id} onSelect={() => setVoiceStyle(item.id)} />)}</View> : null}
         {mode === 'ai' && beta && !user?.has_active_vip ? <Text style={styles.settingHint}>{`Beta süresince günde ${dailyAiLimit} AI dublaj ücretsiz. Replikler, seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.`}</Text> : null}
@@ -423,10 +428,10 @@ export default function SceneStudioScreen() {
           );
         }) : null}
 
-        <Text style={styles.sectionTitle}>Export ayarları</Text>
+        <Text style={styles.sectionTitle}>Video ayarları</Text>
         <View style={styles.settingsPanel}>
           <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Orijinal sesi kapat</Text><Text style={styles.settingHint}>Dublajın net duyulmasını sağlar.</Text></View><Switch value={muteOriginalAudio} onValueChange={setMuteOriginalAudio} trackColor={{ true: theme.greenDark }} thumbColor={muteOriginalAudio ? theme.green : theme.muted} /></View>
-          {mode !== 'subtitles' ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı göm</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View> : null}
+          {mode !== 'subtitles' ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>Altyazı ekle</Text><Text style={styles.settingHint}>Replikler yalnızca kendi zaman aralığında görünür.</Text></View><Switch value={burnSubtitles} onValueChange={setBurnSubtitles} trackColor={{ true: theme.greenDark }} thumbColor={burnSubtitles ? theme.green : theme.muted} /></View> : null}
           {mode !== 'subtitles' && lipSyncEnabled && (user?.has_active_vip || !beta) ? <View style={styles.setting}><View style={styles.settingCopy}><Text style={styles.settingTitle}>{beta ? 'Lip-sync' : 'Lip-sync · VIP'}</Text>{beta ? null : <Text style={styles.settingHint}>Aktif VIP üyelik gerektirir.</Text>}</View><Switch value={applyLipSync} onValueChange={(value) => { if (value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; } setApplyLipSync(value); }} trackColor={{ true: theme.greenDark }} thumbColor={applyLipSync ? theme.green : theme.muted} /></View> : null}
         </View>
 

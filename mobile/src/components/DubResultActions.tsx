@@ -34,7 +34,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       const file = await api.downloadExport(downloadUrl, fileName, token);
       await Sharing.shareAsync(file.uri, { dialogTitle, mimeType: 'video/mp4', UTI: 'public.mpeg-4' });
     } catch (reason) {
-      Alert.alert('Paylaşım açılamadı', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Paylaşım açılamadı', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setSharing(false);
     }
@@ -51,7 +51,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
 
   const shareOnX = useCallback(() => {
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}&url=${encodeURIComponent(outputUrl)}`;
-    void Linking.openURL(url).catch(() => Alert.alert('X açılamadı', 'Tekrar deneyin.'));
+    void Linking.openURL(url).catch(() => Alert.alert('X açılamadı', 'Tekrar dene.'));
   }, [outputUrl]);
 
   return <View style={styles.panel}>
@@ -64,7 +64,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       </Pressable>
     ) : (
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.share, pressed && styles.pressed]} onPress={() => router.navigate('/account')}>
-        <Feather name="folder" size={17} color={theme.green} /><Text style={styles.shareText}>Kütüphaneye kaydetmek için giriş yap</Text>
+        <Feather name="folder" size={17} color={theme.green} /><Text style={styles.shareText}>Giriş yap; sonraki dublajların Kütüphanem’de saklansın</Text>
       </Pressable>
     )}
 
@@ -74,12 +74,16 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
     </Pressable>
 
     <View style={styles.grid}>
-      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.copy, pressed && styles.pressed]} onPress={() => void copyLink()}>
-        <Feather name="link" size={14} color={theme.text} /><Text style={[styles.cellText, { color: theme.text }]}>Linki Kopyala</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.x, pressed && styles.pressed]} onPress={shareOnX}>
-        <Text style={[styles.cellText, { color: '#38bdf8' }]}>X’te Paylaş</Text>
-      </Pressable>
+      {/* A member's dub is private: its video link opens only for its owner, so members
+          share the file or publish it in the library; only guests get the link. */}
+      {!token ? <>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.copy, pressed && styles.pressed]} onPress={() => void copyLink()}>
+          <Feather name="link" size={14} color={theme.text} /><Text style={[styles.cellText, { color: theme.text }]}>Bağlantıyı kopyala</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.x, pressed && styles.pressed]} onPress={shareOnX}>
+          <Text style={[styles.cellText, { color: '#38bdf8' }]}>X’te paylaş</Text>
+        </Pressable>
+      </> : null}
       <Pressable accessibilityRole="button" disabled={sharing} style={({ pressed }) => [styles.cell, styles.tiktok, pressed && styles.pressed]} onPress={() => void shareFile('TikTok’ta paylaş')}>
         <Text style={[styles.cellText, { color: '#f472b6' }]}>TikTok</Text>
       </Pressable>
@@ -92,7 +96,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       <View style={styles.vip}>
         <View style={styles.vipCopy}>
           <Text style={styles.vipTitle}>VIP ile daha fazlası</Text>
-          <Text style={styles.vipDesc}>Filigransız ve 1080p kalitesinde export al.</Text>
+          <Text style={styles.vipDesc}>Filigransız ve 1080p kalitesinde video oluştur.</Text>
         </View>
         <Pressable accessibilityRole="button" style={({ pressed }) => [styles.vipButton, pressed && styles.pressed]} onPress={() => router.push('/membership')}>
           <Text style={styles.vipButtonText}>Geçiş Yap</Text>

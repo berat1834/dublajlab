@@ -17,7 +17,6 @@ const legalPages = {
     title: 'İletişim (Taslak)',
     paragraphs: [
       'Public Beta süresince resmi destek kanallarımız sınırlıdır. Geri bildirim ve hata bildirimleri için aşağıdaki adrese ulaşabilirsin.',
-      'Sosyal medya hesaplarımız yakında aktif edilecektir.',
     ],
     email: true,
   },

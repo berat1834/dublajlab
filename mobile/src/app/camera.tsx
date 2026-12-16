@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { showPermissionAlert } from '@/lib/permission-alert';
 import { router } from 'expo-router';
 import {
   CameraView,
@@ -26,6 +27,7 @@ function RecordedPreview({ uri }: { uri: string }) {
 export default function CameraScreen() {
   const dispatch = useAppDispatch();
   const cameraRef = useRef<CameraView>(null);
+  const [cameraReady, setCameraReady] = useState(false);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [microphonePermission, requestMicrophonePermission] = useMicrophonePermissions();
   const [facing, setFacing] = useState<CameraType>('back');
@@ -59,7 +61,7 @@ export default function CameraScreen() {
 
   const startRecording = async () => {
     if (!(await requestPermissions())) {
-      Alert.alert('İzin gerekli', 'Video çekmek için kamera ve mikrofon izinlerini vermelisin.');
+      showPermissionAlert('İzin gerekli', 'Video çekmek için kamera ve mikrofon izni gerekiyor.');
       return;
     }
 
@@ -68,8 +70,8 @@ export default function CameraScreen() {
     try {
       const result = await cameraRef.current?.recordAsync({ ...limits, codec: 'avc1' });
       if (result?.uri && mounted.current) setRecordedUri(result.uri);
-    } catch (reason) {
-      if (mounted.current) Alert.alert('Video çekilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+    } catch {
+      if (mounted.current) Alert.alert('Video çekilemedi', 'Kamera şu an kayıt yapamadı. Biraz bekleyip tekrar dene.');
     } finally {
       if (mounted.current) setRecording(false);
     }
@@ -97,8 +99,11 @@ export default function CameraScreen() {
   if (!cameraPermission.granted || !microphonePermission.granted) {
     return <Screen><View style={styles.permissionCard}>
       <Text style={styles.title}>Kamera ve mikrofon izni</Text>
-      <Text style={styles.copy}>Uygulama içinde sesli video çekebilmek için iki izin de gereklidir.</Text>
-      <Pressable style={[styles.primaryButton, styles.permissionButton]} onPress={() => void requestPermissions()}><Text style={styles.primaryText}>İzinleri ver</Text></Pressable>
+      <Text style={styles.copy}>Uygulama içinde sesli video çekebilmek için iki izin de gerekiyor.</Text>
+      {/* After "Bir daha sorma" the system shows no question any more: only settings help. */}
+      {cameraPermission.canAskAgain && microphonePermission.canAskAgain
+        ? <Pressable style={[styles.primaryButton, styles.permissionButton]} onPress={() => void requestPermissions()}><Text style={styles.primaryText}>İzinleri ver</Text></Pressable>
+        : <Pressable style={[styles.primaryButton, styles.permissionButton]} onPress={() => void Linking.openSettings()}><Text style={styles.primaryText}>Ayarları aç</Text></Pressable>}
       <Pressable style={[styles.secondaryButton, styles.permissionButton]} onPress={() => router.back()}><Text style={styles.secondaryText}>Geri dön</Text></Pressable>
     </View></Screen>;
   }
@@ -109,16 +114,17 @@ export default function CameraScreen() {
       {!recordedUri && !recording ? <Pressable style={styles.topButton} onPress={() => setFacing((current) => current === 'back' ? 'front' : 'back')}><Text style={styles.topButtonText}>Kamerayı çevir</Text></Pressable> : null}
     </View>
 
-    {recordedUri ? <RecordedPreview uri={recordedUri} /> : <CameraView ref={cameraRef} style={styles.camera} mode="video" facing={facing} videoQuality={CAMERA_VIDEO_QUALITY} videoBitrate={CAMERA_VIDEO_BITRATE} onRecordingProgress={({ duration }) => setElapsed(duration)} />}
+    {recordedUri ? <RecordedPreview uri={recordedUri} /> : <CameraView ref={cameraRef} style={styles.camera} mode="video" onCameraReady={() => setCameraReady(true)} facing={facing} videoQuality={CAMERA_VIDEO_QUALITY} videoBitrate={CAMERA_VIDEO_BITRATE} onRecordingProgress={({ duration }) => setElapsed(duration)} />}
 
     <View style={styles.controls}>
       {recordedUri ? <>
-        <Pressable style={[styles.secondaryButton, styles.halfButton]} onPress={() => setRecordedUri(null)}><Text style={styles.secondaryText}>Yeniden çek</Text></Pressable>
+        <Pressable style={[styles.secondaryButton, styles.halfButton]} onPress={() => { setCameraReady(false); setRecordedUri(null); }}><Text style={styles.secondaryText}>Yeniden çek</Text></Pressable>
         <Pressable style={[styles.primaryButton, styles.halfButton]} onPress={useVideo}><Text style={styles.primaryText}>Videoyu kullan</Text></Pressable>
       </> : recording ? (
         <Pressable style={[styles.recordButton, styles.stopButton]} onPress={stopRecording}><Text style={styles.recordText}>Kaydı bitir · {formatClock(elapsed)} / {formatClock(limits.maxDuration)}</Text></Pressable>
       ) : (
-        <Pressable style={styles.recordButton} onPress={() => void startRecording()}><Text style={styles.recordText}>Video çek</Text></Pressable>
+        // Recording before the camera is ready fails silently on some phones.
+        <Pressable style={[styles.recordButton, !cameraReady && { opacity: 0.5 }]} disabled={!cameraReady} onPress={() => void startRecording()}><Text style={styles.recordText}>{cameraReady ? 'Video çek' : 'Kamera açılıyor…'}</Text></Pressable>
       )}
     </View>
     <Text style={styles.note}>En fazla {limits.maxDuration} saniye · Ses videoya kaydedilir</Text>

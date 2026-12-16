@@ -27,6 +27,8 @@ export function messageFromErrorBody(status: number, body: unknown): string {
   const fallback = status >= 500 ? 'Sunucu şu anda yanıt veremiyor.' : 'İstek tamamlanamadı.';
   if (!body || typeof body !== 'object') return fallback;
   const { detail, errors } = body as ApiErrorBody;
+  // A form error names the field problem; the general 422 detail does not.
+  if (status === 422 && errors?.[0]?.message) return errors[0].message;
   if (typeof detail === 'string' && detail.trim()) return detail;
   return errors?.[0]?.message || fallback;
 }

@@ -80,7 +80,13 @@ async function uploadTemplateVideo(template: VideoTemplate, token?: string | nul
   if (!template.video_url) throw new Error('Bu sahnenin video dosyası bulunamadı.');
   const extension = template.video_url.split(/[?#]/)[0].match(/\.(mp4|mov|webm)$/i)?.[0] ?? '.mp4';
   const destination = new File(Paths.cache, `${template.id}${extension}`);
-  const file = await File.downloadFileAsync(templateMediaUrl(template.video_url), destination, { idempotent: true });
+  let file: File;
+  try {
+    file = await File.downloadFileAsync(templateMediaUrl(template.video_url), destination, { idempotent: true });
+  } catch {
+    // The native error is English and technical.
+    throw new Error('Sahne indirilemedi. Bağlantını kontrol edip tekrar dene.');
+  }
   return uploadFile(file.uri, `${template.id}${extension}`, 'video/mp4', token, onProgress);
 }
 
@@ -89,7 +95,8 @@ async function downloadExport(path: string, fileName: string, token?: string | n
   const headers = token && new URL(uri).origin === new URL(API_BASE_URL).origin
     ? { Authorization: 'Bearer ' + token }
     : undefined;
-  return File.downloadFileAsync(uri, new File(Paths.document, fileName), { idempotent: true, headers });
+  // The cache folder: the system may clear it, so shared videos do not pile up on the phone.
+  return File.downloadFileAsync(uri, new File(Paths.cache, fileName), { idempotent: true, headers });
 }
 
 export type ExportOptions = { muteOriginalAudio: boolean; burnSubtitles: boolean; applyLipSync: boolean };
@@ -105,7 +112,7 @@ async function submitRecordings(payload: { videoId: string; templateId?: string 
   formData.append('apply_lip_sync', String(payload.options.applyLipSync));
   for (const id of ids) {
     const uri = payload.recordings[id];
-    if (!uri) throw new Error('Export için her repliği kaydetmelisin.');
+    if (!uri) throw new Error('Video oluşturmak için her repliği kaydetmelisin.');
     formData.append('recordings', new File(uri));
   }
   return postMultipart<JobResponse>('/api/jobs/dubbing-recordings', formData, payload.token);

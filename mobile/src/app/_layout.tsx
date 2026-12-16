@@ -30,7 +30,6 @@ export default function RootLayout() {
               <Stack.Screen name="membership" />
               <Stack.Screen name="help" />
               <Stack.Screen name="legal/[page]" />
-              <Stack.Screen name="preview/[feature]" />
               </Stack>
             </AuthProvider>
           </NetworkProvider>

@@ -59,7 +59,7 @@ export default function DailyScreen() {
           <>
             <View style={styles.stats}>
               <View style={styles.stat}><Text style={styles.statValue}>{progress.current_streak}</Text><Text style={styles.statLabel}>günlük seri</Text></View>
-              <View style={styles.stat}><Text style={styles.statValue}>{progress.today_xp}</Text><Text style={styles.statLabel}>bugünkü XP</Text></View>
+              <View style={styles.stat}><Text style={styles.statValue}>{progress.today_xp}</Text><Text style={styles.statLabel}>bugünkü puan</Text></View>
               <View style={styles.stat}><Text style={styles.statValue}>{progress.longest_streak}</Text><Text style={styles.statLabel}>en uzun seri</Text></View>
             </View>
             <View style={styles.panel}>
@@ -70,14 +70,14 @@ export default function DailyScreen() {
                   <Text style={[styles.mark, task.completed && styles.complete]}>{task.completed ? '✓' : '○'}</Text>
                   <View style={styles.rowCopy}>
                     <Text style={styles.rowTitle}>{taskLabels[task.key] ?? task.key}</Text>
-                    <Text style={styles.rowMeta}>{Math.min(task.progress, task.target)}/{task.target} · +{task.xp} XP</Text>
+                    <Text style={styles.rowMeta}>{Math.min(task.progress, task.target)}/{task.target} · +{task.xp} puan</Text>
                   </View>
                 </View>
               ))}
               <View style={styles.bonus}>
                 <Text style={styles.bonusTitle}>Günün tamamlanma bonusu</Text>
-                <Text style={styles.copy}>{progress.all_tasks_completed ? 'Bugünkü tüm görevler tamamlandı.' : 'Tüm günlük görevleri bitirerek bonus XP kazan.'}</Text>
-                <Text style={styles.bonusXp}>+{progress.daily_bonus_xp ?? 100} XP</Text>
+                <Text style={styles.copy}>{progress.all_tasks_completed ? 'Bugünkü tüm görevler tamamlandı.' : 'Tüm günlük görevleri bitirerek ek puan kazan.'}</Text>
+                <Text style={styles.bonusXp}>+{progress.daily_bonus_xp ?? 100} puan</Text>
               </View>
             </View>
             <View style={styles.panel}>
@@ -102,7 +102,7 @@ export default function DailyScreen() {
           </View>
         ) : (
           <View style={styles.panel}>
-            <Text style={styles.sectionTitle}>Seri, XP ve başarımlar</Text>
+            <Text style={styles.sectionTitle}>Seri, puan ve başarımlar</Text>
             <Text style={styles.copy}>Günlük ilerleme, dublaj ve yorum etkinliklerinden hesaplanır. Kendi ilerlemeni görmek için hesabına giriş yap.</Text>
             <ActionButton label="Giriş yap" onPress={() => router.navigate('/account')} />
           </View>

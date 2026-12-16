@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, Vibration, View } from 'react-native';
+import { showPermissionAlert } from '@/lib/permission-alert';
 import type { ScrollViewInstance } from 'react-native';
 import { router, type Href } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
@@ -27,6 +28,7 @@ import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } 
 import { COUNTDOWN_FROM } from '@/store/coachSlice';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
 import { useBeta } from '@/lib/use-beta';
+import { checkJobWithRetry } from '@/lib/job-polling';
 
 const DEFAULT_OPTIONS = { muteOriginalAudio: true, burnSubtitles: true, applyLipSync: false };
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -266,7 +268,7 @@ export default function UploadStudioScreen() {
     startingRef.current = true;
     try {
       const permission = await AudioModule.requestRecordingPermissionsAsync();
-      if (!permission.granted) { Alert.alert('Mikrofon izni gerekli', 'Kendi sesini kaydetmek için mikrofon izni vermelisin.'); return; }
+      if (!permission.granted) { showPermissionAlert('Mikrofon izni gerekli', 'Kendi sesini kaydetmek için mikrofon izni gerekiyor.'); return; }
       try {
         await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
         // Kaydedici sayımdan önce hazırlanır; "Konuş!" anında başlatma gecikmesi olmaz.
@@ -342,7 +344,7 @@ export default function UploadStudioScreen() {
           ? await api.submitSubtitles({ videoId: upload.video_id, timeline: lines, token, muteOriginalAudio: options.muteOriginalAudio })
           : await api.submitRecordings({ videoId: upload.video_id, timeline: lines, recordings, token, options });
       setJob(next);
-      for (let attempt = 0; attempt < 200 && !['completed', 'failed'].includes(next.status); attempt += 1) { await wait(1500); next = await api.job(next.job_id); if (!alive.current) return; setJob(next); setBusy(next.message); }
+      for (let attempt = 0; attempt < 200 && !['completed', 'failed'].includes(next.status); attempt += 1) { await wait(1500); const jobId = next.job_id; next = await checkJobWithRetry(() => api.job(jobId), wait); if (!alive.current) return; setJob(next); setBusy(next.message); }
       if (next.status === 'failed') throw new Error(next.error || next.message);
       if (next.status !== 'completed') throw new Error('İşlem bekleme süresini aştı.');
       setLastCompletedSignature(currentSignature);
@@ -461,8 +463,8 @@ export default function UploadStudioScreen() {
       {placing ? <Pressable accessibilityRole="button" style={styles.cancelPlace} onPress={() => placementRef.current?.abort()}>
         <Ionicons name="close" size={18} color="#fda4af" /><Text style={styles.remove}>Yerleştirmeyi iptal et</Text>
       </Pressable> : null}
-      <Text style={styles.heading}>Export ayarları</Text>
-      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı göm' }]), ...(mode !== 'subtitles' && lipSyncEnabled && (hasVip || !beta) ? [{ key: 'applyLipSync', label: beta ? 'Lip-sync' : 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
+      <Text style={styles.heading}>Video ayarları</Text>
+      {[{ key: 'muteOriginalAudio', label: 'Orijinal sesi kapat' }, ...(mode === 'subtitles' ? [] : [{ key: 'burnSubtitles', label: 'Altyazı ekle' }]), ...(mode !== 'subtitles' && lipSyncEnabled && (hasVip || !beta) ? [{ key: 'applyLipSync', label: beta ? 'Lip-sync' : 'Lip-sync · VIP' }] : [])].map((item) => <View key={item.key} style={styles.setting}><Text style={styles.settingText}>{item.label}</Text><Switch value={options[item.key as keyof typeof options]} onValueChange={(value) => { if (item.key === 'applyLipSync' && value && !user?.has_active_vip) { Alert.alert('VIP gerekli', 'Dudak senkronu yalnızca VIP üyelikte kullanılabilir.'); return; } setOptions((current) => ({ ...current, [item.key]: value })); }} thumbColor={options[item.key as keyof typeof options] ? theme.green : theme.muted} /></View>)}
       <ActionButton label={busy || (job?.status === 'completed' && currentSignature === lastCompletedSignature ? 'Bu çıktı oluşturuldu · Değişiklik yapın' : ready ? mode === 'subtitles' ? 'Altyazılı videoyu oluştur' : 'Dublajı oluştur' : timingProblems.size ? 'Önce replik uyarılarını düzelt' : mode === 'ai' ? canUseAi ? 'Replik metnini yaz' : beta ? 'AI ses için giriş yap' : 'Metin, giriş ve VIP gerekli' : mode === 'subtitles' ? 'Altyazı metinlerini ve zamanlarını tamamla' : options.burnSubtitles ? 'Metinleri yaz ve kayıtları tamamla' : 'Kayıtları tamamla')} disabled={!ready || Boolean(busy)} requiresOnline onPress={() => void create()} />
     </>}
     {error ? <Text style={styles.error}>{error}</Text> : null}

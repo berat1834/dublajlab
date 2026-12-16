@@ -50,7 +50,7 @@ export default function MembershipScreen() {
       await refreshUser();
       Alert.alert('Üyelik yenilendi', 'Hesap durumun güncellendi.');
     } catch (reason) {
-      Alert.alert('Güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setRefreshing(false);
     }
@@ -69,7 +69,7 @@ export default function MembershipScreen() {
       const result = await api.checkout(token);
       await Linking.openURL(result.checkout_url);
     } catch (reason) {
-      Alert.alert('Ödeme açılamadı', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Ödeme açılamadı', reason instanceof Error ? reason.message : 'Tekrar dene.');
     }
   }, [token]);
 

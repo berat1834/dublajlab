@@ -66,10 +66,13 @@ export default function AccountScreen() {
   }, [login, normalizedEmail, password]);
 
   const submitRegister = useCallback(async () => {
+    // The server accepts 10 characters or more; saying it here saves a round trip.
+    if (password.length < 10) { setError('Şifre en az 10 karakter olmalı.'); return; }
     setBusy(true); setError('');
     try {
-      await api.register(normalizedEmail, password, displayName.trim());
-      Alert.alert('Hesap oluşturuldu', 'Doğrulama bağlantısını e-posta adresine gönderdik. Birkaç dakika içinde gelmezse gereksiz (spam) klasörüne de bak. Bağlantıyı açtıktan sonra giriş yapabilirsin.');
+      const created = await api.register(normalizedEmail, password, displayName.trim());
+      if (created.email_verified) Alert.alert('Hesap oluşturuldu', 'Şimdi giriş yapabilirsin.');
+      else Alert.alert('Hesap oluşturuldu', 'Doğrulama bağlantısını e-posta adresine gönderdik. Birkaç dakika içinde gelmezse gereksiz (spam) klasörüne de bak. Bağlantıyı açtıktan sonra giriş yapabilirsin.');
       setAuthMode('login');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Kayıt tamamlanamadı.'); }
     finally { setBusy(false); }
@@ -84,7 +87,7 @@ export default function AccountScreen() {
     setError('');
     try {
       const response = await api.forgotPassword(normalizedEmail);
-      Alert.alert('E-postanı kontrol et', response.message || 'Parola sıfırlama bağlantısı gönderildi.');
+      Alert.alert('E-postanı kontrol et', response.message || 'Şifre sıfırlama bağlantısı gönderildi.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Sıfırlama bağlantısı gönderilemedi.');
     } finally {
@@ -143,7 +146,7 @@ export default function AccountScreen() {
       await refreshUser();
       Alert.alert('Kaydedildi', 'Profilin güncellendi.');
     } catch (reason) {
-      Alert.alert('Kaydedilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Kaydedilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setProfileBusy(false);
     }
@@ -158,7 +161,7 @@ export default function AccountScreen() {
       setShowDeleteConfirm(false);
       Alert.alert('Hesap silindi', 'Hesap erişimin kapatıldı. Topluluk paylaşımları ile yasal olarak saklanması gereken işlem kayıtları korunabilir.');
     } catch (reason) {
-      Alert.alert('Hesap silinemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Hesap silinemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setDeleting(false);
     }
@@ -172,7 +175,7 @@ export default function AccountScreen() {
       setMfaSecret(result.secret);
       setMfaPassword('');
     } catch (reason) {
-      Alert.alert('MFA kurulumu başlatılamadı', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('İki adımlı doğrulama başlatılamadı', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setMfaBusy(false);
     }
@@ -187,9 +190,9 @@ export default function AccountScreen() {
       setMfaSecret('');
       setMfaCode('');
       await refreshUser();
-      Alert.alert('Yönetici MFA etkin', 'Kurtarma kodlarını güvenli bir yere kaydet. Bu kodlar tekrar gösterilmez.');
+      Alert.alert('İki adımlı doğrulama açık', 'Kurtarma kodlarını güvenli bir yere kaydet. Bu kodlar tekrar gösterilmez.');
     } catch (reason) {
-      Alert.alert('MFA doğrulanamadı', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Kod doğrulanamadı', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setMfaBusy(false);
     }
@@ -227,7 +230,7 @@ export default function AccountScreen() {
                 autoCapitalize="none"
                 autoComplete="password"
                 secureTextEntry={!showPassword}
-                placeholder="Parola"
+                placeholder="Şifre"
                 placeholderTextColor={theme.muted}
                 value={password}
                 onChangeText={setPassword}
@@ -237,7 +240,7 @@ export default function AccountScreen() {
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Parolayı gizle' : 'Parolayı göster'}
+                accessibilityLabel={showPassword ? 'Şifreyi gizle' : 'Şifreyi göster'}
                 onPress={() => setShowPassword((current) => !current)}
                 style={styles.passwordToggle}>
                 <Text style={styles.passwordToggleText}>{showPassword ? 'Gizle' : 'Göster'}</Text>
@@ -246,7 +249,7 @@ export default function AccountScreen() {
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <ActionButton label={busy ? 'İşleniyor…' : authMode === 'login' ? 'Giriş yap' : 'Hesap oluştur'} onPress={() => void (authMode === 'login' ? submit() : submitRegister())} disabled={busy || !credentialsValid || (authMode === 'register' && displayName.trim().length < 2)} requiresOnline />
             {authMode === 'login' ? <Pressable disabled={forgotBusy} onPress={() => void requestPasswordReset()} style={styles.forgotButton}>
-              <Text style={styles.forgotText}>{forgotBusy ? 'Gönderiliyor…' : 'Parolamı unuttum'}</Text>
+              <Text style={styles.forgotText}>{forgotBusy ? 'Gönderiliyor…' : 'Şifremi unuttum'}</Text>
             </Pressable> : null}
             <View style={styles.dividerRow}>
               <View style={styles.divider} />
@@ -261,9 +264,9 @@ export default function AccountScreen() {
                 <Ionicons name="logo-google" color={theme.text} size={19} />
                 <Text style={styles.socialText}>{socialBusy === 'google' ? 'Açılıyor…' : 'Google'}</Text>
               </Pressable>
-              <Pressable
-                accessibilityHint={!discordAuthEnabled ? 'Discord girişi geçici olarak kapalı' : undefined}
-                disabled={Boolean(socialBusy) || !discordAuthEnabled}
+              {/* Discord appears only when its login works; a greyed-out button looked unfinished. */}
+              {discordAuthEnabled ? <Pressable
+                disabled={Boolean(socialBusy)}
                 onPress={() => void socialLogin('discord')}
                 style={({ pressed }) => [
                   styles.socialButton,
@@ -273,9 +276,9 @@ export default function AccountScreen() {
                 ]}>
                 <Ionicons name="logo-discord" color={discordAuthEnabled ? '#c7d2fe' : theme.muted} size={20} />
                 <Text style={[styles.socialText, styles.discordText, !discordAuthEnabled && styles.socialDisabledText]}>
-                  {socialBusy === 'discord' ? 'Açılıyor…' : discordAuthEnabled ? 'Discord' : 'Discord kapalı'}
+                  {socialBusy === 'discord' ? 'Açılıyor…' : 'Discord'}
                 </Text>
-              </Pressable>
+              </Pressable> : null}
             </View>
           </View>
         ) : (
@@ -299,7 +302,7 @@ export default function AccountScreen() {
             </View>
             <View style={styles.profile}>
               <View><Text style={styles.label}>ÜYELİK</Text><Text style={styles.value}>{beta ? 'Beta' : user.has_active_vip ? 'VIP' : 'Ücretsiz'}</Text></View>
-              <View><Text style={styles.label}>BUGÜN</Text><Text style={styles.value}>{progress?.today_xp ?? 0} XP</Text></View>
+              <View><Text style={styles.label}>BUGÜN</Text><Text style={styles.value}>{progress?.today_xp ?? 0} puan</Text></View>
               <View><Text style={styles.label}>SERİ</Text><Text style={styles.value}>{progress?.current_streak ?? 0} gün</Text></View>
             </View>
             <View style={styles.panel}>
@@ -316,7 +319,6 @@ export default function AccountScreen() {
                 placeholderTextColor={theme.muted}
                 style={styles.input}
               />
-              <Text style={styles.hint}>Bio ve hesabı gizleme ayarları web’de de henüz kullanıma açık değil.</Text>
               <ActionButton
                 label={profileBusy ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}
                 disabled={profileBusy || profileName.trim().length < 2 || (profileName.trim() === user.display_name && avatarUrl.trim() === (user.avatar_url || ''))}
@@ -341,14 +343,14 @@ export default function AccountScreen() {
                     const result = await api.resendVerification(user.email);
                     Alert.alert('Doğrulama e-postası', result.message);
                   } catch (reason) {
-                    Alert.alert('Gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+                    Alert.alert('Gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
                   } finally {
                     setVerificationBusy(false);
                   }
                 }}
               /> : null}
               <Pressable onPress={() => void Linking.openURL('mailto:destek@dublajlab.com.tr?subject=%C5%9Eifre%20S%C4%B1f%C4%B1rlama')}>
-                <Text style={styles.supportLink}>Parola ve güvenlik yardımı için destekle iletişime geç</Text>
+                <Text style={styles.supportLink}>Şifre ve güvenlik yardımı için destekle iletişime geç</Text>
               </Pressable>
             </View>
             <View style={styles.panel}>
@@ -362,7 +364,7 @@ export default function AccountScreen() {
             </View>
             {user.role === 'admin' ? (
               <View style={styles.panel}>
-                <Text style={styles.sectionTitle}>Yönetici MFA</Text>
+                <Text style={styles.sectionTitle}>Yönetici: iki adımlı doğrulama</Text>
                 <Text style={user.mfa_enabled ? styles.verified : styles.copy}>
                   {user.mfa_enabled ? '✓ Çok faktörlü kimlik doğrulama etkin' : 'Yönetici hesabını authenticator uygulamasıyla koru.'}
                 </Text>
@@ -374,13 +376,13 @@ export default function AccountScreen() {
                         secureTextEntry
                         value={mfaPassword}
                         onChangeText={setMfaPassword}
-                        placeholder="Mevcut parolan"
+                        placeholder="Mevcut şifren"
                         placeholderTextColor={theme.muted}
                         style={styles.input}
                       />
-                      <ActionButton label={mfaBusy ? 'Başlatılıyor…' : 'MFA kurulumunu başlat'} disabled={mfaBusy || !mfaPassword} requiresOnline onPress={() => void startMfaSetup()} />
+                      <ActionButton label={mfaBusy ? 'Başlatılıyor…' : 'İki adımlı doğrulamayı başlat'} disabled={mfaBusy || !mfaPassword} requiresOnline onPress={() => void startMfaSetup()} />
                     </>
-                  ) : <Text style={styles.unverified}>MFA kurmak için hesabında parola bulunmalı.</Text>
+                  ) : <Text style={styles.unverified}>İki adımlı doğrulama için hesabında şifre olmalı.</Text>
                 ) : null}
                 {!user.mfa_enabled && mfaSecret ? (
                   <>
@@ -395,7 +397,7 @@ export default function AccountScreen() {
                       placeholderTextColor={theme.muted}
                       style={styles.input}
                     />
-                    <ActionButton label={mfaBusy ? 'Doğrulanıyor…' : 'MFA’yı etkinleştir'} disabled={mfaBusy || mfaCode.trim().length < 6} requiresOnline onPress={() => void confirmMfaSetup()} />
+                    <ActionButton label={mfaBusy ? 'Doğrulanıyor…' : 'İki adımlı doğrulamayı aç'} disabled={mfaBusy || mfaCode.trim().length < 6} requiresOnline onPress={() => void confirmMfaSetup()} />
                   </>
                 ) : null}
                 {mfaRecoveryCodes.length ? (
@@ -417,7 +419,7 @@ export default function AccountScreen() {
                 <Text style={styles.taskMark}>{task.completed ? '✓' : '○'}</Text>
                 <View style={styles.taskCopy}>
                   <Text style={styles.taskTitle}>{taskLabels[task.key] ?? task.key}</Text>
-                  <Text style={styles.taskMeta}>{task.progress}/{task.target} · +{task.xp} XP</Text>
+                  <Text style={styles.taskMeta}>{task.progress}/{task.target} · +{task.xp} puan</Text>
                 </View>
               </View>
             ))}
@@ -437,11 +439,11 @@ export default function AccountScreen() {
                     secureTextEntry
                     value={deletePassword}
                     onChangeText={setDeletePassword}
-                    placeholder="Mevcut parolan"
+                    placeholder="Mevcut şifren"
                     placeholderTextColor={theme.muted}
                     style={styles.input}
                   /> : null}
-                  <Text style={styles.dangerCopy}>OAuth hesabıysa parola istenmez. Hesap silindiğinde açık oturum da kapatılır.</Text>
+                  <Text style={styles.dangerCopy}>Google ile giriş yaptıysan şifre istenmez. Hesap silindiğinde açık oturum da kapatılır.</Text>
                   <ActionButton
                     label={deleting ? 'Hesap siliniyor…' : 'Silme işlemini onayla'}
                     disabled={deleting || deleteName.trim() !== user.display_name.trim() || (Boolean(user.has_password) && !deletePassword)}
@@ -462,7 +464,7 @@ export default function AccountScreen() {
           <Pressable onPress={() => router.navigate('/daily')} style={styles.navRow}><Text style={styles.navText}>Haftanın Dublajı, görevler ve başarımlar</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push('/coach-history' as Href)} style={styles.navRow}><Text style={styles.navText}>Dublaj Koçu · denemelerim ve gelişimim</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push('/help')} style={styles.navRow}><Text style={styles.navText}>Nasıl kullanılır? · Yardım</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Text style={styles.legalLabel}>Bilgi ve yasal metinler · taslak</Text>
+          <Text style={styles.legalLabel}>Bilgi ve yasal metinler</Text>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'about' } })} style={styles.navRow}><Text style={styles.navText}>Hakkımızda</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'contact' } })} style={styles.navRow}><Text style={styles.navText}>İletişim ve destek</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'privacy' } })} style={styles.navRow}><Text style={styles.navText}>Gizlilik politikası</Text><Text style={styles.chevron}>›</Text></Pressable>

@@ -46,7 +46,7 @@ export default function CommunityScreen() {
       setDubs((current) => appendUniqueDubs(current, page));
       setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE);
     } catch (reason) {
-      Alert.alert('Daha fazla dublaj yüklenemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Daha fazla dublaj yüklenemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setLoadingMore(false);
     }
@@ -131,7 +131,7 @@ export default function CommunityScreen() {
                   }
                   const liking = !item.liked_by_me;
                   setDubs((current) => current.map((dub) => dub.project_id === item.project_id ? { ...dub, liked_by_me: liking, like_count: Math.max(0, dub.like_count + (liking ? 1 : -1)) } : dub));
-                  try { await api.likeDub(item.project_id, liking, token); } catch (reason) { Alert.alert('Beğeni güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); void loadDubs(); }
+                  try { await api.likeDub(item.project_id, liking, token); } catch (reason) { Alert.alert('Beğeni güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); void loadDubs(); }
                 }}>
                 <Text style={[styles.like, item.liked_by_me && styles.liked]}>♥ {item.like_count}</Text>
               </Pressable>

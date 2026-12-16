@@ -40,13 +40,12 @@ export default function ProfileScreen() {
             </View>
           )}
           <Text style={styles.name}>{user.display_name}</Text>
-          <Text style={styles.tier}>{beta ? 'Beta' : user.has_active_vip ? 'VIP' : 'Free'} · DublajLab</Text>
+          <Text style={styles.tier}>{beta ? 'Beta' : user.has_active_vip ? 'VIP' : 'Ücretsiz'} · DublajLab</Text>
         </View>
         <View style={styles.preview}>
-          <Text style={styles.badge}>YAKINDA</Text>
-          <Text style={styles.previewTitle}>Profil sayfası geliştiriliyor</Text>
+          <Text style={styles.previewTitle}>Dublajların</Text>
           <Text style={styles.previewCopy}>
-            Web’deki gibi profil kartın ve hesap seviyen burada görünür. Herkese açık dublajların profil akışı yakında eklenecek.
+            Yaptığın dublajlar Kütüphanem’de saklanır. Oradan izleyebilir, indirebilir ve herkese açabilirsin.
           </Text>
           <ActionButton label="Dublaj kütüphanem" onPress={() => router.navigate('/library')} />
         </View>

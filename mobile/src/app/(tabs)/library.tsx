@@ -48,7 +48,7 @@ export default function LibraryScreen() {
       try {
         const updated = await api.updateProject(project.id, { visibility }, token);
         setProjects((current) => current.map((item) => item.id === updated.id ? updated : item));
-      } catch (reason) { Alert.alert('Yayın durumu değişmedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); }
+      } catch (reason) { Alert.alert('Yayın durumu değişmedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
     };
     if (visibility === 'public') {
       Alert.alert(
@@ -70,7 +70,7 @@ export default function LibraryScreen() {
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => {
         try { await api.deleteProject(project.id, token); setProjects((current) => current.filter((item) => item.id !== project.id)); }
-        catch (reason) { Alert.alert('Silinemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.'); }
+        catch (reason) { Alert.alert('Silinemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
       } },
     ]);
   }, [token]);
@@ -83,7 +83,7 @@ export default function LibraryScreen() {
       if (!await Sharing.isAvailableAsync()) throw new Error('Bu cihazda dosya paylaşımı kullanılamıyor.');
       await Sharing.shareAsync(file.uri, { dialogTitle: `${project.title} videosunu kaydet veya paylaş`, mimeType: 'video/mp4' });
     } catch (reason) {
-      Alert.alert('Video indirilemedi', reason instanceof Error ? reason.message : 'Tekrar deneyin.');
+      Alert.alert('Video indirilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
       setDownloadingId(null);
     }
