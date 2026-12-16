@@ -103,7 +103,7 @@ export default function ScenesScreen() {
               {(['popular', 'short'] as const).map((mode) => (
                 <Pressable key={mode} accessibilityRole="button" accessibilityState={{ selected: sort === mode }} hitSlop={8} onPress={() => setSort(mode)}>
                   <Text style={[styles.sortText, sort === mode && styles.pillTextActive]}>
-                    {mode === 'popular' ? 'Popüler' : 'En kısa'}
+                    {mode === 'popular' ? 'Önerilen' : 'En kısa'}
                   </Text>
                 </Pressable>
               ))}

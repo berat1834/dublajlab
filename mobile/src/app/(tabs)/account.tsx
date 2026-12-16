@@ -136,7 +136,7 @@ export default function AccountScreen() {
         const parsed = new URL(trimmedAvatar);
         if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('URL scheme');
       } catch {
-        Alert.alert('Profil kaydedilemedi', 'Avatar için http:// veya https:// ile başlayan geçerli bir görsel bağlantısı gir.');
+        Alert.alert('Profil kaydedilemedi', 'Profil resmi için http:// ya da https:// ile başlayan bir resim bağlantısı yapıştır.');
         return;
       }
     }
@@ -307,7 +307,7 @@ export default function AccountScreen() {
             <View style={styles.panel}>
               <Text style={styles.sectionTitle}>Profil ayarları</Text>
               <TextInput value={profileName} onChangeText={setProfileName} maxLength={50} placeholder="Görünen ad" placeholderTextColor={theme.muted} style={styles.input} />
-              <Text style={styles.fieldLabel}>Avatar görsel bağlantısı</Text>
+              <Text style={styles.fieldLabel}>Profil resmi bağlantısı (isteğe bağlı)</Text>
               <TextInput
                 autoCapitalize="none"
                 keyboardType="url"
