@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, type Href } from 'expo-router';
 import { useCallback, type ComponentProps, type PropsWithChildren, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { theme } from '@/constants/app-theme';
 import { useNetwork } from '@/context/NetworkContext';
+
+const brandMark = require('../../assets/images/brand-mark.png');
 
 export function Screen({ children }: PropsWithChildren) {
   return <SafeAreaView style={styles.screen}>{children}</SafeAreaView>;
@@ -42,7 +44,7 @@ export function BackBar({ label = 'Geri', fallback = '/(tabs)', right }: { label
 export function BrandHeader({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
     <View style={styles.header}>
-      <View style={styles.logo}><Text style={styles.logoText}>⚗</Text></View>
+      <View style={styles.logo}><Image source={brandMark} style={styles.logoImage} accessibilityLabel="DublajLab" /></View>
       <View style={styles.headerCopy}>
         <Text style={styles.eyebrow}>{eyebrow}</Text>
         <Text style={styles.title}>{title}</Text>
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
   backBarRight: { flexShrink: 1, alignItems: 'flex-end' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
   logo: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceRaised, borderWidth: 1, borderColor: theme.border },
-  logoText: { color: theme.green, fontSize: 25, fontWeight: '900' },
+  logoImage: { width: 36, height: 36 },
   headerCopy: { flex: 1 },
   eyebrow: { color: theme.green, fontSize: 11, fontWeight: '800', letterSpacing: 1.6, textTransform: 'uppercase' },
   title: { color: theme.text, fontSize: 27, fontWeight: '900', letterSpacing: -0.7 },
