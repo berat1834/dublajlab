@@ -62,7 +62,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
 
     {token ? (
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.primary, pressed && styles.pressed]} onPress={() => router.navigate('/(tabs)/library')}>
-        <Feather name="folder" size={17} color={theme.background} /><Text style={styles.primaryText}>Kütüphanemde aç ve yayınla</Text>
+        <Feather name="folder" size={17} color={theme.background} /><Text style={styles.primaryText}>Kütüphanem’de aç</Text>
       </Pressable>
     ) : (
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.share, pressed && styles.pressed]} onPress={() => router.navigate('/account')}>
@@ -75,11 +75,11 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       <Text style={styles.shareText}>{sharing ? 'Hazırlanıyor…' : 'Paylaş'}</Text>
     </Pressable>
 
+    {token ? <Text style={styles.description}>Bağlantıyla paylaşmak için Kütüphanem’de herkese aç.</Text> : null}
     <View style={styles.grid}>
       {/* A member's dub is private: its video link opens only for its owner, so members
           share the file or publish it in the library; only guests get the link. */}
-      {token ? <Text style={styles.description}>Paylaşmak için Kütüphanem’de herkese aç.</Text> : null}
-    {!token ? <>
+      {!token ? <>
         <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.copy, pressed && styles.pressed]} onPress={() => void copyLink()}>
           <Feather name="link" size={14} color={theme.text} /><Text style={[styles.cellText, { color: theme.text }]}>Bağlantıyı kopyala</Text>
         </Pressable>

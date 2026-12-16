@@ -122,7 +122,7 @@ export default function MembershipScreen() {
                       requiresOnline
                       onPress={() => void startCheckout()}
                     />
-                  ) : user?.membership_tier === 'free' ? (
+                  ) : !isVip && user?.membership_tier === 'free' ? (
                     <Text style={styles.current}>Mevcut planın</Text>
                   ) : null}
                 </View>
