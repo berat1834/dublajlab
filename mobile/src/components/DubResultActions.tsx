@@ -18,10 +18,12 @@ type Props = {
   hasVip?: boolean;
   onRetrySame: () => void;
   onNewVideo: () => void;
+  /** What "start again" means here: another scene, or another video of your own. */
+  newVideoLabel?: string;
 };
 
 /** Post-export action panel, mirroring the website's "Sırada ne var?" block. */
-export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetrySame, onNewVideo }: Props) {
+export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetrySame, onNewVideo, newVideoLabel = 'Yeni video' }: Props) {
   const { beta } = useBeta();
   const [sharing, setSharing] = useState(false);
   const outputUrl = absoluteApiUrl(downloadUrl);
@@ -43,7 +45,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
   const copyLink = useCallback(async () => {
     try {
       await Clipboard.setStringAsync(outputUrl);
-      Alert.alert('Bağlantı kopyalandı!');
+      Alert.alert('Bağlantı kopyalandı.');
     } catch {
       Alert.alert('İşlem başarısız', 'Bağlantı kopyalanamadı.');
     }
@@ -56,7 +58,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
 
   return <View style={styles.panel}>
     <Text style={styles.title}>Sırada ne var?</Text>
-    <Text style={styles.description}>Sonucu indirebilir, sosyal medyada paylaşabilir veya yeni projeye başlayabilirsin.</Text>
+    <Text style={styles.description}>Videoyu indirebilir, sosyal medyada paylaşabilir ya da yeni bir dublaja başlayabilirsin.</Text>
 
     {token ? (
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.primary, pressed && styles.pressed]} onPress={() => router.navigate('/(tabs)/library')}>
@@ -76,7 +78,8 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
     <View style={styles.grid}>
       {/* A member's dub is private: its video link opens only for its owner, so members
           share the file or publish it in the library; only guests get the link. */}
-      {!token ? <>
+      {token ? <Text style={styles.description}>Paylaşmak için Kütüphanem’de herkese aç.</Text> : null}
+    {!token ? <>
         <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.copy, pressed && styles.pressed]} onPress={() => void copyLink()}>
           <Feather name="link" size={14} color={theme.text} /><Text style={[styles.cellText, { color: theme.text }]}>Bağlantıyı kopyala</Text>
         </Pressable>
@@ -96,7 +99,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       <View style={styles.vip}>
         <View style={styles.vipCopy}>
           <Text style={styles.vipTitle}>VIP ile daha fazlası</Text>
-          <Text style={styles.vipDesc}>Filigransız ve 1080p kalitesinde video oluştur.</Text>
+          <Text style={styles.vipDesc}>Filigransız, 1080p kalitede video al.</Text>
         </View>
         <Pressable accessibilityRole="button" style={({ pressed }) => [styles.vipButton, pressed && styles.pressed]} onPress={() => router.push('/membership')}>
           <Text style={styles.vipButtonText}>Geçiş Yap</Text>
@@ -109,7 +112,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
         <Feather name="refresh-cw" size={13} color="#d4d4d8" /><Text style={[styles.smallText, { color: '#d4d4d8' }]}>Aynı video ile dene</Text>
       </Pressable>
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cell, styles.ghost, pressed && styles.pressed]} onPress={onNewVideo}>
-        <Feather name="rotate-ccw" size={13} color={theme.muted} /><Text style={[styles.smallText, { color: theme.muted }]}>Yeni video</Text>
+        <Feather name="rotate-ccw" size={13} color={theme.muted} /><Text style={[styles.smallText, { color: theme.muted }]}>{newVideoLabel}</Text>
       </Pressable>
     </View>
   </View>;

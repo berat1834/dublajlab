@@ -110,8 +110,8 @@ export default function CommunityScreen() {
           <EmptyState
             loading={loading}
             icon="musical-notes-outline"
-            title={error ? 'Dublajlar yüklenemedi' : 'İlk dublajı sen yayınla'}
-            message={error || 'Toplulukta henüz yayınlanmış bir dublaj yok. Bir sahne seçip kayda başlayabilirsin.'}
+            title={error ? 'Dublajlar yüklenemedi' : 'İlk dublajı sen paylaş'}
+            message={error || 'Dublajlar sayfasında henüz yayınlanmış bir video yok. Bir dublaj yapıp Kütüphanem’den herkese açık yapabilirsin.'}
             actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'}
             onAction={error ? () => void loadDubs() : () => router.navigate('/')}
           />

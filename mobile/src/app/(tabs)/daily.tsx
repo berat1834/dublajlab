@@ -10,16 +10,16 @@ import { api } from '@/lib/api';
 import type { EngagementProgress } from '@/types';
 
 const taskLabels: Record<string, string> = {
-  complete_dub: 'Bir dublaj tamamla',
-  explore_scenes: 'İki farklı sahne keşfet',
-  give_feedback: 'Topluluğa yorum yap',
+  complete_dub: 'Bugün bir dublaj tamamla',
+  explore_scenes: 'İki farklı hazır sahneyi tamamla',
+  give_feedback: 'Bir dublaja yorum yaz',
 };
 
 const achievementLabels: Record<string, string> = {
-  first_dub: 'İlk dublaj',
-  scene_explorer: 'Sahne kaşifi',
-  helpful_voice: 'Yardımsever ses',
-  three_day_streak: 'Üç günlük seri',
+  first_dub: 'İlk Dublaj',
+  scene_explorer: 'Sahne Gezgini',
+  helpful_voice: 'Yararlı Ses',
+  three_day_streak: 'Üç Günlük Seri',
 };
 
 export default function DailyScreen() {
@@ -53,7 +53,7 @@ export default function DailyScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void loadProgress()} tintColor={theme.green} />}>
-        <BrandHeader eyebrow="Günlük" title="Her gün biraz daha iyi" />
+        <BrandHeader eyebrow="Görevler" title="Her gün biraz daha iyi" />
         <WeeklyDubCard token={token} />
         {user && progress ? (
           <>
@@ -75,13 +75,13 @@ export default function DailyScreen() {
                 </View>
               ))}
               <View style={styles.bonus}>
-                <Text style={styles.bonusTitle}>Günün tamamlanma bonusu</Text>
-                <Text style={styles.copy}>{progress.all_tasks_completed ? 'Bugünkü tüm görevler tamamlandı.' : 'Tüm günlük görevleri bitirerek ek puan kazan.'}</Text>
+                <Text style={styles.bonusTitle}>Tam gün ödülü</Text>
+                <Text style={styles.copy}>{progress.all_tasks_completed ? 'Bugünkü tüm görevler tamamlandı.' : 'Üç görevi de tamamla, ek puan kazan.'}</Text>
                 <Text style={styles.bonusXp}>+{progress.daily_bonus_xp ?? 100} puan</Text>
               </View>
             </View>
             <View style={styles.panel}>
-              <Text style={styles.sectionTitle}>Başarımlar</Text>
+              <Text style={styles.sectionTitle}>Başarımlarım</Text>
               {(progress.achievements ?? []).map((achievement) => (
                 <View key={achievement.key} style={styles.row}>
                   <Text style={[styles.mark, achievement.unlocked && styles.complete]}>{achievement.unlocked ? '★' : '◇'}</Text>

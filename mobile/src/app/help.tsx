@@ -15,7 +15,7 @@ export default function HelpScreen() {
     <Screen>
       <BackBar fallback="/(tabs)/account" />
       <ScrollView contentContainerStyle={styles.content}>
-        <BrandHeader eyebrow="Yardım" title="Nasıl kullanılır?" />
+        <BrandHeader eyebrow="Yardım" title="Nasıl Kullanılır?" />
         {steps.map((step) => (
           <View key={step.title} style={styles.step}>
             <Text style={styles.stepTitle}>{step.title}</Text>
@@ -26,7 +26,7 @@ export default function HelpScreen() {
           <Text style={styles.noticeTitle}>Etik ve telif bilinci</Text>
           <Text style={styles.copy}>Yalnızca kullanma hakkına sahip olduğun içerikleri yükle. Gerçek kişileri taklit eden, yanıltıcı, rıza dışı veya kişisel verileri ihlal eden içerikleri oluşturma ya da paylaşma. Uygunsuz bir topluluk içeriğini bildir.</Text>
         </View>
-        <ActionButton label="Dublaj stüdyosuna git" onPress={() => router.push('/upload')} />
+        <ActionButton label="Stüdyoya git" onPress={() => router.push('/upload')} />
         <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'contact' } })} style={styles.contact}>
           <Text style={styles.contactText}>Destek ve iletişim</Text>
         </Pressable>

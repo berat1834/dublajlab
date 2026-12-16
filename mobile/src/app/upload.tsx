@@ -346,7 +346,7 @@ export default function UploadStudioScreen() {
       setJob(next);
       for (let attempt = 0; attempt < 200 && !['completed', 'failed'].includes(next.status); attempt += 1) { await wait(1500); const jobId = next.job_id; next = await checkJobWithRetry(() => api.job(jobId), wait, undefined, () => !alive.current); if (!alive.current) return; setJob(next); setBusy(next.message); }
       if (next.status === 'failed') throw new Error(next.error || next.message);
-      if (next.status !== 'completed') throw new Error('İşlem bekleme süresini aştı.');
+      if (next.status !== 'completed') throw new Error('Video beklenenden uzun sürüyor. Birkaç dakika sonra tekrar dene.');
       setLastCompletedSignature(currentSignature);
       setBusy(''); await notifyDubReady('Kendi videon');
       requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
@@ -354,7 +354,7 @@ export default function UploadStudioScreen() {
   }, [currentSignature, isOnline, lines, mode, options, ready, recordings, token, upload, voiceStyle]);
 
   return <Screen><BackBar label="Sahneler" /><ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-    <BrandHeader eyebrow="Özel proje" title="Kendi videonu dublajla" />
+    <BrandHeader eyebrow="Stüdyo" title="Kendi videonu dublajla" />
     {!localUri ? <View style={styles.picker}>
       <Text style={styles.pickerCopy}>MP4, MOV veya WebM videonu seç ya da uygulama içinde çek.</Text>
       <View style={styles.ethics}>
@@ -397,7 +397,7 @@ export default function UploadStudioScreen() {
           <Ionicons name="refresh" size={17} color={theme.danger} /><Text style={[styles.projectButtonText, { color: theme.danger }]}>Sıfırla</Text>
         </Pressable>
       </View>
-      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} disabled={editingLocked} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} disabled={editingLocked} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} disabled={editingLocked} onPress={() => { if (!canUseAi) { if (beta) Alert.alert('Giriş gerekli', `AI ses beta süresince ücretsiz. Günde ${dailyAiLimit} video için Hesabım sekmesinden giriş yap.`); else Alert.alert('VIP gerekli', 'AI ses için giriş yapmış aktif VIP hesabı gerekir.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>{beta ? 'AI ses' : 'AI ses · VIP'}</Text></Pressable></View>
+      <Text style={styles.heading}>Ses yöntemi</Text><View style={styles.row}><Pressable style={[styles.choice, mode === 'recording' && styles.active]} disabled={editingLocked} onPress={() => setMode('recording')}><Text style={styles.choiceText}>Kendi sesim</Text></Pressable><Pressable style={[styles.choice, mode === 'subtitles' && styles.active]} disabled={editingLocked} onPress={() => { setMode('subtitles'); setOptions((current) => ({ ...current, muteOriginalAudio: false, burnSubtitles: true, applyLipSync: false })); }}><Text style={styles.choiceText}>Sadece altyazı</Text></Pressable><Pressable style={[styles.choice, mode === 'ai' && styles.active]} disabled={editingLocked} onPress={() => { if (!canUseAi) { if (beta) Alert.alert('Giriş gerekli', `AI ses beta süresince ücretsiz. Günde ${dailyAiLimit} video için Hesabım sekmesinden giriş yap.`); else Alert.alert('VIP gerekli', 'AI sesle dublaj VIP üyelere özel.'); return; } setMode('ai'); }}><Text style={styles.choiceText}>{beta ? 'AI ses' : 'AI ses · VIP'}</Text></Pressable></View>
       {mode === 'ai' ? <><View style={styles.voiceGrid}>{([
         ['announcer', 'Spiker'],
         ['robot', 'Robot'],
@@ -406,7 +406,7 @@ export default function UploadStudioScreen() {
         ['energetic', 'Enerjik'],
       ] as [VoiceStyle, string][]).map(([styleId, label]) => <VoiceChoice key={styleId} styleId={styleId} label={label} selected={voiceStyle === styleId} onSelect={() => setVoiceStyle(styleId)} />)}</View>
         <Text style={styles.aiHint}>İpucu: Repliği <Text style={styles.aiHintStrong}>Sincap: Bugün bu kelebek benim!</Text> gibi yazarsan her karakter ayrı bir sesle konuşur. <Text style={styles.aiHintStrong}>!</Text> ile biten replik coşkulu, <Text style={styles.aiHintStrong}>?!</Text> ile biten bağırarak okunur. Başa <Text style={styles.aiHintStrong}>[fısıldayarak]</Text>, <Text style={styles.aiHintStrong}>[gülerek]</Text>, <Text style={styles.aiHintStrong}>[öfkeyle]</Text> da ekleyebilirsin.</Text>{beta && !hasVip ? <Text style={styles.aiHint}>{`Beta süresince günde ${dailyAiLimit} AI dublaj ücretsiz. Yazdığın metin, seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.`}</Text> : null}</> : null}
-      <Text style={styles.heading}>Zaman çizelgesi</Text>
+      <Text style={styles.heading}>Replikler</Text>
       {mode === 'recording' ? <DubbingCoachIntro /> : null}
       {lines.map((line, index) => {
         const recordingDuration = takes[line.id]?.seconds ?? 0;
@@ -456,8 +456,8 @@ export default function UploadStudioScreen() {
       <Pressable accessibilityRole="button" style={[styles.autoPlace, editingLocked && styles.buttonDisabled]} disabled={editingLocked} onPress={() => void autoPlace()}>
         <Ionicons name="color-wand-outline" size={22} color={theme.purple} />
         <View style={styles.autoPlaceBody}>
-          <Text style={styles.autoPlaceTitle}>{placing ? 'Yerleştiriliyor…' : 'Otomatik yerleştir'}</Text>
-          <Text style={styles.autoPlaceHint}>{hasVip ? 'Yapay zekâ videoyu inceler, replikleri uygun anlara koyar. Analiz için ElevenLabs ve Google Gemini kullanılır.' : `Replikleri uzunluklarına göre videoya yayar.${beta ? ' Sonra ince ayar yapabilirsin.' : ' VIP hesapta videoyu yapay zekâ inceler.'}`}</Text>
+          <Text style={styles.autoPlaceTitle}>{placing ? 'Yerleştiriliyor…' : hasVip ? 'Otomatik yerleştir' : 'Uzunluğa göre yerleştir'}</Text>
+          <Text style={styles.autoPlaceHint}>{hasVip ? 'Yapay zekâ videoyu inceler, replikleri uygun anlara koyar. Analiz için ElevenLabs ve Google Gemini kullanılır.' : 'Replikleri uzunluklarına göre videoya yayar. Sonra ince ayar yapabilirsin.'}</Text>
         </View>
       </Pressable>
       {placing ? <Pressable accessibilityRole="button" style={styles.cancelPlace} onPress={() => placementRef.current?.abort()}>

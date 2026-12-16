@@ -80,7 +80,7 @@ export default function ScenesScreen() {
               accessibilityLabel="Sahne ara"
               value={query}
               onChangeText={setQuery}
-              placeholder="Sahne veya kategori ara"
+              placeholder="Sahne ara…"
               placeholderTextColor={theme.muted}
               style={styles.search}
             />

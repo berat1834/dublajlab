@@ -68,7 +68,7 @@ export default function DubDetailScreen() {
       await api.reportDub(dub.project_id, reportReason, reportDetails.trim() || undefined, token);
       setReportVisible(false);
       setReportDetails('');
-      Alert.alert('Teşekkürler', 'Bildirimin moderasyona gönderildi.');
+      Alert.alert('Teşekkürler', 'Bildirimin alındı. En kısa sürede inceleyeceğiz.');
     } catch (reason) {
       Alert.alert('Gönderilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.');
     } finally {
@@ -109,7 +109,7 @@ export default function DubDetailScreen() {
         ))}
         <TextInput value={reportDetails} onChangeText={setReportDetails} maxLength={1000} multiline placeholder="İstersen ayrıntı ekle" placeholderTextColor={theme.muted} style={styles.input} />
         <Pressable disabled={reporting} onPress={() => void submitReport()} style={[styles.submitReport, reporting && styles.disabled]}>
-          {reporting ? <ActivityIndicator color={theme.background} /> : <Text style={styles.submitText}>Bildirimi gönder</Text>}
+          {reporting ? <ActivityIndicator color={theme.background} /> : <Text style={styles.submitText}>Bildir</Text>}
         </Pressable>
         <Pressable disabled={reporting} onPress={() => setReportVisible(false)} style={styles.cancelReport}><Text style={styles.cancelText}>Vazgeç</Text></Pressable>
       </ScrollView>

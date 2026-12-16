@@ -11,9 +11,9 @@ import type { EngagementProgress } from '@/types';
 import { useBeta } from '@/lib/use-beta';
 
 const taskLabels: Record<string, string> = {
-  complete_dub: 'Bir dublaj tamamla',
-  explore_scenes: 'Sahneleri keşfet',
-  give_feedback: 'Topluluğa katkı ver',
+  complete_dub: 'Bugün bir dublaj tamamla',
+  explore_scenes: 'İki farklı hazır sahneyi tamamla',
+  give_feedback: 'Bir dublaja yorum yaz',
 };
 
 const discordAuthEnabled = process.env.EXPO_PUBLIC_DISCORD_AUTH_ENABLED === 'true';
@@ -409,8 +409,8 @@ export default function AccountScreen() {
             ) : null}
             <View style={styles.panel}>
               <Text style={styles.sectionTitle}>Gizlilik</Text>
-              <Text style={styles.copy}>Hesap gizleme seçeneği web’de henüz kullanıma açık değil. Paylaştığın dublajların görünürlüğünü Kütüphanem’den yönetebilirsin.</Text>
-              <Pressable onPress={() => router.navigate('/library')}><Text style={styles.supportLink}>Kütüphanemi aç</Text></Pressable>
+              <Text style={styles.copy}>Paylaştığın dublajları Kütüphanem’den herkese açabilir ya da gizleyebilirsin.</Text>
+              <Pressable onPress={() => router.navigate('/library')}><Text style={styles.supportLink}>Kütüphanem’e git</Text></Pressable>
             </View>
             <Text style={styles.sectionTitle}>Günlük görevler · %{completionPercent}</Text>
             {progress?.tasks.map((task) => (
@@ -424,7 +424,7 @@ export default function AccountScreen() {
             ))}
             <View style={styles.dangerPanel}>
               <Text style={styles.dangerTitle}>Hesabı sil</Text>
-              <Text style={styles.dangerCopy}>Hesap erişimini ve profilini kalıcı olarak kapatır. Projelerin, çıktı videoların ve ilişkili topluluk verilerin silinir. Ödeme ve işlem kayıtları muhasebe yükümlülükleri nedeniyle saklanabilir. Bu işlem geri alınamaz.</Text>
+              <Text style={styles.dangerCopy}>Hesap erişimini ve profilini kalıcı olarak kapatır. Dublajların ve onlara gelen beğeni ve yorumlar silinir. Ödeme ve işlem kayıtları muhasebe yükümlülükleri nedeniyle saklanabilir. Bu işlem geri alınamaz.</Text>
               {!showDeleteConfirm ? (
                 <Pressable onPress={() => setShowDeleteConfirm(true)} style={styles.dangerButton}>
                   <Text style={styles.dangerButtonText}>Hesabımı kalıcı olarak sil</Text>
@@ -462,7 +462,7 @@ export default function AccountScreen() {
           <Text style={styles.sectionTitle}>Diğer bölümler</Text>
           <Pressable onPress={() => router.navigate('/daily')} style={styles.navRow}><Text style={styles.navText}>Haftanın Dublajı, görevler ve başarımlar</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push('/coach-history' as Href)} style={styles.navRow}><Text style={styles.navText}>Dublaj Koçu · denemelerim ve gelişimim</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push('/help')} style={styles.navRow}><Text style={styles.navText}>Nasıl kullanılır? · Yardım</Text><Text style={styles.chevron}>›</Text></Pressable>
+          <Pressable onPress={() => router.push('/help')} style={styles.navRow}><Text style={styles.navText}>Nasıl Kullanılır?</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Text style={styles.legalLabel}>Bilgi ve yasal metinler</Text>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'about' } })} style={styles.navRow}><Text style={styles.navText}>Hakkımızda</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'contact' } })} style={styles.navRow}><Text style={styles.navText}>İletişim ve destek</Text><Text style={styles.chevron}>›</Text></Pressable>

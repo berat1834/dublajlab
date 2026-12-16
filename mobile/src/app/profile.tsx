@@ -47,7 +47,7 @@ export default function ProfileScreen() {
           <Text style={styles.previewCopy}>
             Yaptığın dublajlar Kütüphanem’de saklanır. Oradan izleyebilir, indirebilir ve herkese açabilirsin.
           </Text>
-          <ActionButton label="Dublaj kütüphanem" onPress={() => router.navigate('/library')} />
+          <ActionButton label="Kütüphanem" onPress={() => router.navigate('/library')} />
         </View>
         <ActionButton label="Profili düzenle" onPress={() => router.back()} />
       </View>

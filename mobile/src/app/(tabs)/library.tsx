@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Sharing from 'expo-sharing';
@@ -7,7 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
-import { api, videoSource } from '@/lib/api';
+import { api, videoSource, WEB_BASE_URL } from '@/lib/api';
 import type { DubbingExport, DubbingProject } from '@/types';
 
 function ProjectVideo({ uri, token }: { uri: string; token: string }) {
@@ -31,7 +31,7 @@ export default function LibraryScreen() {
     try {
       const [nextProjects, nextExports] = await Promise.all([api.projects(token), api.exports(token)]);
       setProjects(nextProjects); setExports(nextExports);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Kütüphane yüklenemedi.'); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Dublajların şu an yüklenemedi. Dublajların silinmedi; bağlantını kontrol edip tekrar dene.'); }
     finally { setLoading(false); }
   }, [token]);
 
@@ -48,15 +48,15 @@ export default function LibraryScreen() {
       try {
         const updated = await api.updateProject(project.id, { visibility }, token);
         setProjects((current) => current.map((item) => item.id === updated.id ? updated : item));
-      } catch (reason) { Alert.alert('Yayın durumu değişmedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
+      } catch (reason) { Alert.alert('Değişiklik kaydedilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
     };
     if (visibility === 'public') {
       Alert.alert(
-        'Herkese açık yayınla?',
-        'Bu video toplulukta herkes tarafından görülebilir. Yalnızca paylaşma hakkına sahip olduğun içerikleri yayınla.',
+        'Herkese açılsın mı?',
+        'Dublajlar sayfasında herkes izleyebilir ve bağlantısını paylaşabilir. Yalnızca paylaşma hakkın olan videoları aç.',
         [
           { text: 'Vazgeç', style: 'cancel' },
-          { text: 'Yayınla', onPress: () => void publish() },
+          { text: 'Herkese aç', onPress: () => void publish() },
         ],
       );
       return;
@@ -66,11 +66,11 @@ export default function LibraryScreen() {
 
   const remove = useCallback((project: DubbingProject) => {
     if (!token) return;
-    Alert.alert('Projeyi sil', 'Video ve proje kalıcı olarak silinecek. Devam edilsin mi?', [
+    Alert.alert('Dublajı sil', 'Bu dublajı silmek istediğine emin misin? Bu işlem geri alınamaz.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Sil', style: 'destructive', onPress: async () => {
         try { await api.deleteProject(project.id, token); setProjects((current) => current.filter((item) => item.id !== project.id)); }
-        catch (reason) { Alert.alert('Silinemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
+        catch (reason) { Alert.alert('Dublaj silinemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
       } },
     ]);
   }, [token]);
@@ -89,7 +89,7 @@ export default function LibraryScreen() {
     }
   }, [token]);
 
-  if (!user) return <Screen><EmptyState loading={false} icon="lock-closed-outline" title="Kütüphane için giriş yap" message="Kaydedilen videoların, yayın ayarların ve indirmelerin hesabına bağlıdır." actionLabel="Hesabıma git" onAction={() => router.navigate('/account')} /></Screen>;
+  if (!user) return <Screen><EmptyState loading={false} icon="lock-closed-outline" title="Kütüphanem için giriş yap" message="Dublajların hesabında saklanır. Görmek için giriş yap." actionLabel="Hesabıma git" onAction={() => router.navigate('/account')} /></Screen>;
 
   return (
     <Screen>
@@ -98,22 +98,25 @@ export default function LibraryScreen() {
         keyExtractor={(item) => item.id}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={theme.green} />}
         contentContainerStyle={styles.content}
-        ListHeaderComponent={<><BrandHeader eyebrow="Projelerim" title="Dublaj kütüphanem" /><Text style={styles.retentionNotice}>Dışa aktarılan videolar kalıcı olmayabilir. Her projenin kesin saklama sonu aşağıda gösterilir.</Text></>}
-        ListEmptyComponent={<EmptyState loading={loading} icon={error ? 'cloud-offline-outline' : 'film-outline'} title={error ? 'Kütüphane açılamadı' : 'Henüz projen yok'} message={error || 'Bir sahne seçip ilk dublajını oluştur.'} actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'} onAction={error ? () => void load() : () => router.navigate('/')} />}
+        ListHeaderComponent={<><BrandHeader eyebrow="Dublajlarım" title="Kütüphanem" /><Text style={styles.retentionNotice}>Yaptığın dublajlar burada saklanır. Her dublajın silineceği tarih altında yazar.</Text></>}
+        ListEmptyComponent={<EmptyState loading={loading} icon={error ? 'cloud-offline-outline' : 'film-outline'} title={error ? 'Dublajların yüklenemedi' : 'Henüz dublajın yok'} message={error || 'Bir sahne seçip ilk dublajını oluştur.'} actionLabel={error ? 'Tekrar dene' : 'Sahnelere git'} onAction={error ? () => void load() : () => router.navigate('/')} />}
         renderItem={({ item }) => {
           const output = exportsByProject.get(item.id);
           const playable = output?.download_url || null;
           const isExpanded = expanded === item.id;
           const retentionLabel = output?.retention_expires_at
-            ? `Şu tarihe kadar saklanır: ${new Date(output.retention_expires_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })}`
+            ? `${new Date(output.retention_expires_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })} tarihine kadar saklanır.`
             : output ? 'Saklama sonu belirtilmemiş.' : 'Video dosyası mevcut değil veya saklama süresi dolmuş.';
-          const statusLabel = item.status === 'completed' ? 'Tamamlandı' : item.status === 'processing' || item.status === 'queued' ? 'İşleniyor' : item.status === 'failed' ? 'Başarısız' : item.status;
+          // A dub hidden after a report is not on the Dubs page, whatever its visibility says.
+          const isListed = item.visibility === 'public' && item.moderation_status === 'visible';
+          const visibilityLabel = item.moderation_status !== 'visible' ? 'İnceleme sonucu gizlendi' : isListed ? 'Herkese açık' : 'Sadece sen görürsün';
+          const statusLabel = item.status === 'completed' ? 'Tamamlandı' : item.status === 'processing' || item.status === 'queued' ? 'Hazırlanıyor…' : item.status === 'failed' ? 'Başarısız' : item.status;
           return <View style={styles.card}>
-            <View style={styles.row}><View style={styles.flex}><Text style={styles.title}>{item.title}</Text><Text style={styles.meta}>{statusLabel} · {item.source_type === 'template' ? 'Hazır sahne' : 'Yüklenen video'}</Text></View><Text style={item.visibility === 'public' ? styles.public : styles.private}>{item.visibility === 'public' ? 'Herkese açık' : 'Gizli'}</Text></View>
+            <View style={styles.row}><View style={styles.flex}><Text style={styles.title}>{item.title}</Text><Text style={styles.meta}>{statusLabel} · {item.source_type === 'template' ? 'Hazır sahne' : 'Yüklenen video'}</Text></View><Text style={isListed ? styles.public : styles.private}>{visibilityLabel}</Text></View>
             <Text style={styles.meta}>{new Date(item.created_at).toLocaleDateString('tr-TR', { dateStyle: 'medium' })}</Text>
             {item.moderation_status !== 'visible' ? (
               <Pressable onPress={() => void Linking.openURL(`mailto:destek@dublajlab.com.tr?subject=${encodeURIComponent(`İçerik incelemesi ${item.id}`)}`)}>
-                <Text style={styles.moderationNotice}>Bu proje inceleme sırasında topluluktan gizlendi. Yeniden inceleme için destek ekibine yaz.</Text>
+                <Text style={styles.moderationNotice}>Bu dublaj inceleme sırasında topluluktan gizlendi. Yeniden inceleme için destek ekibine yaz.</Text>
               </Pressable>
             ) : null}
             {playable && isExpanded && token ? <ProjectVideo uri={playable} token={token} /> : null}
@@ -121,8 +124,10 @@ export default function LibraryScreen() {
             {!playable && item.status === 'completed' ? <Text style={styles.warning}>Video saklama süresi dolmuş veya dosya artık mevcut değil.</Text> : null}
             <View style={styles.actions}>
               {playable ? <Pressable style={styles.smallButton} onPress={() => setExpanded(isExpanded ? null : item.id)}><Text style={styles.smallText}>{isExpanded ? 'Kapat' : 'Oynat'}</Text></Pressable> : null}
-              {output?.download_url ? <Pressable disabled={downloadingId === item.id} style={styles.smallButton} onPress={() => void downloadAndShare(item, output)}><Text style={styles.smallText}>{downloadingId === item.id ? 'Hazırlanıyor…' : 'İndir / paylaş'}</Text></Pressable> : null}
-              {playable ? <Pressable style={styles.smallButton} onPress={() => void toggleVisibility(item)}><Text style={styles.smallText}>{item.visibility === 'public' ? 'Gizle' : 'Yayınla'}</Text></Pressable> : null}
+              {output?.download_url ? <Pressable disabled={downloadingId === item.id} style={styles.smallButton} onPress={() => void downloadAndShare(item, output)}><Text style={styles.smallText}>{downloadingId === item.id ? 'Hazırlanıyor…' : 'İndir'}</Text></Pressable> : null}
+              {playable && item.moderation_status === 'visible' ? <Pressable style={styles.smallButton} onPress={() => void toggleVisibility(item)}><Text style={styles.smallText}>{item.visibility === 'public' ? 'Gizle' : 'Herkese aç'}</Text></Pressable> : null}
+              {/* Like the web: a public dub is shared as its Dubs page, which anyone can open. */}
+              {isListed ? <Pressable style={styles.smallButton} onPress={() => void Share.share({ message: `${WEB_BASE_URL}/dublajlar?dub=${encodeURIComponent(item.id)}` })}><Text style={styles.smallText}>Paylaş</Text></Pressable> : null}
               <Pressable style={[styles.smallButton, styles.delete]} onPress={() => remove(item)}><Text style={styles.deleteText}>Sil</Text></Pressable>
             </View>
           </View>;

@@ -111,15 +111,14 @@ export default function MembershipScreen() {
                 <View key={plan.id} style={[styles.card, isVip && styles.vipCard]}>
                   <Text style={styles.planName}>{plan.name}</Text>
                   <Text style={styles.price}>{formatPrice(plan)}</Text>
-                  <Text style={styles.feature}>MP4 dışa aktarma: {plan.max_export_resolution}</Text>
-                  <Text style={styles.feature}>Kendi videosunu yükleme ve mikrofon: Dahil</Text>
+                  <Text style={styles.feature}>Video kalitesi: {plan.max_export_resolution}</Text>
+                  <Text style={styles.feature}>Kendi videonu yükleme ve mikrofon: Dahil</Text>
                   <Text style={styles.feature}>AI ses: {plan.ai_voice ? 'Dahil' : 'Kilitli'}</Text>
                   {active ? (
                     <Text style={styles.active}>✓ VIP üyeliğin aktif</Text>
-                  ) : isVip ? (
+                  ) : isVip && mobileCheckoutEnabled ? (
                     <ActionButton
-                      label={mobileCheckoutEnabled ? 'VIP satın al' : 'Mobil satın alma yakında'}
-                      disabled={!mobileCheckoutEnabled}
+                      label="VIP satın al"
                       requiresOnline
                       onPress={() => void startCheckout()}
                     />
@@ -130,10 +129,10 @@ export default function MembershipScreen() {
               );
             })}
             <View style={styles.note}>
-              <Text style={styles.noteTitle}>{mobileCheckoutEnabled ? 'Güvenli ödeme' : 'Mobil ödeme durumu'}</Text>
+              <Text style={styles.noteTitle}>{mobileCheckoutEnabled ? 'Güvenli ödeme' : 'Satın alma'}</Text>
               <Text style={styles.noteText}>{mobileCheckoutEnabled
                 ? 'Ödeme sağlayıcısının güvenli sayfası açılır; kart bilgilerin DublajLab uygulamasında saklanmaz.'
-                : 'Yasal satış metinleri ve mobil ödeme akışı tamamlanana kadar uygulama içinden satın alma kapalıdır.'}</Text>
+                : 'VIP şu an uygulamadan satın alınamıyor.'}</Text>
             </View>
             {user ? (
               <Pressable disabled={refreshing} onPress={() => void refreshMembership()} style={styles.refresh}>

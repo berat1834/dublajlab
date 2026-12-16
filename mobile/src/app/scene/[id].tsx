@@ -187,7 +187,7 @@ export default function SceneStudioScreen() {
   const allRecorded = Boolean(template?.lines.length && recordedCount === template.lines.length);
   useDraftGuard(
     Boolean(busyMessage) || (job?.status !== 'completed' && Object.keys(recordings).length > 0),
-    busyMessage ? 'İşlem sürüyor. Çıkarsan sonucunu burada göremezsin.' : 'Ses kayıtların silinir.',
+    busyMessage ? 'Dublajın hâlâ hazırlanıyor. Çıkarsan sonucu burada göremezsin; hazır olunca Kütüphanem’de bulursun.' : 'Ses kayıtların silinir.',
   );
   const canUseAi = Boolean(token) && (Boolean(user?.has_active_vip) || beta);
   const canExport = mode === 'ai' ? canUseAi : mode === 'subtitles' ? true : allRecorded;
@@ -196,7 +196,7 @@ export default function SceneStudioScreen() {
     if (!token) { Alert.alert('Giriş gerekli', beta ? `AI ses beta süresince ücretsiz. Günde ${dailyAiLimit} video için Hesabım sekmesinden giriş yap.` : 'AI ses modu hesabına bağlıdır.', [{ text: 'Tamam' }]); return; }
     if (beta) { setMode('ai'); return; }
     const refreshed = await refreshUser();
-    if (!refreshed?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses ve lip-sync yalnızca aktif VIP üyelikte kullanılabilir.'); return; }
+    if (!refreshed?.has_active_vip) { Alert.alert('VIP gerekli', 'AI ses ve dudak senkronu yalnızca VIP üyelere açık.'); return; }
     setMode('ai');
   }, [beta, dailyAiLimit, refreshUser, token]);
 
@@ -311,7 +311,7 @@ export default function SceneStudioScreen() {
         setJob(nextJob);
         setBusyMessage(nextJob.message || 'Dublaj işleniyor…');
       }
-      if (nextJob.status !== 'completed') throw new Error('İşlem bekleme süresini aştı.');
+      if (nextJob.status !== 'completed') throw new Error('Video beklenenden uzun sürüyor. Birkaç dakika sonra tekrar dene.');
       setBusyMessage('');
       await notifyDubReady(template.title);
       requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
@@ -349,6 +349,7 @@ export default function SceneStudioScreen() {
               hasVip={Boolean(user?.has_active_vip)}
               onRetrySame={() => { setJob(null); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
               onNewVideo={() => router.navigate('/(tabs)')}
+              newVideoLabel="Başka sahne seç"
             />
           </View>
         ) : <>
@@ -383,7 +384,7 @@ export default function SceneStudioScreen() {
         {mode === 'ai' ? <View style={styles.voiceGrid}>{voiceStyles.map((item) => <VoiceChoice key={item.id} item={item} selected={voiceStyle === item.id} onSelect={() => setVoiceStyle(item.id)} />)}</View> : null}
         {mode === 'ai' && beta && !user?.has_active_vip ? <Text style={styles.settingHint}>{`Beta süresince günde ${dailyAiLimit} AI dublaj ücretsiz. Replikler, seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.`}</Text> : null}
 
-        {mode === 'recording' ? <><Text style={styles.sectionTitle}>Replik kayıtları</Text><DubbingCoachIntro onOpenHistory={() => router.push('/coach-history' as Href)} /></> : null}
+        {mode === 'recording' ? <><Text style={styles.sectionTitle}>Replikleri seslendir</Text><DubbingCoachIntro onOpenHistory={() => router.push('/coach-history' as Href)} /></> : null}
         {mode === 'recording' ? template.lines.map((line, index) => {
           const isActive = activeLineId === line.id;
           const isCountingDown = isActive && coachSession.phase === 'countdown';
