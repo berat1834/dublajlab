@@ -22,14 +22,15 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
-// Her menü butonunun kendi rengi var. Sınıflar tam yazılır ki Tailwind onları üretsin.
+// Açık sayfanın butonu kendi renginde dolu, diğerleri sade gri. Sınıflar tam yazılır ki Tailwind onları üretsin.
+const IDLE = 'text-zinc-400 hover:bg-white/5 hover:text-white'
 const NAV_COLORS = {
-  play: { idle: 'bg-lime-400/10 text-lime-300 hover:bg-lime-400/20', active: 'bg-lime-400 text-black', icon: 'text-lime-300' },
-  scenes: { idle: 'bg-sky-400/10 text-sky-300 hover:bg-sky-400/20', active: 'bg-sky-400 text-black', icon: 'text-sky-300' },
-  dubs: { idle: 'bg-violet-400/10 text-violet-300 hover:bg-violet-400/20', active: 'bg-violet-400 text-black', icon: 'text-violet-300' },
-  daily: { idle: 'bg-amber-400/10 text-amber-300 hover:bg-amber-400/20', active: 'bg-amber-400 text-black', icon: 'text-amber-300' },
-  library: { idle: 'bg-orange-400/10 text-orange-300 hover:bg-orange-400/20', active: 'bg-orange-400 text-black', icon: 'text-orange-300' },
-  account: { idle: 'bg-white/5 text-zinc-200 hover:bg-white/10', active: 'bg-zinc-200 text-black', icon: 'text-zinc-300' },
+  play: { idle: IDLE, active: 'bg-lime-400 text-black' },
+  scenes: { idle: IDLE, active: 'bg-sky-400 text-black' },
+  dubs: { idle: IDLE, active: 'bg-violet-400 text-black' },
+  daily: { idle: IDLE, active: 'bg-amber-400 text-black' },
+  library: { idle: IDLE, active: 'bg-orange-400 text-black' },
+  account: { idle: IDLE, active: 'bg-zinc-200 text-black' },
 } as const
 
 type NavColorTab = keyof typeof NAV_COLORS
@@ -274,7 +275,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                     <button
                       key={tab}
                       onClick={() => goTo(tab)}
-                      className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-bold transition ${navColor(tab, activeTab)}`}
+                      className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-xs font-bold transition ${navColor(tab, activeTab)} ${activeTab === tab ? '' : 'bg-white/5'}`}
                     >
                       <Icon className="h-4 w-4" />
                       <span className="max-w-full truncate">{label}</span>
@@ -302,7 +303,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                   aria-current={activeTab === tab ? 'page' : undefined}
                   className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-left font-semibold transition ${navColor(tab, activeTab)}`}
                 >
-                  <Icon className={`h-4 w-4 ${activeTab === tab ? '' : NAV_COLORS[tab].icon}`} />
+                  <Icon className={`h-4 w-4 ${activeTab === tab ? '' : 'text-zinc-500'}`} />
                   {label}
                 </button>
               ))}
