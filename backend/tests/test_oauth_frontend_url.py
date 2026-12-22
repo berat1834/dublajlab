@@ -238,3 +238,42 @@ async def test_cancelled_google_sign_in_returns_to_the_login_page(monkeypatch):
     response = await oauth_router.google_callback(RequestStub(), code=None, state=state, db=None)
     assert response.headers["location"] == "https://www.dublajlab.com.tr/giris?oauth_error=cancelled"
     assert "dublajlab_session=" not in response.headers.get("set-cookie", "")
+
+
+@pytest.mark.asyncio
+async def test_mobile_login_code_travels_through_state_and_back(monkeypatch):
+    class RequestStub:
+        @staticmethod
+        def url_for(_name):
+            return "https://api.dublajlab.com.tr/api/auth/google/callback"
+
+    monkeypatch.setattr(oauth_router, "GOOGLE_CLIENT_ID", "google-client-id")
+    code = "Abc_def-1234567890xyz"
+    response = await oauth_router.google_login(
+        RequestStub(), return_to="dublajlab://oauth-callback", app_nonce=code
+    )
+    state = parse_qs(urlparse(response.headers["location"]).query)["state"][0]
+
+    assert oauth_router._state_app_nonce(state) == code
+    redirect = oauth_router._frontend_redirect("dublajlab://oauth-callback", "tok", code)
+    query = parse_qs(urlparse(redirect.headers["location"]).query)
+    assert query == {"token": ["tok"], "app_nonce": [code]}
+
+
+@pytest.mark.parametrize(
+    ("origin", "code"),
+    [
+        ("https://www.dublajlab.com.tr", "Abc_def-1234567890xyz"),  # only for the app
+        ("dublajlab://oauth-callback", "short"),  # too short
+        ("dublajlab://oauth-callback", "has spaces in it 1234567"),  # bad characters
+        ("dublajlab://oauth-callback", None),
+    ],
+)
+def test_mobile_login_code_is_ignored_unless_valid(origin, code):
+    assert oauth_router._mobile_app_nonce(origin, code) is None
+
+
+def test_mobile_login_code_cannot_be_forged_into_state():
+    state = oauth_router._encode_state("dublajlab://oauth-callback", "n", "Abc_def-1234567890xyz")
+    with pytest.raises(HTTPException):
+        oauth_router._state_app_nonce(state.replace(".", "x.", 1))

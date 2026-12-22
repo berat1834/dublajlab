@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 
 from backend.database import get_db
@@ -91,10 +92,23 @@ def get_frontend_url():
             return origin.rstrip("/")
     return origins[0].rstrip("/") if origins else "http://localhost:5173"
 
-def _encode_state(origin: str | None, nonce: str) -> str:
-    payload = json.dumps(
-        {"origin": origin, "nonce": nonce}, separators=(",", ":")
-    ).encode("utf-8")
+# A random code the mobile app makes for each login. The app accepts the returned
+# session only if the same code comes back, so another app cannot open
+# dublajlab://oauth-callback with its own account's token.
+_APP_NONCE_PATTERN = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+
+
+def _mobile_app_nonce(origin: str | None, app_nonce: str | None) -> str | None:
+    if origin != MOBILE_OAUTH_CALLBACK or not app_nonce:
+        return None
+    return app_nonce if _APP_NONCE_PATTERN.fullmatch(app_nonce) else None
+
+
+def _encode_state(origin: str | None, nonce: str, app_nonce: str | None = None) -> str:
+    data: dict[str, str | None] = {"origin": origin, "nonce": nonce}
+    if app_nonce:
+        data["app"] = app_nonce
+    payload = json.dumps(data, separators=(",", ":")).encode("utf-8")
     encoded = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
     signature = hmac.new(
         auth.SECRET_KEY.encode("utf-8"), encoded.encode("ascii"), hashlib.sha256
@@ -102,7 +116,7 @@ def _encode_state(origin: str | None, nonce: str) -> str:
     return f"{encoded}.{signature}"
 
 
-def _decode_state(state: str | None) -> tuple[str | None, str]:
+def _state_payload(state: str | None) -> dict:
     try:
         encoded, signature = (state or "").split(".", 1)
         expected = hmac.new(
@@ -112,6 +126,16 @@ def _decode_state(state: str | None) -> tuple[str | None, str]:
             raise ValueError("invalid signature")
         padding = "=" * (-len(encoded) % 4)
         payload = json.loads(base64.urlsafe_b64decode(encoded + padding))
+        if not isinstance(payload, dict):
+            raise ValueError("invalid payload")
+        return payload
+    except (ValueError, TypeError, json.JSONDecodeError):
+        raise HTTPException(status_code=400, detail="OAuth güvenlik doğrulaması başarısız.")
+
+
+def _decode_state(state: str | None) -> tuple[str | None, str]:
+    payload = _state_payload(state)
+    try:
         nonce = payload.get("nonce")
         if not isinstance(nonce, str) or not nonce:
             raise ValueError("missing nonce")
@@ -120,13 +144,16 @@ def _decode_state(state: str | None) -> tuple[str | None, str]:
         raise HTTPException(status_code=400, detail="OAuth güvenlik doğrulaması başarısız.")
 
 
-def _frontend_redirect(origin: str | None, token: str) -> RedirectResponse:
+def _frontend_redirect(origin: str | None, token: str, app_nonce: str | None = None) -> RedirectResponse:
     frontend_url = origin or get_frontend_url()
     if frontend_url == MOBILE_OAUTH_CALLBACK:
         # Expo Router exposes query parameters reliably on native callback
         # routes. This is a custom app scheme, so the URL is not sent to an
         # intermediary web server.
-        location = f"{MOBILE_OAUTH_CALLBACK}?{urlencode({'token': token})}"
+        query = {"token": token}
+        if app_nonce:
+            query["app_nonce"] = app_nonce
+        location = f"{MOBILE_OAUTH_CALLBACK}?{urlencode(query)}"
     else:
         location = (
             f"{frontend_url}/oauth-callback"
@@ -183,6 +210,11 @@ def _oauth_login_redirect(url: str, nonce: str) -> RedirectResponse:
     return response
 
 
+def _state_app_nonce(state: str | None) -> str | None:
+    value = _state_payload(state).get("app")
+    return value if isinstance(value, str) and _APP_NONCE_PATTERN.fullmatch(value) else None
+
+
 def _verified_callback_origin(request: Request, state: str | None) -> str | None:
     origin, nonce = _decode_state(state)
     cookie_nonce = request.cookies.get(OAUTH_STATE_COOKIE)
@@ -192,7 +224,7 @@ def _verified_callback_origin(request: Request, state: str | None) -> str | None
 
 
 @router.get("/google/login")
-async def google_login(request: Request, return_to: str | None = None):
+async def google_login(request: Request, return_to: str | None = None, app_nonce: str | None = None):
     if not GOOGLE_CLIENT_ID:
         raise HTTPException(status_code=500, detail="Google OAuth yapılandırılmamış.")
     
@@ -207,7 +239,7 @@ async def google_login(request: Request, return_to: str | None = None):
     }
     origin = resolve_return_origin(return_to)
     nonce = secrets.token_urlsafe(32)
-    params["state"] = _encode_state(origin, nonce)
+    params["state"] = _encode_state(origin, nonce, _mobile_app_nonce(origin, app_nonce))
     return _oauth_login_redirect(
         f"https://accounts.google.com/o/oauth2/v2/auth?{urlencode(params)}", nonce
     )
@@ -220,6 +252,7 @@ async def google_callback(
         raise HTTPException(status_code=500, detail="Google OAuth yapılandırılmamış.")
         
     origin = _verified_callback_origin(request, state)
+    app_nonce = _state_app_nonce(state)
     if not code:
         # The user pressed "Cancel" on Google's consent screen.
         return _frontend_failure(origin, "cancelled")
@@ -284,10 +317,10 @@ async def google_callback(
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
     
-    return _frontend_redirect(origin, app_token)
+    return _frontend_redirect(origin, app_token, app_nonce)
 
 @router.get("/discord/login")
-async def discord_login(request: Request, return_to: str | None = None):
+async def discord_login(request: Request, return_to: str | None = None, app_nonce: str | None = None):
     if not config.discord_oauth_enabled():
         raise HTTPException(status_code=503, detail="Discord ile giriş geçici olarak kullanılamıyor.")
     if not DISCORD_CLIENT_ID:
@@ -302,7 +335,7 @@ async def discord_login(request: Request, return_to: str | None = None):
     }
     origin = resolve_return_origin(return_to)
     nonce = secrets.token_urlsafe(32)
-    params["state"] = _encode_state(origin, nonce)
+    params["state"] = _encode_state(origin, nonce, _mobile_app_nonce(origin, app_nonce))
     return _oauth_login_redirect(
         f"https://discord.com/api/oauth2/authorize?{urlencode(params)}", nonce
     )
@@ -317,6 +350,7 @@ async def discord_callback(
         raise HTTPException(status_code=500, detail="Discord OAuth yapılandırılmamış.")
         
     origin = _verified_callback_origin(request, state)
+    app_nonce = _state_app_nonce(state)
     if not code:
         return _frontend_failure(origin, "cancelled")
     redirect_uri = request.url_for("discord_callback")
@@ -382,4 +416,4 @@ async def discord_callback(
         data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
     
-    return _frontend_redirect(origin, app_token)
+    return _frontend_redirect(origin, app_token, app_nonce)

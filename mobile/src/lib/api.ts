@@ -185,7 +185,7 @@ export const api = {
   forgotPassword: (email: string) => request<{ message: string }>('/api/auth/forgot-password', { method: 'POST', body: { email, language: 'TR' } }),
   membershipPlans: () => request<{ plans: MembershipPlan[] }>('/api/membership/plans'),
   checkout: (token: string) => request<{ checkout_url: string }>('/api/payments/checkout?plan=monthly', { method: 'POST', token }),
-  oauthLoginUrl: (provider: 'google' | 'discord') => `${API_BASE_URL}/api/auth/${provider}/login?return_to=${encodeURIComponent(MOBILE_OAUTH_CALLBACK)}`,
+  oauthLoginUrl: (provider: 'google' | 'discord', appNonce: string) => `${API_BASE_URL}/api/auth/${provider}/login?return_to=${encodeURIComponent(MOBILE_OAUTH_CALLBACK)}&app_nonce=${encodeURIComponent(appNonce)}`,
   uploadFile, uploadTemplateVideo, submitRecordings, submitAi, submitSubtitles, suggestTimeline,
   job: (id: string) => request<JobResponse>(`/api/jobs/${encodeURIComponent(id)}`),
 };

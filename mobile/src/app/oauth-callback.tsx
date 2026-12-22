@@ -10,13 +10,14 @@ import { getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
 
 export default function OAuthCallbackScreen() {
   const callbackUrl = Linking.useURL();
-  const { token: routeToken } = useLocalSearchParams<{ token?: string | string[] }>();
+  const { token: routeToken, app_nonce: routeCode } = useLocalSearchParams<{ token?: string | string[]; app_nonce?: string | string[] }>();
   const { completeOAuthCallback } = useAuth();
   const [error, setError] = useState('');
   const [initialUrl, setInitialUrl] = useState<string | null>(null);
   const processedUrl = useRef<string | null>(null);
   const token = Array.isArray(routeToken) ? routeToken[0] : routeToken;
-  const routeUrl = token ? `${MOBILE_OAUTH_CALLBACK}?token=${encodeURIComponent(token)}` : null;
+  const code = Array.isArray(routeCode) ? routeCode[0] : routeCode;
+  const routeUrl = token ? `${MOBILE_OAUTH_CALLBACK}?token=${encodeURIComponent(token)}${code ? `&app_nonce=${encodeURIComponent(code)}` : ''}` : null;
   const oauthUrl = [routeUrl, callbackUrl, initialUrl].find(
     (candidate): candidate is string => Boolean(candidate && getMobileOAuthToken(candidate)),
   ) ?? null;

@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { Alert } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 
 import { useNetwork } from '@/context/NetworkContext';
+import { acceptOAuthCallback, getMobileOAuthCode, startOAuthAttempt } from '@/lib/oauth-attempt';
 import { ApiError, api, getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
 import {
   getStoredToken,
@@ -82,6 +84,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!activeToken) throw new Error('Sosyal giriş yanıtında oturum bilgisi bulunamadı.');
     const existingCompletion = oauthCompletions.current.get(activeToken);
     if (existingCompletion) return existingCompletion;
+    const check = acceptOAuthCallback(getMobileOAuthCode(url));
+    if (check === 'repeat') return;
+    if (check === 'rejected') throw new Error('Bu giriş bu uygulamadan başlatılmadı. Güvenliğin için Hesabım ekranından tekrar giriş yap.');
 
     const completion = finishLogin(activeToken).finally(() => {
       oauthCompletions.current.delete(activeToken);
@@ -92,7 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithProvider = useCallback(async (provider: 'google' | 'discord') => {
     const result = await WebBrowser.openAuthSessionAsync(
-      api.oauthLoginUrl(provider),
+      api.oauthLoginUrl(provider, startOAuthAttempt(Crypto.getRandomBytes)),
       MOBILE_OAUTH_CALLBACK,
     );
     if (result.type !== 'success') return false;
