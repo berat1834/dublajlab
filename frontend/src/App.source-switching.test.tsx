@@ -92,6 +92,8 @@ describe('studio source switching', () => {
       .IS_REACT_ACT_ENVIRONMENT = true
     window.localStorage.setItem('dublajlab-language', 'EN')
     window.sessionStorage.setItem('secured', 'true')
+    // The studio has its own page; the home page is an introduction.
+    window.history.replaceState({}, '', '/studyo')
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)

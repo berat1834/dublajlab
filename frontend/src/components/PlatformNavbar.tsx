@@ -110,7 +110,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
     clearSessionExpiry()
     clearCachedSessionUser()
     if (setCurrentUser) setCurrentUser(null)
-    setActiveTab('play')
+    setActiveTab('home')
     setDropdownOpen(false)
   }
 
@@ -146,7 +146,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
       <nav className="sticky top-0 z-50 border-b border-white/10 glass-panel" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3 sm:h-16 sm:px-6 3xl:max-w-[1600px] 4xl:max-w-[1800px]">
           <div className="flex items-center gap-6 lg:gap-10">
-            <button onClick={() => setActiveTab('play')} className="block shrink-0" aria-label="DublajLab ana sayfa">
+            <button onClick={() => setActiveTab('home')} className="block shrink-0" aria-label="DublajLab ana sayfa">
               <img src="/assets/dublajlab-logo.svg" alt="DublajLab" className="h-8 w-auto max-w-[150px] sm:h-9 sm:max-w-[170px]" />
             </button>
             <div className={`hidden items-center gap-2 ${wideOnly} whitespace-nowrap text-sm font-semibold text-zinc-400`}>

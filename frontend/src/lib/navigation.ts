@@ -1,7 +1,8 @@
 import type { Tab } from '../types'
 
 const TAB_PATHS: Partial<Record<Tab, string>> = {
-  play: '/',
+  home: '/',
+  play: '/studyo',
   scenes: '/sahneler',
   dubs: '/dublajlar',
   daily: '/haftanin-dublaji',

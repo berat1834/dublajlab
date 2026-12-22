@@ -12,6 +12,7 @@ interface LanguageContextType {
 const translations: Record<string, Record<Language, string>> = {
   // Navbar
   'nav.play': { TR: 'Stüdyo', EN: 'Studio' },
+  'studio.page.subtitle': { TR: 'Bir video seç ya da hazır bir sahneyle başla, replikleri kaydet ve dublajını oluştur.', EN: 'Pick a video or start with a ready-made scene, record the lines and create your dub.' },
   'nav.scenes': { TR: 'Sahneler', EN: 'Scenes' },
   'nav.dubs': { TR: 'Dublajlar', EN: 'Dubs' },
   'nav.daily': { TR: 'Haftanın Dublajı', EN: 'Dub of the Week' },

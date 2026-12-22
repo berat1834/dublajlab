@@ -315,6 +315,7 @@ const FEATURES = [
 const PRIVATE_TABS = new Set<Tab>(['library', 'account', 'admin', 'admin_ops'])
 
 const TAB_TITLES: Partial<Record<Tab, string>> = {
+  play: 'nav.play',
   scenes: 'nav.scenes',
   scene_detail: 'nav.scenes',
   dubs: 'nav.dubs',
@@ -1070,8 +1071,9 @@ function App() {
       {/* Alt bilgi içerik yüklenirken ekranda görünüp sonra aşağı kaymasın. */}
       <main className="min-h-screen flex-1 px-3 py-5 sm:px-6 sm:py-6 lg:py-10">
         <div className="mx-auto max-w-[1440px] 3xl:max-w-[1600px] 4xl:max-w-[1800px]">
-          {activeTab === 'play' ? (
+          {activeTab === 'home' || activeTab === 'play' ? (
             <>
+        {activeTab === 'home' && (<>
         {/* ═══════════════════════════ HERO SECTION ═══════════════════════════ */}
         <header className="mb-8 border-b border-white/10 pb-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
@@ -1093,7 +1095,7 @@ function App() {
               <div className="mt-6 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => { changeSourceMode('upload'); requestAnimationFrame(scrollToSourcePanel) }}
+                  onClick={() => { changeSourceMode('upload'); setActiveTab('play') }}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-5 py-3 text-sm font-extrabold text-ink shadow-glow transition hover:bg-[#d5ff78] sm:w-auto"
                 >
                   <Play className="h-4 w-4" /> {t('studio.cta.start')}
@@ -1175,7 +1177,7 @@ function App() {
         {!projectReady && stage === 'idle' && sourceMode === 'upload' && (
           <DemoTeaser 
             selectingId={selectingTemplateId} 
-            onSelect={(id) => handleTemplateSelect(id)} 
+            onSelect={(id) => handlePlayScene(id)} 
           />
         )}
 
@@ -1190,6 +1192,14 @@ function App() {
             </span>
           ))}
         </div>
+
+        </>)}
+
+        {activeTab === 'play' && (<>
+        <header className="mb-6 border-b border-white/10 pb-5">
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">{t('nav.play')}</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">{t('studio.page.subtitle')}</p>
+        </header>
 
         {/* ═══════════════════════════ DEMO POLICY BANNER ═══════════════════════════ */}
         {demoPolicy?.enabled && !currentUser && (
@@ -1739,6 +1749,8 @@ function App() {
             </div>
           </section>
         )}
+
+        </>)}
 
         <EthicsNotice />
 

@@ -83,7 +83,7 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
       await deleteAccount(deleteUsername.trim(), deletePassword)
       setCurrentUser(null)
       localStorage.removeItem('token')
-      setActiveTab('play')
+      setActiveTab('home')
       onToast(t('account.deleted_success'), 'success')
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : t('account.err_generic')

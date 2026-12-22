@@ -13,7 +13,7 @@ export function NotFound({ setActiveTab }: { setActiveTab: (tab: Tab) => void })
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <button
           type="button"
-          onClick={() => setActiveTab('play')}
+          onClick={() => setActiveTab('home')}
           className="rounded-xl bg-lime px-5 py-3 text-sm font-bold text-black"
         >
           {t('not_found.home')}
