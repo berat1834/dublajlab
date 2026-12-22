@@ -74,7 +74,7 @@ export default function ScenesScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <>
-            <BrandHeader eyebrow="DublajLab Mobile" title="Sahneni seç" />
+            <BrandHeader eyebrow="Sahneler" title="Sahneni seç" />
             <View style={styles.uploadAction}><ActionButton label="Kendi videonu yükle" onPress={() => router.push('/upload' as Href)} /></View>
             <Text style={styles.lead}>Hazır bir sahne seç, repliklerini kaydet ve kendi dublajını oluştur.</Text>
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}

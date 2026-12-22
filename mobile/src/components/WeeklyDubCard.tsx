@@ -37,7 +37,7 @@ export function WeeklyDubCard({ token }: { token?: string | null }) {
       <Text style={styles.eyebrow}>♛ Haftanın Dublajı · {weekly.source === 'admin' ? 'Editörün seçimi' : 'Topluluğun seçimi'}</Text>
       <Text style={styles.title}>{dub.title}</Text>
       <Text style={styles.author}>@{dub.display_name}</Text>
-      <Text style={styles.copy}>▶ {dub.view_count}   ♥ {dub.like_count}   <Ionicons name="chatbubble-outline" size={14} color={theme.muted} /> {dub.comment_count ?? 0}</Text>
+      <Text style={styles.copy}>▶ {dub.view_count}   <Ionicons name="heart-outline" size={14} color={theme.muted} /> {dub.like_count}   <Ionicons name="chatbubble-outline" size={14} color={theme.muted} /> {dub.comment_count ?? 0}</Text>
       <Text style={styles.watch}>İzle →</Text>
     </Pressable>
   );

@@ -67,7 +67,8 @@ eşleştirir. Uygulama React Native, Expo ve TypeScript ile geliştirilmiştir.
 
 ## 6. Navigasyon
 
-- Expo Router ile Sahneler, Dublajlar ve Hesabım sekmeleri kullanılır.
+- Expo Router ile beş sekme kullanılır: Sahneler, Dublajlar, Görevler, Kütüphanem ve Hesabım
+  (`src/app/(tabs)/_layout.tsx`); bütün sayfalar `src/app/_layout.tsx` içindeki Stack'te tanımlıdır.
 - Dinamik `/scene/[id]` rotası sahne detayını açar; detay ekranında geri dönüş
   bulunur.
 

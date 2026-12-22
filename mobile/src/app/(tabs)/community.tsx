@@ -136,14 +136,14 @@ export default function CommunityScreen() {
                   setDubs((current) => current.map((dub) => dub.project_id === item.project_id ? { ...dub, liked_by_me: liking, like_count: Math.max(0, dub.like_count + (liking ? 1 : -1)) } : dub));
                   try { await api.likeDub(item.project_id, liking, token); } catch (reason) { Alert.alert('Beğeni güncellenemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); void loadDubs(); }
                 }}>
-                <Text style={[styles.like, item.liked_by_me && styles.liked]}>♥ {item.like_count}</Text>
+                <Text style={[styles.like, item.liked_by_me && styles.liked]}><Ionicons name={item.liked_by_me ? 'heart' : 'heart-outline'} size={15} color={item.liked_by_me ? '#fb7185' : theme.muted} /> {item.like_count}</Text>
               </Pressable>
               <Text style={styles.stats} accessibilityLabel={`${item.comment_count ?? 0} yorum`}><Ionicons name="chatbubble-outline" size={14} color={theme.muted} /> {item.comment_count ?? 0}</Text>
             </View>
             {item.top_comment ? (
               <View style={styles.topComment}>
                 <Text style={styles.topCommentText} numberOfLines={2}><Text style={styles.topCommentAuthor}>{item.top_comment.display_name}</Text> {item.top_comment.body}</Text>
-                {item.top_comment.like_count > 0 ? <Text style={styles.topCommentLikes}>♥ {item.top_comment.like_count}</Text> : null}
+                {item.top_comment.like_count > 0 ? <Text style={styles.topCommentLikes}><Ionicons name="heart-outline" size={12} color={theme.muted} /> {item.top_comment.like_count}</Text> : null}
               </View>
             ) : null}
             <ActionButton label="İzle, yorumla ve paylaş" onPress={() => router.push({ pathname: '/dub/[id]', params: { id: item.project_id } } as unknown as Href)} />
