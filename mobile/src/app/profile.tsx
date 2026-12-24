@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
@@ -29,7 +29,7 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <BackBar label="Hesabım" fallback="/(tabs)/account" />
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <BrandHeader eyebrow="Profilim" title="Herkese açık görünüm" />
         <View style={styles.profile}>
           {user.avatar_url ? (
@@ -49,14 +49,15 @@ export default function ProfileScreen() {
           </Text>
           <ActionButton label="Kütüphanem" onPress={() => router.navigate('/library')} />
         </View>
-        <ActionButton label="Profili düzenle" onPress={() => router.back()} />
-      </View>
+        <View style={styles.edit}><ActionButton label="Profili düzenle" onPress={() => router.back()} /></View>
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, paddingBottom: 28 },
+  // Küçük ekranda son buton da ekranın altından rahatça yukarı kayabilsin.
+  content: { paddingBottom: 96 },
   profile: { alignItems: 'center', paddingHorizontal: 20, paddingVertical: 28, borderBottomWidth: 1, borderBottomColor: theme.border },
   avatar: { width: 80, height: 80, borderRadius: 22 },
   avatarFallback: { width: 80, height: 80, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: theme.greenDark },
@@ -64,6 +65,7 @@ const styles = StyleSheet.create({
   name: { color: theme.text, fontSize: 26, fontWeight: '900', marginTop: 15 },
   tier: { color: theme.muted, marginTop: 4 },
   preview: { margin: 20, padding: 22, alignItems: 'center', gap: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.border, borderRadius: 20 },
+  edit: { marginHorizontal: 20 },
   badge: { color: '#fcd34d', fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
   previewTitle: { color: theme.text, fontSize: 19, fontWeight: '900', textAlign: 'center' },
   previewCopy: { color: theme.muted, lineHeight: 21, textAlign: 'center', marginBottom: 6 },
