@@ -171,6 +171,24 @@ async def health() -> HealthResponse:
     )
 
 
+# Temporary, for moving the API behind Cloudflare: shows the caller only their own
+# address as each proxy reported it, so the client-IP rule can be set from real
+# data. Remove once Cloudflare is in place.
+@app.get("/api/system/client-ip", tags=["system"])
+async def client_ip_report(request: Request) -> dict[str, object]:
+    from backend.services.rate_limit_service import resolve_client_ip
+
+    forwarded = [hop.strip() for hop in request.headers.get("x-forwarded-for", "").split(",") if hop.strip()]
+    return {
+        "x_forwarded_for": forwarded,
+        "x_real_ip": request.headers.get("x-real-ip"),
+        "cf_connecting_ip": request.headers.get("cf-connecting-ip"),
+        "peer": request.client.host if request.client else None,
+        "resolved": resolve_client_ip(request, public_demo_policy().trust_proxy_headers),
+        "trust_proxy_headers": public_demo_policy().trust_proxy_headers,
+    }
+
+
 @app.get("/api/system/ffmpeg", tags=["system"])
 async def ffmpeg_status() -> dict[str, str | bool | None]:
     # Sunucudaki dosya yolu ve sürüm bilgisi dışarıya verilmez.
