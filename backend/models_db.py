@@ -175,6 +175,17 @@ class EmailDeliveryEvent(Base):
     received_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
+class BackupStatus(Base):
+    """One row (id 1): ops/db-backup writes the last success, the server reads it."""
+
+    __tablename__ = "backup_status"
+
+    id = Column(Integer, primary_key=True)
+    last_success_at = Column(DateTime(timezone=True), nullable=False)
+    last_key = Column(String(255), nullable=True)
+    last_alert_at = Column(DateTime(timezone=True), nullable=True)
+
+
 class ProductMetricDaily(Base):
     __tablename__ = "product_metric_daily"
 

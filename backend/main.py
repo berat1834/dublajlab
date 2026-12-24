@@ -15,6 +15,7 @@ from backend.middleware.security_headers import SecurityHeadersMiddleware
 from backend.models import DemoPolicyResponse, HealthResponse
 from backend.routers.jobs import router as jobs_router, run_job_sweeper
 from backend.routers.maintenance import router as maintenance_router
+from backend.services.backup_watch_service import run_backup_watch
 from backend.services.cleanup_service import run_periodic_cleanup
 from backend.routers.templates import router as templates_router
 from backend.routers.video import ffmpeg_service, router as video_router
@@ -48,18 +49,17 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     else:
         logger.warning("Medya işlemleri devre dışı: %s", ffmpeg_status.message)
     # Yalnızca canlıda: geliştirme ve test ortamındaki dosyalara dokunulmaz.
-    cleanup_task = (
-        asyncio.create_task(run_periodic_cleanup())
+    live_tasks = (
+        [asyncio.create_task(run_periodic_cleanup()), asyncio.create_task(run_backup_watch())]
         if app_environment() == "production"
-        else None
+        else []
     )
     try:
         yield
     finally:
-        job_sweeper.cancel()
-        tasks = [job_sweeper] + ([cleanup_task] if cleanup_task else [])
-        if cleanup_task:
-            cleanup_task.cancel()
+        tasks = [job_sweeper, *live_tasks]
+        for task in tasks:
+            task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
 

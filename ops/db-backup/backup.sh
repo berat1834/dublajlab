@@ -29,4 +29,11 @@ echo "Dump OK: ${tables} tables, ${size} bytes."
 key="${PREFIX}/$(basename "$file")"
 echo "Uploading to s3://${S3_BUCKET}/${key}..."
 aws s3 cp "$file" "s3://${S3_BUCKET}/${key}" --endpoint-url "$S3_ENDPOINT_URL" --only-show-errors
+
+# The server e-mails the owner when this time gets too old. The dump is already safe
+# here, so a problem with this note must not mark the backup as failed.
+psql "$DATABASE_URL" --quiet --no-psqlrc --set=ON_ERROR_STOP=1 --set=key="$key" <<'SQL' || echo "Warning: the backup time could not be saved; an alert may follow." >&2
+INSERT INTO backup_status (id, last_success_at, last_key) VALUES (1, now(), :'key')
+ON CONFLICT (id) DO UPDATE SET last_success_at = excluded.last_success_at, last_key = excluded.last_key, last_alert_at = NULL;
+SQL
 echo "Backup finished: ${key}"
