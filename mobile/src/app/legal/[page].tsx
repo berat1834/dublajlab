@@ -65,6 +65,7 @@ const legalPages = {
           'Google (Gemini): "Otomatik yerleştir" özelliğinde videonun incelenmesi.',
           'Microsoft ve Google ses servisleri: yedek seslendirme.',
           'Google ve Discord: bu hesaplarla giriş yapmayı seçerseniz kimlik doğrulama.',
+          'OpenStreetMap ve unpkg (mobil uygulama): yalnızca "Kayıt haritası"nı açarsanız harita görüntüleri ve harita yazılımı bu hizmetlerden indirilir. Bu sırada IP adresinizi, OpenStreetMap ayrıca haritada görüntülediğiniz bölgeyi görebilir. Kayıtlı konum bilgileriniz onlara gönderilmez.',
         ],
       },
       {
