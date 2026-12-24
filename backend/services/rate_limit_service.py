@@ -132,20 +132,61 @@ class DailyExportRateLimiter:
                 pass
 
 
+# https://www.cloudflare.com/ips (checked 2026-12-24)
+_CLOUDFLARE_NETWORKS = tuple(
+    ipaddress.ip_network(network)
+    for network in (
+        "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+        "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+        "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+        "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+        "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+        "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
+    )
+)
+
+
+def _is_cloudflare(value: str) -> bool:
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return any(address in network for network in _CLOUDFLARE_NETWORKS)
+
+
+def _limit_key(value: str) -> str:
+    """One IPv6 home owns a whole /64, so its addresses count as one visitor."""
+
+    address = ipaddress.ip_address(value)
+    if address.version == 6:
+        if address.ipv4_mapped:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.ip_network((address, 64), strict=False).network_address)
+    return str(address)
+
+
 def resolve_client_ip(request: Request, trust_proxy_headers: bool = False) -> str:
-    """Uses X-Forwarded-For only when a trusted reverse proxy is configured."""
+    """Uses proxy headers only when a trusted reverse proxy is configured.
+
+    Railway replaces X-Forwarded-For itself, so its first entry is whoever connected
+    to Railway. When that is Cloudflare, the visitor is in CF-Connecting-IP. Anyone
+    else can send that header too, so it is ignored for all other connections.
+    """
 
     candidates: list[str] = []
     if trust_proxy_headers:
         forwarded_for = request.headers.get("X-Forwarded-For", "")
         if forwarded_for:
-            candidates.append(forwarded_for.split(",", 1)[0].strip())
+            connected = forwarded_for.split(",", 1)[0].strip()
+            if _is_cloudflare(connected):
+                candidates.append(request.headers.get("CF-Connecting-IP", "").strip())
+            candidates.append(connected)
     if request.client and request.client.host:
         candidates.append(request.client.host.strip())
 
     for candidate in candidates:
         try:
-            return str(ipaddress.ip_address(candidate))
+            return _limit_key(candidate)
         except ValueError:
             if candidate and candidate.lower() == "testclient":
                 return candidate.lower()

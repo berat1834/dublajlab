@@ -19,8 +19,11 @@ def _request(
     remote_ip: str,
     forwarded_for: str | None = None,
     authorization: str | None = None,
+    cf_connecting_ip: str | None = None,
 ) -> Request:
     headers = []
+    if cf_connecting_ip:
+        headers.append((b"cf-connecting-ip", cf_connecting_ip.encode("ascii")))
     if forwarded_for:
         headers.append((b"x-forwarded-for", forwarded_for.encode("ascii")))
     if authorization:
@@ -96,3 +99,34 @@ def test_forwarded_ip_is_used_only_when_proxy_headers_are_trusted() -> None:
 
     assert resolve_client_ip(request, trust_proxy_headers=False) == "192.0.2.50"
     assert resolve_client_ip(request, trust_proxy_headers=True) == "203.0.113.30"
+
+
+def test_visitor_behind_cloudflare_is_read_from_its_header() -> None:
+    request = _request("162.158.1.1", "162.158.1.1, 10.0.0.1", cf_connecting_ip="203.0.113.30")
+
+    assert resolve_client_ip(request, trust_proxy_headers=True) == "203.0.113.30"
+
+
+def test_cloudflare_header_is_ignored_when_someone_else_connects() -> None:
+    # A visitor calling the Railway address directly with a made-up header.
+    request = _request("198.51.100.7", "198.51.100.7, 10.0.0.1", cf_connecting_ip="203.0.113.30")
+
+    assert resolve_client_ip(request, trust_proxy_headers=True) == "198.51.100.7"
+    assert resolve_client_ip(request, trust_proxy_headers=False) == "198.51.100.7"
+
+
+@pytest.mark.parametrize("header", [None, "not-an-ip"])
+def test_cloudflare_without_a_usable_header_falls_back_to_its_address(header) -> None:
+    request = _request("162.158.1.1", "162.158.1.1", cf_connecting_ip=header)
+
+    assert resolve_client_ip(request, trust_proxy_headers=True) == "162.158.1.1"
+
+
+def test_addresses_of_one_ipv6_home_count_as_one_visitor() -> None:
+    def seen(address: str) -> str:
+        request = _request("162.158.1.1", "162.158.1.1", cf_connecting_ip=address)
+        return resolve_client_ip(request, trust_proxy_headers=True)
+
+    assert seen("2001:db8:1:2::1") == seen("2001:db8:1:2:ffff::9") == "2001:db8:1:2::"
+    assert seen("2001:db8:1:3::1") != seen("2001:db8:1:2::1")
+    assert seen("::ffff:203.0.113.30") == "203.0.113.30"
