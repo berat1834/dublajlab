@@ -7,6 +7,7 @@ import { WebView as NativeWebView } from 'react-native-webview';
 import { scoreColor } from '@/components/DubbingCoach';
 import { BackBar, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
+import { showPermissionAlert } from '@/lib/permission-alert';
 import { findCurrentPosition, isAttemptLocationEnabled, setAttemptLocationEnabled } from '@/lib/coach/attempt-location';
 import { useAppDispatch, useAppSelector } from '@/store';
 import { clearCoachLocations, loadCoachHistory, selectCoachHistory, selectCoachMapPins } from '@/store/coachSlice';
@@ -126,6 +127,29 @@ const MAP_HTML = `<!doctype html>
 
 const dateFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
+/**
+ * Android'in izin penceresinden önce konumun ne için kullanılacağını anlatır; pencere ancak
+ * kullanıcı "Devam et" derse açılır. İzin zaten varsa hiçbir şey sormaz.
+ */
+async function askForLocation(purpose: string): Promise<boolean> {
+  const current = await Location.getForegroundPermissionsAsync();
+  if (current.granted) return true;
+  if (current.canAskAgain) {
+    const agreed = await new Promise<boolean>((resolve) => {
+      Alert.alert('Konumunu kullanabilir miyiz?', `${purpose} Konumun DublajLab sunucusuna gönderilmez. İstemezsen uygulamanın geri kalanı aynen çalışır.`, [
+        { text: 'Şimdi değil', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Devam et', onPress: () => resolve(true) },
+      ], { cancelable: true, onDismiss: () => resolve(false) });
+    });
+    if (!agreed) return false;
+    const answer = await Location.requestForegroundPermissionsAsync();
+    if (answer.granted) return true;
+    if (answer.canAskAgain) return false;
+  }
+  showPermissionAlert('Konum izni kapalı', 'Kayıt haritası için konum izni gerekiyor.');
+  return false;
+}
+
 export default function RecordingMapScreen() {
   const dispatch = useAppDispatch();
   const history = useAppSelector(selectCoachHistory);
@@ -166,11 +190,8 @@ export default function RecordingMapScreen() {
   const toggleTracking = useCallback(async (next: boolean) => {
     setSettingBusy(true);
     try {
-      const enabled = await setAttemptLocationEnabled(next);
-      setTrackingEnabled(enabled);
-      if (next && !enabled) {
-        Alert.alert('Konum izni verilmedi', 'Kayıt haritası için cihaz ayarlarından DublajLab’e konum izni verebilirsin.');
-      }
+      if (next && !(await askForLocation('Açarsan her replik kaydının yaklaşık yeri (~100 m) haritada iğne olarak görünür. Bu kayıtlar yalnızca bu telefonda saklanır, istediğin an silebilirsin.'))) return;
+      setTrackingEnabled(await setAttemptLocationEnabled(next));
     } catch {
       Alert.alert('Ayar kaydedilemedi', 'Lütfen tekrar dene.');
     } finally {
@@ -181,11 +202,7 @@ export default function RecordingMapScreen() {
   const showMyLocation = useCallback(async () => {
     setLocating(true);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('Konum izni verilmedi', 'Konumunu haritada görmek için cihaz ayarlarından konum izni verebilirsin.');
-        return;
-      }
+      if (!(await askForLocation('Haritada bulunduğun yeri mavi nokta olarak gösteririz. Bu nokta kaydedilmez.'))) return;
       const current = await findCurrentPosition(SHOW_LOCATION_TIMEOUT_MS)
         ?? await Location.getLastKnownPositionAsync();
       if (!current) {
@@ -285,7 +302,7 @@ export default function RecordingMapScreen() {
           style={({ pressed }) => [styles.setting, pressed && styles.settingPressed]}>
           <View style={styles.settingCopy}>
             <Text style={styles.settingTitle}>Kayıt konumunu sakla</Text>
-            <Text style={styles.settingHint}>Yaklaşık konum, yalnızca bu telefonda saklanır; sunucuya gitmez.</Text>
+            <Text style={styles.settingHint}>Yalnızca bu telefonda, ~100 m yaklaşıkla; sunucuya gitmez.</Text>
           </View>
           <Switch
             accessibilityElementsHidden
