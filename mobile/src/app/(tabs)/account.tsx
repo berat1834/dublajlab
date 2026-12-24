@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
@@ -128,6 +128,22 @@ export default function AccountScreen() {
     setAvatarUrl(user.avatar_url || '');
   }
 
+  // "Profili düzenle" (Profilim sayfası) bu bölümü açar. Değer her basışta değişir ki tekrar çalışsın.
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const nameInputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const profilePanelY = useRef<number | null>(null);
+  const handledEdit = useRef<string | null>(null);
+  const openProfileSettings = useCallback(() => {
+    // Sayfa ilk kez açılıyorsa bölümün yeri henüz belli değildir; onLayout yeniden çağırır.
+    if (!edit || handledEdit.current === edit || profilePanelY.current === null) return;
+    handledEdit.current = edit;
+    scrollRef.current?.scrollTo({ y: Math.max(0, profilePanelY.current - 12), animated: true });
+    // Klavye, sayfa geçişi bitmeden açılmaya çalışırsa Android'de açılmıyor.
+    setTimeout(() => nameInputRef.current?.focus(), 400);
+  }, [edit]);
+  useEffect(openProfileSettings, [openProfileSettings]);
+
   const saveProfile = useCallback(async () => {
     if (!token || !user) return;
     const trimmedAvatar = avatarUrl.trim();
@@ -208,7 +224,7 @@ export default function AccountScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <BrandHeader eyebrow="DublajLab hesabı" title={user ? `Merhaba, ${user.display_name}` : 'Giriş yap'} />
         {!user ? (
           <View style={styles.panel}>
@@ -304,9 +320,14 @@ export default function AccountScreen() {
               <View><Text style={styles.label}>BUGÜN</Text><Text style={styles.value}>{progress?.today_xp ?? 0} puan</Text></View>
               <View><Text style={styles.label}>SERİ</Text><Text style={styles.value}>{progress?.current_streak ?? 0} gün</Text></View>
             </View>
-            <View style={styles.panel}>
+            <View
+              style={styles.panel}
+              onLayout={(event) => {
+                profilePanelY.current = event.nativeEvent.layout.y;
+                openProfileSettings();
+              }}>
               <Text style={styles.sectionTitle}>Profil ayarları</Text>
-              <TextInput value={profileName} onChangeText={setProfileName} maxLength={50} placeholder="Görünen ad" placeholderTextColor={theme.muted} style={styles.input} />
+              <TextInput ref={nameInputRef} value={profileName} onChangeText={setProfileName} maxLength={50} placeholder="Görünen ad" placeholderTextColor={theme.muted} style={styles.input} />
               <Text style={styles.fieldLabel}>Profil resmi bağlantısı (isteğe bağlı)</Text>
               <TextInput
                 autoCapitalize="none"

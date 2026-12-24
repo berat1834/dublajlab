@@ -49,7 +49,7 @@ export default function ProfileScreen() {
           </Text>
           <ActionButton label="Kütüphanem" onPress={() => router.navigate('/library')} />
         </View>
-        <View style={styles.edit}><ActionButton label="Profili düzenle" onPress={() => router.back()} /></View>
+        <View style={styles.edit}><ActionButton label="Profili düzenle" onPress={() => router.dismissTo({ pathname: '/account', params: { edit: String(Date.now()) } })} /></View>
       </ScrollView>
     </Screen>
   );
