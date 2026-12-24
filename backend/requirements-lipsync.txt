@@ -1,0 +1,10 @@
+# Only for the local Wav2Lip experiment (LIPSYNC_PROVIDER=local). The live server
+# does not install these; the feature is switched off there.
+-r requirements.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+torchvision==0.20.1+cpu
+torchaudio==2.5.1+cpu
+opencv-python==5.0.0.93
+librosa==1.0.0
+numpy==2.5.3

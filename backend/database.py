@@ -3,10 +3,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 
+from backend.config import database_url
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 db_path = os.path.join(BASE_DIR, "data", "dublajlab.db")
-os.makedirs(os.path.dirname(db_path), exist_ok=True)
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{db_path}")
+SQLALCHEMY_DATABASE_URL = database_url(default=f"sqlite:///{db_path}")
+if SQLALCHEMY_DATABASE_URL == f"sqlite:///{db_path}":
+    os.makedirs(os.path.dirname(db_path), exist_ok=True)
 
 # check_same_thread=False is needed only for SQLite
 connect_args = {"check_same_thread": False} if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else {}

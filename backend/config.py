@@ -236,8 +236,31 @@ def allowed_origins() -> list[str]:
     return [origin for origin in origins if origin.lower() not in UNTRUSTED_ORIGINS]
 
 
+KNOWN_ENVIRONMENTS = frozenset({"production", "staging", "development", "dev", "local", "test"})
+
+
 def app_environment() -> str:
-    return os.getenv("APP_ENV", "development").strip().lower()
+    """A misspelt value must not quietly switch the live server to development rules."""
+
+    environment = os.getenv("APP_ENV", "").strip().lower() or "development"
+    if environment not in KNOWN_ENVIRONMENTS:
+        raise ValueError(
+            f"APP_ENV değeri tanınmıyor: {environment!r}. Canlı sunucuda 'production' olmalı."
+        )
+    return environment
+
+
+def database_url(default: str) -> str:
+    """The live server must not open with an empty throwaway database."""
+
+    # Checked first, so a misspelt APP_ENV stops the start before the database is touched.
+    environment = app_environment()
+    configured = os.getenv("DATABASE_URL", "").strip()
+    if configured:
+        return configured
+    if environment == "production":
+        raise ValueError("Canlı sunucuda DATABASE_URL ayarlanmalıdır; sunucu bu ayar olmadan açılmaz.")
+    return default
 
 
 def email_verification_required() -> bool:
