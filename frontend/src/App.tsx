@@ -1252,7 +1252,7 @@ function App() {
         {/* ═══════════════════════════ MAIN TWO-COLUMN LAYOUT ═══════════════════════════ */}
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] 3xl:gap-8">
           {/* ── LEFT: Source panel ── */}
-          <section id="studio-source-panel" className="glass-panel scroll-mt-20 h-fit rounded-2xl border border-white/10 p-4 shadow-card sm:p-5 lg:sticky lg:top-5">
+          <section id="studio-source-panel" className="glass-panel scroll-mt-20 xl:scroll-mt-24 h-fit rounded-2xl border border-white/10 p-4 shadow-card sm:p-5 lg:sticky lg:top-20 xl:top-24">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">

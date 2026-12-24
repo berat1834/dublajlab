@@ -36,7 +36,7 @@ export function AppToast({ message, kind = 'info', dismissLabel, onDismiss }: Ap
   const { border, icon, Icon } = toastStyles[kind]
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4.75rem)] z-[100] flex justify-center sm:top-[calc(env(safe-area-inset-top)+5.25rem)]">
+    <div className="pointer-events-none fixed inset-x-3 top-[calc(env(safe-area-inset-top)+4.75rem)] z-[100] flex justify-center sm:top-[calc(env(safe-area-inset-top)+5.25rem)] xl:top-[calc(env(safe-area-inset-top)+6rem)]">
       <div
         role={kind === 'error' ? 'alert' : 'status'}
         aria-live={kind === 'error' ? 'assertive' : 'polite'}

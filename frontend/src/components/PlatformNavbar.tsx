@@ -140,23 +140,27 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
   const isAdmin = currentUser?.role === 'admin'
   const wideOnly = isAdmin ? 'min-[1400px]:flex' : 'min-[1100px]:flex'
   const narrowOnly = isAdmin ? 'min-[1400px]:hidden' : 'min-[1100px]:hidden'
+  // Yazılar ancak tek satıra sığdığı genişlikte büyür; beta bitince VIP düğmesi de yer kaplar.
+  const navText = isAdmin
+    ? (beta ? 'text-sm min-[1600px]:text-base' : 'text-sm 3xl:text-base')
+    : (beta ? 'text-sm xl:text-base' : 'text-sm min-[1440px]:text-base')
 
   return (
     <>
-      <nav className="sticky top-0 z-50 border-b border-white/10 glass-panel" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-3 sm:h-16 sm:px-6 3xl:max-w-[1600px] 4xl:max-w-[1800px]">
+      <nav className="sticky top-0 z-50 border-b border-white/10 px-3 glass-panel sm:px-6" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between sm:h-16 xl:h-[76px] 3xl:max-w-[1600px] 4xl:max-w-[1800px]">
           <div className="flex items-center gap-6 lg:gap-10">
             <button onClick={() => setActiveTab('home')} className="block shrink-0" aria-label="DublajLab ana sayfa">
-              <img src="/assets/dublajlab-logo.svg" alt="DublajLab" className="h-8 w-auto max-w-[150px] sm:h-9 sm:max-w-[170px]" />
+              <img src="/assets/dublajlab-logo.svg" alt="DublajLab" className="h-8 w-auto max-w-[150px] sm:h-9 sm:max-w-[180px] xl:h-[42px] xl:max-w-[210px]" />
             </button>
-            <div className={`hidden items-center gap-2 ${wideOnly} whitespace-nowrap text-sm font-semibold text-zinc-400`}>
+            <div className={`hidden items-center gap-2 ${wideOnly} whitespace-nowrap ${navText} font-semibold text-zinc-400`}>
               <button onClick={() => setActiveTab('play')} className={`rounded-lg px-3 py-1.5 transition ${navColor('play', activeTab)}`}>{t('nav.play')}</button>
               <button onClick={() => setActiveTab('scenes')} className={`rounded-lg px-3 py-1.5 transition ${navColor('scenes', activeTab)}`}>{t('nav.scenes')}</button>
               <button onClick={() => setActiveTab('dubs')} className={`rounded-lg px-3 py-1.5 transition ${navColor('dubs', activeTab)}`}>{t('nav.dubs')}</button>
               <button onClick={() => setActiveTab('daily')} className={`rounded-lg px-3 py-1.5 transition ${navColor('daily', activeTab)}`}>{t('nav.daily')}</button>
             </div>
           </div>
-          <div className={`hidden items-center gap-4 ${wideOnly} whitespace-nowrap text-sm font-medium`}>
+          <div className={`hidden items-center gap-4 ${wideOnly} whitespace-nowrap ${navText} font-medium`}>
             {canInstall && (
               <button onClick={() => void handleInstall()} className="hidden items-center gap-1.5 rounded-lg px-2 py-1.5 text-zinc-300 transition hover:bg-white/5 hover:text-white min-[1500px]:flex">
                 <Download className="h-4 w-4" /> {t('pwa.install')}
@@ -176,15 +180,15 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
               <div className="flex items-center gap-4 relative">
                 {currentUser.role === 'admin' && (
                   <>
-                    <button onClick={() => setActiveTab('admin')} className={`rounded-lg px-3 py-1.5 transition text-sm font-bold ${activeTab === 'admin' ? 'bg-violet-500 text-white' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}>
+                    <button onClick={() => setActiveTab('admin')} className={`rounded-lg px-3 py-1.5 transition font-bold ${activeTab === 'admin' ? 'bg-violet-500 text-white' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}>
                       {t('nav.moderation')}
                     </button>
-                    <button onClick={() => setActiveTab('admin_ops')} className={`rounded-lg px-3 py-1.5 transition text-sm font-bold ${activeTab === 'admin_ops' ? 'bg-violet-500 text-white' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}>
+                    <button onClick={() => setActiveTab('admin_ops')} className={`rounded-lg px-3 py-1.5 transition font-bold ${activeTab === 'admin_ops' ? 'bg-violet-500 text-white' : 'text-zinc-400 hover:text-white hover:bg-white/10'}`}>
                       {t('nav.system')}
                     </button>
                   </>
                 )}
-                <button onClick={() => setActiveTab('library')} className={`rounded-lg px-3 py-1.5 transition text-sm font-bold ${navColor('library', activeTab)}`}>
+                <button onClick={() => setActiveTab('library')} className={`rounded-lg px-3 py-1.5 transition font-bold ${navColor('library', activeTab)}`}>
                   {t('drop.library')}
                 </button>
                 
@@ -193,7 +197,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
                     onClick={() => setDropdownOpen(!dropdownOpen)} 
                     className="flex items-center gap-2 hover:bg-white/5 p-1.5 rounded-lg transition"
                   >
-                    <span className="max-w-[96px] truncate xl:max-w-[180px] text-sm font-bold text-white">{currentUser.display_name}</span>
+                    <span className="max-w-[96px] truncate xl:max-w-[180px] font-bold text-white">{currentUser.display_name}</span>
                     <div className="grid h-8 w-8 place-items-center rounded-full bg-lime-400/20 text-lime-400">
                       <UserIcon className="h-4 w-4" />
                     </div>
@@ -241,7 +245,7 @@ export function PlatformNavbar({ activeTab, setActiveTab, mobileMenuOpen, setMob
             ) : (
               <>
                 <button onClick={() => setActiveTab('login')} className="text-zinc-300 hover:text-white">{t('nav.login')}</button>
-                <button onClick={() => setActiveTab('register')} className="rounded-lg bg-white/5 px-4 py-1.5 text-sm font-bold text-white transition hover:bg-white/10">{t('nav.register')}</button>
+                <button onClick={() => setActiveTab('register')} className="rounded-lg bg-white/5 px-4 py-1.5 font-bold text-white transition hover:bg-white/10">{t('nav.register')}</button>
               </>
             )}
             {!beta && (
