@@ -38,13 +38,14 @@ const MapWebView = NativeWebView as unknown as ComponentType<MapWebViewProps>;
 /** İğne yokken gösterilen başlangıç görünümü: Türkiye. */
 const DEFAULT_VIEW = { latitude: 39.0, longitude: 35.2, zoom: 5 };
 
+// `integrity`: harita kütüphanesi değiştirilmişse tarayıcı onu çalıştırmaz.
 // Metinler (replik, sahne adı) DOM'a textContent ile yazılır; kullanıcı metni HTML olarak çalışmaz.
 const MAP_HTML = `<!doctype html>
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     <style>
       html, body, #map { height: 100%; width: 100%; margin: 0; background: #11141b; }
       .leaflet-control-attribution { background: rgba(17,20,27,.86) !important; color: #9ca3af; }
@@ -57,7 +58,7 @@ const MAP_HTML = `<!doctype html>
   </head>
   <body>
     <div id="map"></div>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script>
       var map = L.map('map', { zoomControl: false }).setView([${DEFAULT_VIEW.latitude}, ${DEFAULT_VIEW.longitude}], ${DEFAULT_VIEW.zoom});
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -284,7 +285,7 @@ export default function RecordingMapScreen() {
           style={({ pressed }) => [styles.setting, pressed && styles.settingPressed]}>
           <View style={styles.settingCopy}>
             <Text style={styles.settingTitle}>Kayıt konumunu sakla</Text>
-            <Text style={styles.settingHint}>Yalnızca bu telefonda, ~100 m yaklaşıkla; sunucuya gitmez.</Text>
+            <Text style={styles.settingHint}>Yaklaşık konum, yalnızca bu telefonda saklanır; sunucuya gitmez.</Text>
           </View>
           <Switch
             accessibilityElementsHidden
