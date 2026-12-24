@@ -49,6 +49,7 @@ import { EthicsNotice } from './components/EthicsNotice'
 import { SceneDetail } from './components/SceneDetail'
 import { AuthPage } from './components/AuthPage'
 import { LegalCorporateModal } from './components/LegalCorporateModal'
+import { PrivacyNotice } from './components/PrivacyNotice'
 import { UserLibrary } from './components/UserLibrary'
 import { AdminModerationPanel } from './components/AdminModerationPanel'
 import { AdminOpsPanel } from './components/AdminOpsPanel'
@@ -316,6 +317,7 @@ const PRIVATE_TABS = new Set<Tab>(['library', 'account', 'admin', 'admin_ops'])
 
 const TAB_TITLES: Partial<Record<Tab, string>> = {
   play: 'nav.play',
+  privacy: 'footer.links.privacy',
   scenes: 'nav.scenes',
   scene_detail: 'nav.scenes',
   dubs: 'nav.dubs',
@@ -1755,6 +1757,8 @@ function App() {
         <EthicsNotice />
 
             </>
+          ) : activeTab === 'privacy' ? (
+            <PrivacyNotice asPage />
           ) : activeTab === 'scene_detail' && detailTemplateId ? (
             <SceneDetail 
               templateId={detailTemplateId} 

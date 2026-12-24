@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLanguage } from '../LanguageContext'
+import { PrivacyNotice } from './PrivacyNotice'
 
 type PageId = 'about' | 'contact' | 'privacy' | 'terms' | 'copyright' | 'refund' | 'distance_selling'
 
@@ -54,15 +55,7 @@ export function LegalCorporateModal({ pageId, onClose }: LegalCorporateModalProp
       case 'privacy':
         return (
           <>
-            <h2 className="text-xl font-bold text-white mb-4">{t('legal.privacy.title')}</h2>
-            <div className="space-y-4 text-sm text-zinc-300">
-              <p>{t('legal.privacy.p1')}</p>
-              <ul className="list-disc pl-5 space-y-2">
-                <li>{t('legal.privacy.li1')}</li>
-                <li>{t('legal.privacy.li2')}</li>
-                <li>{t('legal.privacy.li3')}</li>
-              </ul>
-            </div>
+            <PrivacyNotice />
           </>
         )
       case 'terms':

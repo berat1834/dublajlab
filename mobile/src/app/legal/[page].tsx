@@ -21,13 +21,89 @@ const legalPages = {
     email: true,
   },
   privacy: {
-    title: 'Gizlilik Politikası (Taslak)',
-    paragraphs: ['Bu metin Public Beta süreci için bilgilendirmedir; resmi gizlilik metni değildir.'],
-    bullets: [
-      'Ses ve video dosyaları işleme amacıyla sunucuya iletilir; geçici kopyalar işlem sonrasında silinir.',
-      'Dışa aktarılan MP4 dosyalarının saklama süresi hesap türüne göre değişir; herkese açık yapılan dublajlar oluşturulduktan sonra 30 gün saklanır. Kütüphanem ekranındaki tarih kesin sona erme zamanını gösterir.',
-      'Verilerin reklam şirketlerine satılmaz; hizmeti sunmak için gerekli bulut sağlayıcıları kullanılabilir.',
-      'AI ses kullanırsan yazdığın metin seslendirme için ElevenLabs, Microsoft veya Google ses servisine gönderilir.',
+    // Web'deki frontend/src/content/privacyNotice.ts ile aynı metin. İkisini birlikte güncelleyin.
+    title: 'Gizlilik Politikası ve KVKK Aydınlatma Metni',
+    paragraphs: ['Son güncelleme: 24 Aralık 2026'],
+    final: true,
+    fullTextUrl: 'https://www.dublajlab.com.tr/gizlilik',
+    sections: [
+      {
+        heading: '1. Veri sorumlusu',
+        paragraphs: [
+          '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında DublajLab\'de işlenen kişisel verilerin veri sorumlusu Berat Baylan\'dır. DublajLab kişisel bir proje olarak yürütülmektedir.',
+          `Bu metinle ilgili her türlü soru ve başvuru için: beratbaylan123@gmail.com`,
+        ],
+      },
+      {
+        heading: '2. İşlenen kişisel veriler',
+        bullets: [
+          'Hesap bilgileri: e-posta adresi, kullanıcı adı, isteğe bağlı profil resmi bağlantısı. Şifreniz yalnızca geri çevrilemeyen bir özet (hash) olarak saklanır; şifrenizi biz de göremeyiz. Google veya Discord ile giriş yaparsanız bu hizmetlerin paylaştığı e-posta, ad ve hesap kimliği.',
+          'İçerikler: yüklediğiniz videolar, ses kayıtlarınız, replik metinleri, oluşturulan dublajlar; yorumlar, beğeniler ve şikâyetler.',
+          'Kullanım ve güvenlik bilgileri: IP adresi, giriş denemeleri, günlük kullanım sayaçları (yükleme ve dublaj hakları), işlem ve hata kayıtları, yönetici işlem kayıtları.',
+          'Yalnızca cihazınızda kalan bilgiler (mobil uygulama): Dublaj Koçu denemeleri ve ses kayıtları ile isteğe bağlı olarak açtığınız yaklaşık kayıt konumu (yaklaşık 100 metreye yuvarlanır). Bu bilgiler sunucularımıza gönderilmez.',
+        ],
+      },
+      {
+        heading: '3. İşleme amaçları ve hukuki sebepler',
+        bullets: [
+          'Hizmeti sunmak: hesap oluşturma, dublaj hazırlama, dublajları saklama ve paylaşma. Hukuki sebep: sözleşmenin kurulması ve ifası (KVKK m. 5/2-c).',
+          'Güvenlik ve kötüye kullanımın önlenmesi: giriş denemesi sınırı, günlük kullanım limitleri, şikâyetlerin incelenmesi ve içerik moderasyonu. Hukuki sebep: meşru menfaat (KVKK m. 5/2-f).',
+          'Bildirimler: e-posta doğrulama, şifre sıfırlama ve hizmetle ilgili zorunlu bildirimler. Hukuki sebep: sözleşmenin ifası ve meşru menfaat (KVKK m. 5/2-c, f).',
+          'Yasal yükümlülükler, resmî talepler ve olası hukuki uyuşmazlıklar. Hukuki sebep: KVKK m. 5/2-ç ve m. 5/2-e.',
+        ],
+        note: 'Kişisel verileriniz satılmaz ve reklam amacıyla üçüncü kişilerle paylaşılmaz. Sitede reklam veya takip çerezi kullanılmaz.',
+      },
+      {
+        heading: '4. Verilerin aktarıldığı hizmet sağlayıcılar ve yurt dışına aktarım',
+        paragraphs: ['Hizmeti sunabilmek için aşağıdaki hizmet sağlayıcılarla çalışıyoruz. Bu sağlayıcılar verileri bizim adımıza ve yalnızca hizmet için işler. Sunucuları çoğunlukla yurt dışında (ABD ve Avrupa Birliği) bulunduğundan veriler yurt dışına aktarılır; aktarım KVKK m. 9\'daki şartlara uygun olarak yapılır.'],
+        bullets: [
+          'Railway: sunucu ve veritabanı.',
+          'Vercel: web sitesinin yayınlanması.',
+          'Cloudflare (R2): dublaj videolarının ve veritabanı yedeklerinin saklanması.',
+          'Resend: doğrulama, şifre sıfırlama ve bildirim e-postaları.',
+          'ElevenLabs: yapay zekâ sesi (yazdığınız replik metni seslendirilir) ve "Otomatik yerleştir" özelliğinde videonun sesinin yazıya çevrilmesi.',
+          'Google (Gemini): "Otomatik yerleştir" özelliğinde videonun incelenmesi.',
+          'Microsoft ve Google ses servisleri: yedek seslendirme.',
+          'Google ve Discord: bu hesaplarla giriş yapmayı seçerseniz kimlik doğrulama.',
+        ],
+      },
+      {
+        heading: '5. Saklama süreleri',
+        bullets: [
+          'Dublaj videoları: gizli dublajlar oluşturulduktan sonra 24 saat, herkese açık dublajlar 30 gün saklanır ve süre sonunda otomatik silinir. Dilediğiniz an Kütüphanem\'den silebilirsiniz; kesin silinme tarihi orada yazar.',
+          'Yüklenen kaynak videolar ve ses kayıtları: yalnızca dublajı hazırlamak için tutulur, en geç 24 saat içinde silinir.',
+          'Hesap bilgileri: hesabınız açık olduğu sürece saklanır, hesabınızı sildiğinizde silinir. Şikâyet kayıtları ve kanunen saklanması gereken işlem kayıtları gerekli süre boyunca saklanabilir.',
+          'Veritabanı yedekleri: 30 gün saklanır, sonra otomatik silinir.',
+        ],
+      },
+      {
+        heading: '6. Çerezler ve tarayıcı depolaması',
+        paragraphs: ['Yalnızca hizmetin çalışması için gerekli olanları kullanırız: oturumunuzu açık tutan bir oturum çerezi veya tarayıcı depolaması ve dil tercihiniz. Reklam, analiz veya takip çerezi kullanılmaz.'],
+      },
+      {
+        heading: '7. Haklarınız (KVKK m. 11)',
+        bullets: [
+          'Kişisel verilerinizin işlenip işlenmediğini öğrenme ve işlenmişse buna ilişkin bilgi talep etme,',
+          'İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme,',
+          'Yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme,',
+          'Eksik veya yanlış işlenmişse düzeltilmesini isteme,',
+          'KVKK m. 7\'deki şartlar çerçevesinde silinmesini veya yok edilmesini isteme,',
+          'Düzeltme ve silme işlemlerinin verilerin aktarıldığı üçüncü kişilere bildirilmesini isteme,',
+          'Münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme,',
+          'Kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme.',
+        ],
+      },
+      {
+        heading: '8. Başvuru',
+        paragraphs: [
+          `Haklarınızı kullanmak için beratbaylan123@gmail.com adresine, hesabınızda kayıtlı e-posta adresinden yazabilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz olarak yanıtlanır. Yanıtı yeterli bulmazsanız Kişisel Verileri Koruma Kurulu'na şikâyette bulunabilirsiniz.`,
+          'Hesabınızı ve verilerinizi dilediğiniz an Hesabım sayfasından kendiniz de silebilirsiniz.',
+        ],
+      },
+      {
+        heading: '9. Değişiklikler',
+        paragraphs: ['Bu metin gerektiğinde güncellenir. Güncel hâli her zaman bu sayfada yayınlanır ve en üstteki tarih değişir.'],
+      },
     ],
   },
   terms: {
@@ -85,12 +161,25 @@ export default function LegalScreen() {
         <View style={styles.card}>
           {content.paragraphs.map((paragraph) => <Text key={paragraph} style={styles.paragraph}>{paragraph}</Text>)}
           {'bullets' in content ? content.bullets.map((item) => <Text key={item} style={styles.bullet}>•  {item}</Text>) : null}
+          {'sections' in content ? content.sections.map((section) => (
+            <View key={section.heading} style={styles.section}>
+              <Text style={styles.sectionHeading}>{section.heading}</Text>
+              {'paragraphs' in section ? section.paragraphs.map((paragraph) => <Text key={paragraph} style={styles.paragraph}>{paragraph}</Text>) : null}
+              {'bullets' in section ? section.bullets.map((item) => <Text key={item} style={styles.bullet}>•  {item}</Text>) : null}
+              {'note' in section ? <Text style={styles.paragraph}>{section.note}</Text> : null}
+            </View>
+          )) : null}
+          {'fullTextUrl' in content ? (
+            <Pressable onPress={() => void Linking.openURL(content.fullTextUrl)}>
+              <Text style={styles.email}>Metni web sitesinde aç</Text>
+            </Pressable>
+          ) : null}
           {'email' in content ? (
             <Pressable onPress={() => void Linking.openURL('mailto:destek@dublajlab.com.tr')}>
               <Text style={styles.email}>destek@dublajlab.com.tr</Text>
             </Pressable>
           ) : null}
-          <Text style={styles.draft}>Bu sayfa taslak/beta bilgilendirmesidir. Güncel resmi koşulların yerine geçmez.</Text>
+          {'final' in content ? null : <Text style={styles.draft}>Bu sayfa taslak/beta bilgilendirmesidir. Güncel resmi koşulların yerine geçmez.</Text>}
         </View>
       </ScrollView>
     </Screen>
@@ -102,6 +191,8 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 20, padding: 20, gap: 15, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
   paragraph: { color: theme.text, lineHeight: 22 },
   bullet: { color: theme.muted, lineHeight: 22, paddingLeft: 3 },
+  section: { gap: 8 },
+  sectionHeading: { color: theme.text, fontSize: 16, fontWeight: '900', marginTop: 4 },
   email: { color: theme.green, fontWeight: '900', textDecorationLine: 'underline' },
   draft: { color: '#fbbf24', fontSize: 12, lineHeight: 18, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12 },
 });
