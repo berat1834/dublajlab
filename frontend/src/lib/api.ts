@@ -393,6 +393,17 @@ export async function logout(): Promise<void> {
   // request(): offline gives the plain "could not reach the server" text, not "Failed to fetch".
   await request<{ message: string }>(`${API_BASE_URL}/api/auth/logout`, {
     method: 'POST',
+    headers: getPrimaryAuthHeaders(),
+  })
+  clearAdminMfaSession()
+  localStorage.removeItem('token')
+}
+
+/** Ends the session on every device, this one included. */
+export async function logoutEverywhere(): Promise<void> {
+  await request<{ message: string }>(`${API_BASE_URL}/api/auth/logout-everywhere`, {
+    method: 'POST',
+    headers: getPrimaryAuthHeaders(),
   })
   clearAdminMfaSession()
   localStorage.removeItem('token')

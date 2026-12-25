@@ -160,6 +160,15 @@ def default_cleanup_hours() -> int:
     return policy.media_ttl_hours if policy.enabled else 24
 
 
+def forget_expired_sessions() -> None:
+    """Logged-out sessions whose token has expired no longer need a record."""
+    from backend.database import SessionLocal
+    from backend.services.session_service import delete_expired_revocations
+
+    with SessionLocal() as db:
+        delete_expired_revocations(db)
+
+
 async def run_periodic_cleanup(
     service: CleanupService | None = None,
     *,
@@ -182,4 +191,8 @@ async def run_periodic_cleanup(
             )
         except Exception:
             logger.exception("Media cleanup failed; it will be retried.")
+        try:
+            await asyncio.to_thread(forget_expired_sessions)
+        except Exception:
+            logger.exception("Session cleanup failed; it will be retried.")
         await asyncio.sleep(interval)

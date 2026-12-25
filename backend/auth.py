@@ -2,12 +2,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from passlib.context import CryptContext
 from jose import JWTError, jwt
-import os
+import uuid
 from backend import config
 
 SECRET_KEY = config.get_jwt_secret()
 ALGORITHM = config.get_jwt_algorithm()
 ACCESS_TOKEN_EXPIRE_MINUTES = config.get_jwt_expire_minutes()
+MOBILE_TOKEN_EXPIRE_MINUTES = config.get_mobile_jwt_expire_minutes()
 
 # bcrypt_sha256 removes bcrypt's 72-byte input limit for new passwords while
 # keeping existing bcrypt hashes verifiable during the gradual migration.
@@ -26,20 +27,23 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
         expire = issued_at + expires_delta
     else:
         expire = issued_at + timedelta(minutes=15)
-    # `iat` lets the API reject sessions created before a password change.
-    to_encode.update({"exp": expire, "iat": issued_at.timestamp()})
+    # `iat` is the start of the session: older ones are refused after a password
+    # change or "log out everywhere". `jti` names the session, so logout can end it.
+    to_encode.setdefault("iat", issued_at.timestamp())
+    to_encode.setdefault("jti", uuid.uuid4().hex)
+    to_encode["exp"] = expire
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
 
-def token_predates_password_change(payload: dict, password_changed_at) -> bool:
-    """Return True when the token was issued before the latest password change."""
+def token_predates(payload: dict, moment) -> bool:
+    """Return True when the session was started before the given moment."""
 
-    if password_changed_at is None:
+    if moment is None:
         return False
-    if password_changed_at.tzinfo is None:
-        password_changed_at = password_changed_at.replace(tzinfo=timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
     issued_at = payload.get("iat")
     if not isinstance(issued_at, (int, float)):
         return True
-    return float(issued_at) < password_changed_at.timestamp()
+    return float(issued_at) < moment.timestamp()

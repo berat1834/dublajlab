@@ -2,8 +2,8 @@ import type { ToastKind } from './AppToast'
 import { useState } from 'react'
 import { User, Trash2, Edit3, MessageSquare, Diamond } from 'lucide-react'
 import type { User as UserType, Tab } from '../types'
-import { deleteAccount, forgotPassword, resendVerification, updateProfile } from '../lib/api'
-import { markOAuthStarted } from '../lib/session'
+import { deleteAccount, forgotPassword, logoutEverywhere, resendVerification, updateProfile } from '../lib/api'
+import { clearCachedSessionUser, clearSessionExpiry, markOAuthStarted } from '../lib/session'
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
 import { AdminMfaSettings } from './AdminMfaSettings'
@@ -25,6 +25,8 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
   const [deleteUsername, setDeleteUsername] = useState('')
   const [deletePassword, setDeletePassword] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false)
+  const [isLoggingOutAll, setIsLoggingOutAll] = useState(false)
   const [isSendingReset, setIsSendingReset] = useState(false)
   const [isSendingVerification, setIsSendingVerification] = useState(false)
   const discordAuthEnabled = import.meta.env.VITE_DISCORD_AUTH_ENABLED
@@ -90,6 +92,21 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
       onToast(message, 'error')
     } finally {
       setIsDeleting(false)
+    }
+  }
+
+  const handleLogoutEverywhere = async () => {
+    setIsLoggingOutAll(true)
+    try {
+      await logoutEverywhere()
+      clearSessionExpiry()
+      clearCachedSessionUser()
+      setCurrentUser(null)
+      setActiveTab('login')
+      onToast(t('account.logout_all_done'), 'success')
+    } catch (err: unknown) {
+      onToast(err instanceof Error ? err.message : t('account.err_generic'), 'error')
+      setIsLoggingOutAll(false)
     }
   }
 
@@ -201,6 +218,25 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
             <div className="text-sm text-zinc-400">
               {t('account.pw_reset_prefix')}
               <button type="button" disabled={isSendingReset} onClick={() => void handlePasswordReset()} className="text-white font-bold underline hover:text-lime-400 transition disabled:opacity-50">{t('account.pw_reset_send')}</button>
+            </div>
+            <div className="border-t border-white/10 pt-4">
+              <p className="mb-3 text-sm text-zinc-400">
+                {t(confirmLogoutAll ? 'account.logout_all_confirm' : 'account.logout_all_desc')}
+              </p>
+              {!confirmLogoutAll ? (
+                <button type="button" onClick={() => setConfirmLogoutAll(true)} className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/5">
+                  {t('account.logout_all')}
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <button type="button" disabled={isLoggingOutAll} onClick={() => void handleLogoutEverywhere()} className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-500 disabled:opacity-50">
+                    {isLoggingOutAll ? t('account.logging_out') : t('account.logout_all_yes')}
+                  </button>
+                  <button type="button" disabled={isLoggingOutAll} onClick={() => setConfirmLogoutAll(false)} className="rounded-xl border border-white/10 px-5 py-2.5 text-sm font-bold text-zinc-300 transition hover:bg-white/5 disabled:opacity-50">
+                    {t('account.cancel')}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

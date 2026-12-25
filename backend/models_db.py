@@ -21,6 +21,8 @@ class User(Base):
     password_reset_token_hash = Column(String(64), nullable=True, index=True)
     password_reset_expires_at = Column(DateTime(timezone=True), nullable=True)
     password_changed_at = Column(DateTime(timezone=True), nullable=True)
+    # "Log out everywhere": sessions started before this moment are refused.
+    sessions_revoked_at = Column(DateTime(timezone=True), nullable=True)
     role = Column(String(50), default="user", nullable=False)
     is_active = Column(Boolean, default=True)
     membership_tier = Column(String(20), default="free", nullable=False)
@@ -184,6 +186,15 @@ class BackupStatus(Base):
     last_success_at = Column(DateTime(timezone=True), nullable=False)
     last_key = Column(String(255), nullable=True)
     last_alert_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class RevokedSession(Base):
+    """Logged-out sessions, kept until their token would have expired anyway."""
+
+    __tablename__ = "revoked_sessions"
+
+    session_id = Column(String(64), primary_key=True)
+    expires_at = Column(DateTime(timezone=True), index=True, nullable=False)
 
 
 class ProductMetricDaily(Base):

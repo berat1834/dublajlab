@@ -7,6 +7,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { useNetwork } from '@/context/NetworkContext';
 import { acceptOAuthCallback, getMobileOAuthCode, startOAuthAttempt } from '@/lib/oauth-attempt';
 import { ApiError, api, getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
+import { MAX_TIMER_MS, resetSessionRenewal, shouldRenewSession } from '@/lib/session-renewal';
 import {
   getStoredToken,
   getStoredUser,
@@ -26,6 +27,7 @@ type AuthContextValue = {
   loginWithProvider: (provider: 'google' | 'discord') => Promise<boolean>;
   completeOAuthCallback: (url: string) => Promise<void>;
   logout: () => Promise<void>;
+  logoutEverywhere: () => Promise<void>;
   refreshUser: () => Promise<User | null>;
 };
 
@@ -40,39 +42,102 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const oauthCompletions = useRef(new Map<string, Promise<void>>());
   const restored = useRef(false);
+  // Güncel anahtar: süren istekler, uzatılmış oturumun üstüne eskisini yazmasın.
+  const currentToken = useRef<string | null>(null);
+  // Her giriş ve çıkışta artar; önceki oturumdan kalan yanıtlar böylece atılır.
+  const sessionNumber = useRef(0);
 
-  const logout = useCallback(async () => {
-    await Promise.all([removeStoredToken(), removeStoredUser()]);
-    setToken(null);
-    setUser(null);
+  const applyToken = useCallback((next: string | null) => {
+    currentToken.current = next;
+    setToken(next);
   }, []);
 
+  /** Oturumu yalnızca bu telefondan siler. */
+  const clearSession = useCallback(async () => {
+    sessionNumber.current += 1;
+    currentToken.current = null;
+    await Promise.all([removeStoredToken(), removeStoredUser()]);
+    resetSessionRenewal();
+    applyToken(null);
+    setUser(null);
+  }, [applyToken]);
+
+  const logout = useCallback(async () => {
+    const activeToken = currentToken.current;
+    await clearSession();
+    // Sunucu da oturumu kapatır. İnternet yoksa çıkış yine olur; anahtar telefondan silindi.
+    if (activeToken) void api.logout(activeToken).catch(() => undefined);
+  }, [clearSession]);
+
+  const logoutEverywhere = useCallback(async () => {
+    if (!currentToken.current) return;
+    // Önce sunucu: başarısız olursa "her yerden çıktın" denmemeli.
+    await api.logoutEverywhere(currentToken.current);
+    await clearSession();
+  }, [clearSession]);
+
+  /** Uygulama kullanıldıkça oturumu uzatır; başarısız olursa eldeki oturum geçerli kalır. */
+  const renewSession = useCallback(async (activeToken: string) => {
+    if (!shouldRenewSession(activeToken)) return;
+    const session = sessionNumber.current;
+    try {
+      const { access_token: renewed } = await api.refreshSession(activeToken);
+      // Bu sırada çıkış yapıldıysa eski oturum geri gelmemeli.
+      if (session !== sessionNumber.current) return;
+      await setStoredToken(renewed);
+      if (session !== sessionNumber.current) {
+        // Tam yazarken çıkış ya da yeni giriş oldu: telefonda güncel olan kalsın.
+        if (currentToken.current) await setStoredToken(currentToken.current);
+        else await removeStoredToken();
+        return;
+      }
+      applyToken(renewed);
+    } catch {
+      // Sonraki açılışta yeniden denenir.
+    }
+  }, [applyToken]);
+
   const expireSession = useCallback(async () => {
-    await logout();
+    await clearSession();
     Alert.alert('Oturum süresi doldu', 'Güvenliğin için yeniden giriş yapmalısın.');
-  }, [logout]);
+  }, [clearSession]);
 
   const refreshUser = useCallback(async () => {
-    const activeToken = token ?? (await getStoredToken());
-    if (!activeToken) return null;
+    const session = sessionNumber.current;
+    const activeToken = currentToken.current ?? (await getStoredToken());
+    if (!activeToken || session !== sessionNumber.current) return null;
     const expiresAt = getTokenExpiry(activeToken);
     if (expiresAt !== null && expiresAt <= Date.now()) {
       await expireSession();
       return null;
     }
-    const nextUser = await api.me(activeToken);
-    await setStoredUser(nextUser);
-    setToken(activeToken);
+    let nextUser: User;
+    try {
+      nextUser = await api.me(activeToken);
+    } catch (reason) {
+      if (session !== sessionNumber.current) return null;
+      throw reason;
+    }
+    if (session !== sessionNumber.current) return null;
+    if (!currentToken.current) applyToken(activeToken);
     setUser(nextUser);
+    await setStoredUser(nextUser);
+    if (session !== sessionNumber.current) {
+      if (!currentToken.current) await removeStoredUser();
+      return null;
+    }
+    void renewSession(currentToken.current ?? activeToken);
     return nextUser;
-  }, [expireSession, token]);
+  }, [applyToken, expireSession, renewSession]);
 
   const finishLogin = useCallback(async (activeToken: string) => {
     const nextUser = await api.me(activeToken);
+    sessionNumber.current += 1;
+    currentToken.current = activeToken;
     await Promise.all([setStoredToken(activeToken), setStoredUser(nextUser)]);
-    setToken(activeToken);
+    applyToken(activeToken);
     setUser(nextUser);
-  }, []);
+  }, [applyToken]);
 
   const login = useCallback(async (email: string, password: string) => {
     const result = await api.login(email.trim().toLowerCase(), password);
@@ -109,6 +174,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (restored.current) return;
     restored.current = true;
     let active = true;
+    const session = sessionNumber.current;
     void (async () => {
       const activeToken = await getStoredToken();
       const cachedUser = await getStoredUser<User>();
@@ -118,25 +184,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await expireSession();
         return;
       }
-      if (!active) return;
-      setToken(activeToken);
+      if (!active || session !== sessionNumber.current) return;
+      applyToken(activeToken);
       setUser(cachedUser);
       const networkState = await NetInfo.fetch();
       const canReachInternet = networkState.isConnected !== false && networkState.isInternetReachable !== false;
       if (!canReachInternet) return;
       try {
         const nextUser = await api.me(activeToken);
+        if (session !== sessionNumber.current) return;
         await setStoredUser(nextUser);
-        if (active) setUser(nextUser);
+        if (active && session === sessionNumber.current) setUser(nextUser);
       } catch (reason) {
-        if (reason instanceof ApiError && reason.status === 401) await expireSession();
+        if (session === sessionNumber.current && reason instanceof ApiError && reason.status === 401) await expireSession();
         // A network failure keeps the valid token and cached profile intact.
       }
     })().finally(() => {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [expireSession]);
+  }, [applyToken, expireSession]);
 
   useEffect(() => {
     if (!restored.current || !isOnline || !token) return;
@@ -150,6 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const expiresAt = getTokenExpiry(token);
     if (expiresAt === null) return;
     const remaining = expiresAt - Date.now();
+    if (remaining > MAX_TIMER_MS) return;
     if (remaining <= 0) {
       const timer = setTimeout(() => void expireSession(), 0);
       return () => clearTimeout(timer);
@@ -160,8 +228,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // useMemo keeps the context object stable unless auth state really changes.
   const value = useMemo(
-    () => ({ user, token, loading, login, loginWithProvider, completeOAuthCallback, logout, refreshUser }),
-    [user, token, loading, login, loginWithProvider, completeOAuthCallback, logout, refreshUser],
+    () => ({ user, token, loading, login, loginWithProvider, completeOAuthCallback, logout, logoutEverywhere, refreshUser }),
+    [user, token, loading, login, loginWithProvider, completeOAuthCallback, logout, logoutEverywhere, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

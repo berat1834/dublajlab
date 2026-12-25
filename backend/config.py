@@ -341,6 +341,14 @@ def get_jwt_algorithm() -> str:
 def get_jwt_expire_minutes() -> int:
     return _positive_int_setting("ACCESS_TOKEN_EXPIRE_MINUTES", 4320)
 
+def get_mobile_jwt_expire_minutes() -> int:
+    """21 days; the app renews it while it is used.
+
+    Keep it below 24.8 days: installed app versions hand the remaining time to
+    setTimeout, which overflows above 2^31 ms.
+    """
+    return _positive_int_setting("MOBILE_TOKEN_EXPIRE_MINUTES", 21 * 24 * 60)
+
 def is_shopier_enabled() -> bool:
     return _boolean_setting("SHOPIER_ENABLED", False)
 

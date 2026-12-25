@@ -4,7 +4,6 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
 from fastapi.security import OAuth2PasswordBearer
 
 from backend.database import get_db
@@ -47,7 +46,12 @@ from backend.services.password_policy_service import (
 from backend.services.session_service import (
     clear_session_cookie,
     cookie_only_enabled,
+    create_session_token,
+    load_session,
+    renew_mobile_token,
     resolve_session_token,
+    revoke_session,
+    session_id,
     set_session_cookie,
 )
 from backend import config
@@ -74,19 +78,10 @@ def get_current_user(
     token = resolve_session_token(request, bearer_token)
     if not token:
         raise credentials_exception
-    try:
-        payload = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise credentials_exception
-    except JWTError:
+    session = load_session(db, token)
+    if session is None:
         raise credentials_exception
-        
-    user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
-    if user is None or not user.is_active:
-        raise credentials_exception
-    if auth.token_predates_password_change(payload, user.password_changed_at):
-        raise credentials_exception
+    user, request.state.session_claims = session
     return user
 
 def get_current_user_optional(request: Request, db: Session = Depends(get_db)):
@@ -96,23 +91,9 @@ def get_current_user_optional(request: Request, db: Session = Depends(get_db)):
         if auth_header and auth_header.startswith("Bearer ")
         else None
     )
-    token = resolve_session_token(request, bearer_token)
-    if not token:
-        return None
-    try:
-        payload = jwt.decode(token, auth.SECRET_KEY, algorithms=[auth.ALGORITHM])
-        user_id: str = payload.get("sub")
-        if user_id:
-            user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
-            # Devre dışı bırakılan hesabın eski oturumu da anonim sayılır.
-            if user is None or not user.is_active or auth.token_predates_password_change(
-                payload, user.password_changed_at
-            ):
-                return None
-            return user
-    except JWTError:
-        return None
-    return None
+    # Kapatılmış oturum ve devre dışı hesap da anonim sayılır.
+    session = load_session(db, resolve_session_token(request, bearer_token))
+    return session[0] if session else None
 
 def _send_account_verification(
     *, request: Request, user: models_db.User, db: Session
@@ -482,10 +463,7 @@ def login(
     db: Session = Depends(get_db),
 ):
     user = _authenticate_password_user(request, user_credentials, db)
-    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = auth.create_access_token(
-        data={"sub": str(user.id)}, expires_delta=access_token_expires
-    )
+    access_token = create_session_token(user)
     set_session_cookie(response, access_token)
     return {
         "access_token": None if cookie_only_enabled() else access_token,
@@ -509,23 +487,56 @@ def mobile_login(
         )
 
     user = _authenticate_password_user(request, user_credentials, db)
-    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = auth.create_access_token(
-        data={"sub": str(user.id)}, expires_delta=access_token_expires
-    )
     return {
-        "access_token": access_token,
+        "access_token": create_session_token(user, mobile=True),
         "token_type": "bearer",
-        "expires_in": auth.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        "expires_in": auth.MOBILE_TOKEN_EXPIRE_MINUTES * 60,
     }
 
 
+@router.post("/mobile/refresh", response_model=schemas.Token)
+def refresh_mobile_session(
+    request: Request,
+    current_user: models_db.User = Depends(get_current_user),
+):
+    """Give the app a later expiry, so people who use it stay signed in."""
+    renewed = renew_mobile_token(request.state.session_claims)
+    if request.headers.get("origin") or renewed is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Bu oturum uzatılamaz. Süresi dolunca tekrar giriş yap.",
+        )
+    token, expires_in = renewed
+    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}
+
+
 @router.post("/logout", response_model=schemas.MessageResponse)
-def logout(request: Request, response: Response):
+def logout(
+    request: Request,
+    response: Response,
+    bearer_token: str | None = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
     # Validate the request source whenever a session cookie accompanies logout.
-    resolve_session_token(request, None)
+    cookie_token = resolve_session_token(request, None)
+    # Also on the server: a copied token must not outlive the logout.
+    for token in (cookie_token, bearer_token):
+        revoke_session(db, token)
     clear_session_cookie(response)
     return schemas.MessageResponse(message="Oturum kapatıldı.")
+
+
+@router.post("/logout-everywhere", response_model=schemas.MessageResponse)
+def logout_everywhere(
+    response: Response,
+    current_user: models_db.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """End every session of the account, this one included (lost phone)."""
+    current_user.sessions_revoked_at = datetime.now(timezone.utc)
+    db.commit()
+    clear_session_cookie(response)
+    return schemas.MessageResponse(message="Bütün cihazlarda oturumun kapatıldı.")
 
 @router.get("/me", response_model=schemas.UserResponse)
 def read_users_me(current_user: models_db.User = Depends(get_current_user)):
@@ -653,8 +664,15 @@ def verify_admin_mfa(
     auth_attempt_limiter.clear(limiter_key)
     db.commit()
     expires_in = 10 * 60
+    # Tied to the session it was asked from: ending that one ends this too.
+    claims = request.state.session_claims
     admin_token = auth.create_access_token(
-        data={"sub": str(user.id), "amr": "totp"},
+        data={
+            "sub": str(user.id),
+            "amr": "totp",
+            "sid": session_id(claims),
+            "iat": claims["iat"],
+        },
         expires_delta=timedelta(seconds=expires_in),
     )
     return schemas.MFAVerifyResponse(access_token=admin_token, expires_in=expires_in)

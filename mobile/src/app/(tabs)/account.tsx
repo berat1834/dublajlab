@@ -20,7 +20,7 @@ const discordAuthEnabled = process.env.EXPO_PUBLIC_DISCORD_AUTH_ENABLED === 'tru
 
 export default function AccountScreen() {
   const { beta, dailyAiLimit } = useBeta();
-  const { user, token, loading, login, loginWithProvider, logout, refreshUser } = useAuth();
+  const { user, token, loading, login, loginWithProvider, logout, logoutEverywhere, refreshUser } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -40,6 +40,7 @@ export default function AccountScreen() {
   const [deleteName, setDeleteName] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [leavingEverywhere, setLeavingEverywhere] = useState(false);
   const [mfaPassword, setMfaPassword] = useState('');
   const [mfaSecret, setMfaSecret] = useState('');
   const [mfaCode, setMfaCode] = useState('');
@@ -182,6 +183,31 @@ export default function AccountScreen() {
       setDeleting(false);
     }
   }, [deleteName, deletePassword, logout, token, user]);
+
+  const confirmLogoutEverywhere = useCallback(() => {
+    Alert.alert(
+      'Her yerden çıkış yapılsın mı?',
+      'Bu telefon dahil, hesabının açık olduğu bütün cihazlarda oturum kapanır. Sonra yeniden giriş yapabilirsin.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Her yerden çık',
+          style: 'destructive',
+          onPress: async () => {
+            setLeavingEverywhere(true);
+            try {
+              await logoutEverywhere();
+              Alert.alert('Çıkış yapıldı', 'Bütün cihazlarda oturumun kapatıldı.');
+            } catch (reason) {
+              Alert.alert('Çıkış yapılamadı', reason instanceof Error ? reason.message : 'Tekrar dene.');
+            } finally {
+              setLeavingEverywhere(false);
+            }
+          },
+        },
+      ],
+    );
+  }, [logoutEverywhere]);
 
   const startMfaSetup = useCallback(async () => {
     if (!token) return;
@@ -476,7 +502,12 @@ export default function AccountScreen() {
                 </View>
               )}
             </View>
-            <View style={styles.logout}><ActionButton label="Çıkış yap" onPress={() => void logout()} /></View>
+            <View style={styles.logout}><ActionButton label="Çıkış yap" onPress={() => void logout()} />
+              <Pressable accessibilityRole="button" disabled={leavingEverywhere} onPress={confirmLogoutEverywhere} style={styles.logoutEverywhere}>
+                <Text style={styles.logoutEverywhereText}>{leavingEverywhere ? 'Çıkış yapılıyor…' : 'Her yerden çıkış yap'}</Text>
+              </Pressable>
+              <Text style={styles.logoutHint}>Telefonunu kaybettiysen ya da başka bir cihazda açık unuttuysan kullan.</Text>
+            </View>
           </>
         )}
         <View style={styles.panel}>
@@ -579,6 +610,9 @@ const styles = StyleSheet.create({
   taskTitle: { color: theme.text, fontWeight: '800' },
   taskMeta: { color: theme.muted, fontSize: 12, marginTop: 4 },
   logout: { marginHorizontal: 20, marginTop: 10 },
+  logoutEverywhere: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  logoutEverywhereText: { color: theme.text, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
+  logoutHint: { color: theme.muted, fontSize: 12, textAlign: 'center' },
   locationCard: { flexDirection: 'row', alignItems: 'center', gap: 13, marginHorizontal: 20, marginTop: 18, marginBottom: 20, padding: 16, backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: theme.border },
   locationCardPressed: { opacity: 0.76, transform: [{ scale: 0.99 }] },
   locationIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.greenDark, borderWidth: 1, borderColor: '#426715' },

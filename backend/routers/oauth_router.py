@@ -3,7 +3,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 import httpx
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from urllib.parse import urlencode, urlsplit
 import logging
 import base64
@@ -18,7 +18,11 @@ import backend.models_db as models_db
 import backend.auth as auth
 import backend.config as config
 from backend.services.admin_role_service import grant_configured_admin_role
-from backend.services.session_service import cookie_only_enabled, set_session_cookie
+from backend.services.session_service import (
+    cookie_only_enabled,
+    create_session_token,
+    set_session_cookie,
+)
 
 router = APIRouter()
 logger = logging.getLogger("dublajlab")
@@ -161,7 +165,9 @@ def _frontend_redirect(origin: str | None, token: str, app_nonce: str | None = N
             else f"{frontend_url}/oauth-callback#token={token}"
         )
     response = RedirectResponse(location)
-    set_session_cookie(response, token)
+    # The app keeps its own token; the phone's browser must not be signed in too.
+    if frontend_url != MOBILE_OAUTH_CALLBACK:
+        set_session_cookie(response, token)
     response.delete_cookie(OAUTH_STATE_COOKIE, path="/api/auth")
     return response
 
@@ -312,10 +318,7 @@ async def google_callback(
     grant_configured_admin_role(user, db)
         
     # Generate JWT
-    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    app_token = auth.create_access_token(
-        data={"sub": str(user.id)}, expires_delta=access_token_expires
-    )
+    app_token = create_session_token(user, mobile=origin == MOBILE_OAUTH_CALLBACK)
     
     return _frontend_redirect(origin, app_token, app_nonce)
 
@@ -411,9 +414,6 @@ async def discord_callback(
     grant_configured_admin_role(user, db)
         
     # Generate JWT
-    access_token_expires = timedelta(minutes=auth.ACCESS_TOKEN_EXPIRE_MINUTES)
-    app_token = auth.create_access_token(
-        data={"sub": str(user.id)}, expires_delta=access_token_expires
-    )
+    app_token = create_session_token(user, mobile=origin == MOBILE_OAUTH_CALLBACK)
     
     return _frontend_redirect(origin, app_token, app_nonce)
