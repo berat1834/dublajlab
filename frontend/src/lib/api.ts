@@ -12,7 +12,7 @@ import type {
   DubbingExport,
   EngagementProgress,
 } from '../types'
-import { emitUnauthorized } from './session'
+import { emitUnauthorized, UnauthorizedError } from './session'
 import { storedLanguage, translate } from '../LanguageContext'
 
 export const API_BASE_URL = (
@@ -71,8 +71,12 @@ async function parseResponse<T>(response: Response): Promise<T> {
     response.status >= 500 ? 'api.server_error' : 'api.request_failed',
     storedLanguage(),
   )
-  if (response.status === 401) emitUnauthorized()
-  throw new Error(validationMessage || body.detail || statusMessage)
+  const message = validationMessage || body.detail || statusMessage
+  if (response.status === 401) {
+    emitUnauthorized()
+    throw new UnauthorizedError(message)
+  }
+  throw new Error(message)
 }
 
 function backendConnectionError() {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { User } from '../types'
 import { refreshMembershipUser } from './membershipAccess'
+import { UnauthorizedError } from './session'
 
 const freeUser: User = {
   id: 'user-1',
@@ -31,6 +32,14 @@ describe('refreshMembershipUser', () => {
         throw new Error('offline')
       }),
     ).resolves.toBe(freeUser)
+  })
+
+  it('does not bring the user back when the session was ended', async () => {
+    await expect(
+      refreshMembershipUser(freeUser, async () => {
+        throw new UnauthorizedError('ended')
+      }),
+    ).resolves.toBeNull()
   })
 
   it('does not request membership without a signed-in user', async () => {

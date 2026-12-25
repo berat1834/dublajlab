@@ -52,6 +52,9 @@ export function clearCachedSessionUser(): void {
   localStorage.removeItem(CACHED_USER_KEY)
 }
 
+/** The server says the session has ended (401), unlike a network problem. */
+export class UnauthorizedError extends Error {}
+
 export function emitUnauthorized(): void {
   window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT))
 }

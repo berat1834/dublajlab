@@ -6,7 +6,8 @@ import NetInfo from '@react-native-community/netinfo';
 
 import { useNetwork } from '@/context/NetworkContext';
 import { acceptOAuthCallback, getMobileOAuthCode, startOAuthAttempt } from '@/lib/oauth-attempt';
-import { ApiError, api, getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
+import { onUnauthorized } from '@/lib/http';
+import { api, getMobileOAuthToken, MOBILE_OAUTH_CALLBACK } from '@/lib/api';
 import { MAX_TIMER_MS, resetSessionRenewal, shouldRenewSession } from '@/lib/session-renewal';
 import {
   getStoredToken,
@@ -195,8 +196,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (session !== sessionNumber.current) return;
         await setStoredUser(nextUser);
         if (active && session === sessionNumber.current) setUser(nextUser);
-      } catch (reason) {
-        if (session === sessionNumber.current && reason instanceof ApiError && reason.status === 401) await expireSession();
+      } catch {
+        // A refused session is handled by onUnauthorized below.
         // A network failure keeps the valid token and cached profile intact.
       }
     })().finally(() => {
@@ -207,10 +208,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!restored.current || !isOnline || !token) return;
-    void refreshUser().catch(async (reason) => {
-      if (reason instanceof ApiError && reason.status === 401) await expireSession();
-    });
-  }, [expireSession, isOnline, refreshUser, token]);
+    void refreshUser().catch(() => undefined);
+  }, [isOnline, refreshUser, token]);
+
+  // Her istekten gelen "oturum kapalı" yanıtı; eski bir oturumun geç yanıtı yok sayılır.
+  useEffect(() => onUnauthorized((refused) => {
+    if (refused === currentToken.current) void expireSession();
+  }), [expireSession]);
 
   useEffect(() => {
     if (!token) return;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from '@jest/globals';
 import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 
-import { ApiError, http, messageFromErrorBody, normalizeApiError, REQUEST_TIMEOUT_MS, request } from '../http';
+import { ApiError, http, messageFromErrorBody, normalizeApiError, onUnauthorized, REQUEST_TIMEOUT_MS, request } from '../http';
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown): AxiosResponse {
   return { config, status, statusText: String(status), headers: {}, data };
@@ -94,5 +94,19 @@ describe('request', () => {
     expect(seen[0].timeout).toBe(REQUEST_TIMEOUT_MS);
     expect(seen[1].timeout).toBe(90_000);
     expect(seen[1].signal).toBe(controller.signal);
+  });
+});
+
+describe('onUnauthorized', () => {
+  it('reports only a refused session, with its token', async () => {
+    const refused: string[] = [];
+    const stop = onUnauthorized((token) => refused.push(token));
+    useAdapter((config) => respond(config, config.url === '/limit' ? 429 : 401, {}));
+    await expect(request('/x', { token: 'T1' })).rejects.toBeInstanceOf(ApiError);
+    await expect(request('/x')).rejects.toBeInstanceOf(ApiError);
+    await expect(request('/limit', { token: 'T1' })).rejects.toBeInstanceOf(ApiError);
+    stop();
+    await expect(request('/x', { token: 'T1' })).rejects.toBeInstanceOf(ApiError);
+    expect(refused).toEqual(['T1']);
   });
 });

@@ -60,9 +60,23 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
+type UnauthorizedListener = (token: string) => void;
+let unauthorizedListener: UnauthorizedListener | null = null;
+
+/** Sunucu bir oturumu reddederse (ör. başka cihazdan "her yerden çık") haber verir. */
+export function onUnauthorized(listener: UnauthorizedListener) {
+  unauthorizedListener = listener;
+  return () => { if (unauthorizedListener === listener) unauthorizedListener = null; };
+}
+
 http.interceptors.response.use(
   (response) => response,
-  (reason: unknown) => Promise.reject(normalizeApiError(reason)),
+  (reason: unknown) => {
+    if (isAxiosError(reason) && reason.response?.status === 401 && reason.config?.authToken) {
+      unauthorizedListener?.(reason.config.authToken);
+    }
+    return Promise.reject(normalizeApiError(reason));
+  },
 );
 
 export type RequestOptions = {
