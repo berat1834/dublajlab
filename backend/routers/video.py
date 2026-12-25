@@ -20,7 +20,7 @@ from backend.routers.auth_router import get_current_user_optional
 from backend.services.media_access import retention_has_expired
 from backend.services.public_demo_service import resolve_media_request_policy
 from backend.services.membership_service import has_active_vip
-from backend.services import auto_timeline
+from backend.services import auto_timeline, weekly_dub_service
 from backend.services.rate_limit_service import enforce_upload_limit, refund_uses
 
 
@@ -271,12 +271,7 @@ async def download_video(
         project = db.query(models_db.DubbingProject).filter(
             models_db.DubbingProject.id == export.project_id
         ).first()
-        is_public = bool(
-            project
-            and project.visibility == "public"
-            and project.status == "completed"
-            and project.moderation_status == "visible"
-        )
+        is_public = project is not None and weekly_dub_service.is_public(db, project)
         is_owner = bool(project and current_user and project.user_id == current_user.id)
         if not is_public and not is_owner:
             raise HTTPException(

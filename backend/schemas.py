@@ -9,6 +9,8 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
     display_name: DisplayName
+    # Older app versions do not send it; the user is then asked before the first upload.
+    accept_terms: bool = False
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -31,6 +33,7 @@ class UserResponse(BaseModel):
     discord_linked: bool = False
     email_verified: bool = False
     email_verification_required: bool = False
+    terms_accepted: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -118,6 +121,7 @@ class ProjectUpdate(BaseModel):
 
 class TopCommentResponse(BaseModel):
     id: str
+    user_id: Optional[str] = None
     display_name: str
     body: str
     like_count: int = 0
@@ -125,6 +129,8 @@ class TopCommentResponse(BaseModel):
 class PublicDubResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     project_id: str
+    user_id: Optional[str] = None
+    is_mine: bool = False
     title: str
     display_name: str
     created_at: datetime
@@ -141,6 +147,8 @@ class WeeklyDubResponse(BaseModel):
     week_end: date
     source: Optional[Literal["auto", "admin"]] = None
     dub: Optional[PublicDubResponse] = None
+    # There is a winner, but the viewer blocked the person who made it.
+    hidden_by_block: bool = False
 
 class WeeklyDubSelect(BaseModel):
     project_id: str = Field(min_length=1, max_length=36)
@@ -151,6 +159,15 @@ ReportReason = Literal["copyright", "inappropriate", "misleading", "personal_dat
 class ContentReportCreate(BaseModel):
     reason: ReportReason
     details: Optional[str] = Field(default=None, max_length=1000)
+    # "user": the report is about the person who made the dub or wrote the comment.
+    target: Literal["content", "user"] = "content"
+
+class BlockCreate(BaseModel):
+    user_id: str = Field(min_length=1, max_length=36)
+
+class BlockedUserResponse(BaseModel):
+    user_id: str
+    display_name: str
 
 class ContentReportResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -163,6 +180,13 @@ class ContentReportResponse(BaseModel):
     project_owner_name: Optional[str] = None
     content_deleted_at: Optional[datetime] = None
     project_hidden: bool = False
+    target_type: Literal["dub", "comment", "user"] = "dub"
+    comment_id: Optional[str] = None
+    comment_body: Optional[str] = None
+    reported_user_id: Optional[str] = None
+    reported_user_name: Optional[str] = None
+    comment_hidden: bool = False
+    user_disabled: bool = False
     status: str
     created_at: datetime
     reviewed_at: Optional[datetime] = None

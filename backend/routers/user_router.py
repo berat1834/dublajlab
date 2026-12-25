@@ -15,7 +15,7 @@ from backend.auth import verify_password
 from backend.services.engagement_service import build_engagement_progress
 from backend.services.file_storage import FileStorageService
 from backend.services.media_access import retention_has_expired
-from backend.services import report_service, storage_provider
+from backend.services import block_service, report_service, storage_provider
 
 router = APIRouter()
 
@@ -151,12 +151,51 @@ def delete_account(body: schemas.AccountDeleteRequest, db: Session = Depends(get
     db.query(models_db.CommentLike).filter(
         models_db.CommentLike.user_id == current_user.id
     ).delete(synchronize_session=False)
-    db.query(models_db.ContentReport).filter(
-        models_db.ContentReport.reporter_user_id == current_user.id
-    ).delete(synchronize_session=False)
+    report_service.forget_reporter(db, current_user.id)
+    block_service.forget_user(db, current_user.id)
+    report_service.forget_user(db, current_user.id)
     db.delete(current_user)
     db.commit()
     return None
+
+@router.get("/blocks", response_model=List[schemas.BlockedUserResponse])
+def list_blocks(
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    return [
+        schemas.BlockedUserResponse(user_id=user_id, display_name=name)
+        for user_id, name in block_service.blocked_users(db, current_user)
+    ]
+
+
+@router.post("/blocks", status_code=status.HTTP_204_NO_CONTENT)
+def block_user(
+    payload: schemas.BlockCreate,
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    block_service.block(db, current_user, payload.user_id)
+
+
+@router.delete("/blocks/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def unblock_user(
+    user_id: str,
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    block_service.unblock(db, current_user, user_id)
+
+
+@router.post("/accept-terms", response_model=schemas.MessageResponse)
+def accept_terms(
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    current_user.accept_terms()
+    db.commit()
+    return schemas.MessageResponse(message="Kullanım koşulları kabul edildi.")
+
 
 @router.patch("/profile", response_model=schemas.UserResponse)
 def update_profile(

@@ -47,8 +47,25 @@ def current_week(now: datetime | None = None) -> Week:
     return Week(today - timedelta(days=today.weekday()))
 
 
-def visible_dubs(db: Session, *, available_until: datetime | None = None):
-    """Public, finished, not hidden, and with a file that has not expired."""
+def is_public(db: Session, project: models_db.DubbingProject) -> bool:
+    """Anyone may open it: published, not hidden, and the owner's account is not closed."""
+    return (
+        project.visibility == "public"
+        and project.status == "completed"
+        and project.moderation_status == "visible"
+        and db.query(models_db.User.id).filter(
+            models_db.User.id == project.user_id, models_db.User.is_active.isnot(True)
+        ).first() is None
+    )
+
+
+def visible_dubs(
+    db: Session,
+    *,
+    available_until: datetime | None = None,
+    without_users: frozenset[str] = frozenset(),
+):
+    """Public, finished, not hidden, owner not disabled, and with a file that has not expired."""
 
     until = available_until or datetime.now(timezone.utc)
     playable = db.query(models_db.DubbingExport.id).filter(
@@ -58,14 +75,16 @@ def visible_dubs(db: Session, *, available_until: datetime | None = None):
             models_db.DubbingExport.retention_expires_at > until,
         ),
     ).exists()
-    return db.query(models_db.DubbingProject, models_db.User).join(
+    query = db.query(models_db.DubbingProject, models_db.User).join(
         models_db.User, models_db.DubbingProject.user_id == models_db.User.id
     ).filter(
         models_db.DubbingProject.visibility == "public",
         models_db.DubbingProject.status == "completed",
         models_db.DubbingProject.moderation_status == "visible",
+        models_db.User.is_active.is_(True),
         playable,
     )
+    return query.filter(models_db.User.id.notin_(without_users)) if without_users else query
 
 
 def pick_winner(db: Session, week: Week, exclude: frozenset[str] = frozenset()) -> str | None:
@@ -162,7 +181,7 @@ def store_selection(
 
 
 def comment_summaries(
-    db: Session, project_ids: list[str]
+    db: Session, project_ids: list[str], without_users: frozenset[str] = frozenset()
 ) -> tuple[dict[str, int], dict[str, tuple[models_db.DubbingComment, str, int]]]:
     """Visible comment count and the most liked comment (newest on a tie) per dub."""
 
@@ -183,6 +202,8 @@ def comment_summaries(
     ).outerjoin(likes, likes.c.comment_id == models_db.DubbingComment.id).filter(
         models_db.DubbingComment.project_id.in_(project_ids),
         models_db.DubbingComment.status == "visible",
+        models_db.User.is_active.is_(True),
+        models_db.User.id.notin_(without_users),
     ).subquery()
     counts: dict[str, int] = {}
     top: dict[str, tuple[models_db.DubbingComment, str, int]] = {}

@@ -1,8 +1,12 @@
 import uuid
+from datetime import datetime, timezone
 from sqlalchemy import Boolean, Column, String, Date, DateTime, Integer, Text, UniqueConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID
 from backend.database import Base
+
+# Raise this when the terms of use change in a way users must accept again.
+TERMS_VERSION = "2026-12-25"
 
 class User(Base):
     __tablename__ = "users"
@@ -24,6 +28,8 @@ class User(Base):
     # "Log out everywhere": sessions started before this moment are refused.
     sessions_revoked_at = Column(DateTime(timezone=True), nullable=True)
     role = Column(String(50), default="user", nullable=False)
+    terms_version = Column(String(20), nullable=True)
+    terms_accepted_at = Column(DateTime(timezone=True), nullable=True)
     is_active = Column(Boolean, default=True)
     membership_tier = Column(String(20), default="free", nullable=False)
     membership_expires_at = Column(DateTime(timezone=True), nullable=True)
@@ -40,6 +46,24 @@ class User(Base):
     def has_password(self) -> bool:
         """Expose password availability without ever exposing the hash."""
         return bool(self.password_hash)
+
+    @property
+    def terms_accepted(self) -> bool:
+        """False again when the terms change, so the user is asked once more."""
+        return self.terms_version == TERMS_VERSION
+
+    def accept_terms(self) -> None:
+        self.terms_version = TERMS_VERSION
+        self.terms_accepted_at = datetime.now(timezone.utc)
+
+
+class UserBlock(Base):
+    __tablename__ = "user_blocks"
+
+    blocker_id = Column(String(36), primary_key=True)
+    blocked_id = Column(String(36), primary_key=True, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
 
 class DubbingProject(Base):
     __tablename__ = "dubbing_projects"
@@ -117,6 +141,12 @@ class ContentReport(Base):
     # Snapshot of the reported dub: the report stays after the dub is deleted.
     project_title = Column(String(255), nullable=True)
     project_owner_name = Column(String(100), nullable=True)
+    # What was reported: the dub, one comment on it, or the person behind either.
+    target_type = Column(String(10), default="dub", server_default="dub", nullable=False)
+    comment_id = Column(String(36), nullable=True)
+    comment_body = Column(String(500), nullable=True)
+    reported_user_id = Column(String(36), index=True, nullable=True)
+    reported_user_name = Column(String(100), nullable=True)
     content_deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

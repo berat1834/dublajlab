@@ -7,7 +7,7 @@ from typing import List, Literal
 from backend.database import get_db
 import backend.models_db as models_db
 import backend.schemas as schemas
-from backend.services import report_service, weekly_dub_service
+from backend.services import block_service, report_service, weekly_dub_service
 from backend.services.file_storage import FileStorageService
 from backend.routers.auth_router import get_current_user, get_current_user_optional
 from backend.services.storage_provider import existing_files, get_storage_provider
@@ -61,7 +61,9 @@ def _dub_responses(
                 models_db.DubbingLike.user_id == current_user.id,
             )
         }
-    comment_counts, top_comments = weekly_dub_service.comment_summaries(db, project_ids)
+    comment_counts, top_comments = weekly_dub_service.comment_summaries(
+        db, project_ids, block_service.blocked_ids(db, current_user)
+    )
 
     provider = get_storage_provider()
     filenames: dict[str, str] = {}
@@ -90,6 +92,8 @@ def _dub_responses(
         top = top_comments.get(project.id)
         result.append(schemas.PublicDubResponse(
             project_id=project.id,
+            user_id=user.id,
+            is_mine=current_user is not None and user.id == current_user.id,
             title=project.title,
             display_name=user.display_name,
             created_at=project.created_at,
@@ -100,7 +104,8 @@ def _dub_responses(
             liked_by_me=project.id in liked_ids,
             comment_count=comment_counts.get(project.id, 0),
             top_comment=schemas.TopCommentResponse(
-                id=top[0].id, display_name=top[1], body=top[0].body, like_count=top[2]
+                id=top[0].id, user_id=top[0].user_id, display_name=top[1],
+                body=top[0].body, like_count=top[2],
             ) if top else None,
         ))
     return result
@@ -115,7 +120,9 @@ def get_public_dubs(
     current_user: models_db.User | None = Depends(get_optional_user),
 ):
     """Herkese açık dublajlar: en yeni ya da en çok beğenilen önce, sayfalı."""
-    query = weekly_dub_service.visible_dubs(db)
+    query = weekly_dub_service.visible_dubs(
+        db, without_users=block_service.blocked_ids(db, current_user)
+    )
     newest = (models_db.DubbingProject.created_at.desc(), models_db.DubbingProject.id)
     if sort == "top":
         likes = db.query(
@@ -162,11 +169,17 @@ def get_weekly_dub(
         )
         if replacement:
             selection, dubs = replacement, playable(replacement)
+    # After the replacement: one person's block must not change everybody's pick.
+    blocked = block_service.blocked_ids(db, current_user)
+    hidden_by_block = any(dub.user_id in blocked for dub in dubs)
+    if hidden_by_block:
+        dubs = []
     return schemas.WeeklyDubResponse(
         week_start=week.start,
         week_end=week.end,
         source=selection.source if dubs else None,
         dub=dubs[0] if dubs else None,
+        hidden_by_block=hidden_by_block,
     )
 
 
@@ -176,31 +189,71 @@ def get_public_dub(project_id: str, db: Session = Depends(get_db), current_user:
     dubs = _dub_responses(db, rows, current_user)
     if not dubs:
         raise HTTPException(status_code=404, detail="Dublaj bulunamadı, gizli ya da silinmiş.")
+    if dubs[0].user_id in block_service.blocked_ids(db, current_user):
+        raise HTTPException(
+            status_code=404,
+            detail="Bu dublajı yapan kişiyi engelledin. Görmek için Hesabım sayfasından engeli kaldır.",
+        )
     return dubs[0]
 
-@router.post("/dubs/{project_id}/report", status_code=201)
-async def report_public_dub(
-    project_id: str,
-    payload: schemas.ContentReportCreate,
+
+def _public_project(
+    db: Session, project_id: str, detail: str = "Dublaj bulunamadı ya da gizli."
+) -> models_db.DubbingProject:
+    project = db.get(models_db.DubbingProject, project_id)
+    if project is None or not weekly_dub_service.is_public(db, project):
+        raise HTTPException(status_code=404, detail=detail)
+    return project
+
+
+def _reportable_dub(db: Session, project_id: str) -> models_db.DubbingProject:
+    # A dub that is already hidden (or not finished) needs no report and no alert mail.
+    return _public_project(db, project_id, "Dublaj bulunamadı. Sayfayı yenileyip tekrar dene.")
+
+
+async def _store_report(
+    *,
+    db: Session,
     request: Request,
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
-    current_user: models_db.User | None = Depends(get_optional_user)
-):
-    # A dub that is already hidden (or not finished) needs no report and no alert mail.
-    project = db.query(models_db.DubbingProject).filter(
-        models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible",
-    ).first()
-    
-    if not project:
-        raise HTTPException(status_code=404, detail="Dublaj bulunamadı. Sayfayı yenileyip tekrar dene.")
+    current_user: models_db.User | None,
+    project: models_db.DubbingProject,
+    payload: schemas.ContentReportCreate,
+    comment: models_db.DubbingComment | None = None,
+) -> dict[str, str]:
+    """One report about a dub, a comment on it, or the person who made either."""
+    target_type = "user" if payload.target == "user" else "comment" if comment else "dub"
+    author_id = comment.user_id if comment else project.user_id
+    if target_type == "user" and not author_id:
+        raise HTTPException(status_code=404, detail="Bu kullanıcı artık yok.")
+    if target_type != "dub" and current_user and author_id == current_user.id:
+        raise HTTPException(status_code=400, detail="Kendini ya da kendi yorumunu bildiremezsin.")
+    report = models_db.ContentReport(
+        project_id=project.id,
+        reporter_user_id=current_user.id if current_user else None,
+        reason=payload.reason,
+        details=payload.details,
+        project_title=project.title,
+        project_owner_name=report_service.owner_name(db, project),
+        target_type=target_type,
+        comment_id=comment.id if comment else None,
+        comment_body=comment.body if comment else None,
+    )
+    if target_type != "dub":
+        report.reported_user_id = author_id
+        report.reported_user_name = db.query(models_db.User.display_name).filter(
+            models_db.User.id == author_id
+        ).scalar()
 
     if current_user:
+        same_target = {
+            "dub": models_db.ContentReport.project_id == project.id,
+            "comment": models_db.ContentReport.comment_id == report.comment_id,
+            "user": models_db.ContentReport.reported_user_id == author_id,
+        }[target_type]
         duplicate = db.query(models_db.ContentReport).filter(
-            models_db.ContentReport.project_id == project_id,
+            same_target,
+            models_db.ContentReport.target_type == target_type,
             models_db.ContentReport.reporter_user_id == current_user.id,
             models_db.ContentReport.reason == payload.reason,
             models_db.ContentReport.details == payload.details,
@@ -209,16 +262,11 @@ async def report_public_dub(
         if duplicate:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Bu dublaj için gönderdiğin bildirim zaten inceleniyor.",
+                detail="Gönderdiğin bildirim zaten inceleniyor.",
             )
 
-    reporter_key = (
-        f"user:{current_user.id}"
-        if current_user
-        else f"ip:{resolve_client_ip(request, public_demo_policy().trust_proxy_headers)}"
-    )
     limit = await export_rate_limiter.consume(
-        reporter_key,
+        _viewer_key(request, current_user),
         10,
         namespace="report",
     )
@@ -229,25 +277,58 @@ async def report_public_dub(
             headers={"Retry-After": str(limit.retry_after_seconds)},
         )
 
-    report = models_db.ContentReport(
-        project_id=project_id,
-        reporter_user_id=current_user.id if current_user else None,
-        reason=payload.reason,
-        details=payload.details,
-        project_title=project.title,
-        project_owner_name=report_service.owner_name(db, project),
-    )
     title = project.title
+    alert_key = {"dub": project.id, "comment": report.comment_id, "user": author_id}[target_type]
     db.add(report)
     db.commit()
-    if await report_service.alert_allowed(project_id):
+    if await report_service.alert_allowed(alert_key):
         background_tasks.add_task(
             report_service.send_report_alert,
             title=title,
             reason=payload.reason,
             details=payload.details,
+            target_type=target_type,
         )
     return {"message": "Rapor başarıyla alındı."}
+
+
+@router.post("/dubs/{project_id}/report", status_code=201)
+async def report_public_dub(
+    project_id: str,
+    payload: schemas.ContentReportCreate,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_optional_user)
+):
+    return await _store_report(
+        db=db, request=request, background_tasks=background_tasks, current_user=current_user,
+        project=_reportable_dub(db, project_id), payload=payload,
+    )
+
+
+@router.post("/dubs/{project_id}/comments/{comment_id}/report", status_code=201)
+async def report_comment(
+    project_id: str,
+    comment_id: str,
+    payload: schemas.ContentReportCreate,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: models_db.User | None = Depends(get_optional_user),
+):
+    project = _reportable_dub(db, project_id)
+    comment = db.query(models_db.DubbingComment).filter(
+        models_db.DubbingComment.id == comment_id,
+        models_db.DubbingComment.project_id == project_id,
+        models_db.DubbingComment.status == "visible",
+    ).first()
+    if not comment:
+        raise HTTPException(status_code=404, detail="Bu yorum artık yok.")
+    return await _store_report(
+        db=db, request=request, background_tasks=background_tasks, current_user=current_user,
+        project=project, payload=payload, comment=comment,
+    )
 
 @router.post("/dubs/{project_id}/like")
 def like_public_dub(
@@ -255,15 +336,7 @@ def like_public_dub(
     db: Session = Depends(get_db),
     current_user: models_db.User = Depends(get_current_user)
 ):
-    project = db.query(models_db.DubbingProject).filter(
-        models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible"
-    ).first()
-    
-    if not project:
-        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
+    project = _public_project(db, project_id)
         
     existing_like = db.query(models_db.DubbingLike).filter(
         models_db.DubbingLike.project_id == project_id,
@@ -305,15 +378,7 @@ async def view_public_dub(
     db: Session = Depends(get_db),
     current_user: models_db.User | None = Depends(get_optional_user),
 ):
-    project = db.query(models_db.DubbingProject).filter(
-        models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible"
-    ).first()
-    
-    if not project:
-        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
+    project = _public_project(db, project_id)
         
     # Aynı izleyici (hesap ya da IP) bir dublajı günde bir kez sayar; döngüyle şişirilemez.
     first_view_today = await export_rate_limiter.consume(
@@ -338,21 +403,15 @@ def get_public_dub_comments(
     db: Session = Depends(get_db),
     current_user: models_db.User | None = Depends(get_optional_user)
 ):
-    project = db.query(models_db.DubbingProject).filter(
-        models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible"
-    ).first()
-    
-    if not project:
-        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
+    project = _public_project(db, project_id)
         
     comments = db.query(models_db.DubbingComment, models_db.User).join(
         models_db.User, models_db.DubbingComment.user_id == models_db.User.id
     ).filter(
         models_db.DubbingComment.project_id == project_id,
-        models_db.DubbingComment.status == "visible"
+        models_db.DubbingComment.status == "visible",
+        models_db.User.is_active.is_(True),
+        models_db.User.id.notin_(block_service.blocked_ids(db, current_user)),
     ).order_by(models_db.DubbingComment.created_at.asc()).all()
     
     comment_ids = [comment.id for comment, _ in comments]
@@ -391,16 +450,11 @@ async def add_public_dub_comment(
     db: Session = Depends(get_db),
     current_user: models_db.User = Depends(get_current_user)
 ):
-    project = db.query(models_db.DubbingProject).filter(
-        models_db.DubbingProject.id == project_id,
-        models_db.DubbingProject.visibility == "public",
-        models_db.DubbingProject.status == "completed",
-        models_db.DubbingProject.moderation_status == "visible"
-    ).first()
-    
-    if not project:
-        raise HTTPException(status_code=404, detail="Dublaj bulunamadı ya da gizli.")
+    project = _public_project(db, project_id)
         
+    if block_service.has_blocked(db, project.user_id, current_user.id):
+        raise HTTPException(status_code=403, detail="Bu dublaja yorum yazamazsın.")
+
     body = payload.body.strip()
     if len(body) < 1 or len(body) > 500:
         raise HTTPException(status_code=400, detail="Yorum 1 ile 500 karakter arasında olmalıdır.")

@@ -109,7 +109,9 @@ def test_card_shows_comment_count_and_most_liked_comment(db_session):
     assert client.post(f"/api/public/dubs/{dub}/comments/{liked}/like").status_code == 200
     assert client.post(f"/api/public/dubs/{dub}/comments/{liked}/like").status_code == 200
     card = client.get("/api/public/dubs").json()[0]
-    assert card["top_comment"] == {"id": liked, "display_name": "Ayşe", "body": "Çok güldüm", "like_count": 1}
+    assert card["top_comment"] == {
+        "id": liked, "user_id": first, "display_name": "Ayşe", "body": "Çok güldüm", "like_count": 1,
+    }
     listed = {c["id"]: c for c in client.get(f"/api/public/dubs/{dub}/comments").json()}
     assert (listed[liked]["like_count"], listed[liked]["liked_by_me"]) == (1, True)
 

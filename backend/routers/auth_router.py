@@ -146,6 +146,8 @@ def register(request: Request, user: schemas.UserCreate, db: Session = Depends(g
         display_name=user.display_name,
         email_verified=not verification_required,
     )
+    if user.accept_terms:
+        new_user.accept_terms()
     db.add(new_user)
     try:
         db.flush()

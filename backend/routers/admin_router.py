@@ -68,6 +68,51 @@ def _record_audit(
     ))
 
 
+def _hide_comment(db: Session, admin: models_db.User, comment: models_db.DubbingComment) -> None:
+    comment.status = "hidden"
+    comment.hidden_at = datetime.now(timezone.utc)
+    comment.hidden_by = admin.id
+    _record_audit(db, admin, "comment_hidden", "comment", comment.id)
+
+
+def _set_user_active(
+    db: Session, admin: models_db.User, user: models_db.User, active: bool
+) -> None:
+    """A disabled account cannot sign in, and its dubs and comments are not shown."""
+    if user.role == "admin":
+        raise HTTPException(status_code=400, detail="Yönetici hesabı buradan kapatılamaz.")
+    user.is_active = active
+    _record_audit(
+        db, admin, "user_enabled" if active else "user_disabled", "user", user.id
+    )
+
+
+@router.patch("/users/{user_id}/active", response_model=schemas.UserResponse)
+def update_user_active(
+    user_id: str,
+    active: bool,
+    db: Session = Depends(get_db),
+    admin: models_db.User = Depends(get_admin_user),
+):
+    user = db.query(models_db.User).filter(models_db.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+    _set_user_active(db, admin, user, active)
+    if active:
+        # An account that is open again must not keep reports that say it was closed.
+        db.query(models_db.ContentReport).filter(
+            models_db.ContentReport.reported_user_id == user.id,
+            models_db.ContentReport.target_type == "user",
+            models_db.ContentReport.status == "action_taken",
+        ).update(
+            {"status": "reviewed", "reviewed_at": datetime.now(timezone.utc), "reviewed_by": admin.id},
+            synchronize_session=False,
+        )
+    db.commit()
+    db.refresh(user)
+    return _user_response(user)
+
+
 @router.get("/users", response_model=List[schemas.UserResponse])
 def list_users(
     q: str | None = Query(default=None, max_length=100),
@@ -133,9 +178,24 @@ def get_reports(db: Session = Depends(get_db), admin: models_db.User = Depends(g
             models_db.User, models_db.User.id == models_db.DubbingProject.user_id
         ).filter(models_db.DubbingProject.id.in_(project_ids))
     } if project_ids else {}
+    comment_ids = {report.comment_id for report in reports if report.comment_id}
+    visible_comments = {
+        comment_id for (comment_id,) in db.query(models_db.DubbingComment.id).filter(
+            models_db.DubbingComment.id.in_(comment_ids),
+            models_db.DubbingComment.status == "visible",
+        )
+    } if comment_ids else set()
+    user_ids = {report.reported_user_id for report in reports if report.reported_user_id}
+    disabled_users = {
+        user_id for (user_id,) in db.query(models_db.User.id).filter(
+            models_db.User.id.in_(user_ids), models_db.User.is_active.isnot(True)
+        )
+    } if user_ids else set()
     items = []
     for report in reports:
         item = schemas.ContentReportResponse.model_validate(report)
+        item.comment_hidden = bool(report.comment_id) and report.comment_id not in visible_comments
+        item.user_disabled = report.reported_user_id in disabled_users
         row = live.get(report.project_id)
         if row:
             item.project_hidden = row.moderation_status == "hidden"
@@ -160,7 +220,19 @@ def update_report_status(
     report.reviewed_at = datetime.now(timezone.utc)
     report.reviewed_by = admin.id
     _record_audit(db, admin, "report_status_updated", "report", report.id, f"status={status}")
-    if status == "action_taken":
+    if status == "action_taken" and report.target_type == "comment":
+        comment = db.query(models_db.DubbingComment).filter(
+            models_db.DubbingComment.id == report.comment_id
+        ).first()
+        if comment:
+            _hide_comment(db, admin, comment)
+    elif status == "action_taken" and report.target_type == "user":
+        user = db.query(models_db.User).filter(
+            models_db.User.id == report.reported_user_id
+        ).first()
+        if user:
+            _set_user_active(db, admin, user, False)
+    elif status == "action_taken":
         project = db.query(models_db.DubbingProject).filter(
             models_db.DubbingProject.id == report.project_id
         ).first()
@@ -194,6 +266,7 @@ def update_project_moderation(
         # A restored dub must not keep reports that say it was taken down.
         db.query(models_db.ContentReport).filter(
             models_db.ContentReport.project_id == project.id,
+            models_db.ContentReport.target_type == "dub",
             models_db.ContentReport.status == "action_taken",
         ).update(
             {"status": "reviewed", "reviewed_at": datetime.now(timezone.utc), "reviewed_by": admin.id},
@@ -259,10 +332,7 @@ def hide_comment(
     if not comment:
         raise HTTPException(status_code=404, detail="Yorum bulunamadı.")
 
-    comment.status = "hidden"
-    comment.hidden_at = datetime.now(timezone.utc)
-    comment.hidden_by = admin.id
-    _record_audit(db, admin, "comment_hidden", "comment", comment.id)
+    _hide_comment(db, admin, comment)
     db.commit()
     return {"message": "Yorum gizlendi."}
 
