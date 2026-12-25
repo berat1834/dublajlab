@@ -8,9 +8,15 @@ import type { PublicDub } from '../lib/api'
 import type { User } from '../types'
 import { DailyDub } from './DailyDub'
 import { DubCard } from './DubCard'
+import { ShowcaseDubs } from './ShowcaseDubs'
 
 const api = vi.hoisted(() => ({
   absoluteApiUrl: (path: string) => path,
+  appendUniqueDubs: (a: PublicDub[], b: PublicDub[]) => [...a, ...b],
+  PUBLIC_DUBS_PAGE_SIZE: 24,
+  blockUser: vi.fn().mockResolvedValue(undefined),
+  getPublicDubs: vi.fn(),
+  reportContent: vi.fn().mockResolvedValue(undefined),
   downloadFileUrl: (path: string) => path,
   getEngagementProgress: vi.fn(),
   getPublicDub: vi.fn(),
@@ -99,4 +105,46 @@ it('weekly page shows the real winner, or says there is none', async () => {
   api.getWeeklyDub.mockResolvedValue({ ...week, source: null, dub: null })
   await render(page)
   expect(container.textContent).toContain('Bu hafta henüz seçilmedi')
+})
+
+const click = (label: string) => act(async () => button(label)?.click())
+
+it('reports the dub or its owner, but never your own dub', async () => {
+  await card({ user_id: 'u2' })
+  await click('Bildir veya engelle')
+  await click('Ayşe adlı kullanıcıyı')
+  await click('Bildir')
+  expect(api.reportContent).toHaveBeenCalledWith('p1', null, { reason: 'copyright', details: '', target: 'user' })
+
+  await card({ user_id: 'u1', is_mine: true })
+  expect(button('Bildir veya engelle')).toBeUndefined()
+})
+
+it('asks a visitor to log in before blocking, and an older server offers no block', async () => {
+  await card({ user_id: 'u2' }, null)
+  await click('Bildir veya engelle')
+  expect(button('Engelle')).toBeUndefined()
+  expect(button('Engellemek için giriş yap')).toBeTruthy()
+  await card({ user_id: undefined }, null)
+  expect(button('Engellemek için giriş yap')).toBeUndefined()
+})
+
+it('removes the blocked person from the list and from the comments', async () => {
+  const theirs = { ...dub, project_id: 'p2', title: 'Martı', user_id: 'c' }
+  const other = { ...dub, user_id: 'u2', top_comment: { ...dub.top_comment!, user_id: 'c' } }
+  api.getPublicDubs.mockResolvedValue([theirs, other])
+  api.getPublicDub.mockResolvedValue({ ...other, comment_count: 6, top_comment: null })
+  api.getPublicDubComments.mockResolvedValue([{ id: 'c1', project_id: 'p1', user_id: 'c', display_name: 'Can', body: 'Çok güldüm', created_at: dub.created_at, is_mine: false }])
+  await render(<ShowcaseDubs currentUser={user} onToast={onToast} setActiveTab={vi.fn()} />)
+  expect(container.textContent).toContain('Martı')
+
+  const second = container.querySelectorAll('article')[1]
+  await act(async () => second.querySelector<HTMLButtonElement>('[aria-label="Yorumlar"]')?.click())
+  await act(async () => container.querySelector<HTMLButtonElement>('.max-h-\\[80vh\\] [aria-label="Bildir veya engelle"]')?.click())
+  await click('Engelle')
+  expect(api.blockUser).not.toHaveBeenCalled()
+  await click('Evet, engelle')
+  expect(api.blockUser).toHaveBeenCalledWith('c')
+  expect(container.textContent).not.toContain('Martı')
+  expect(container.textContent).not.toContain('Çok güldüm')
 })

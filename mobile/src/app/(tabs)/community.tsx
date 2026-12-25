@@ -7,6 +7,7 @@ import { ActionButton, BrandHeader, EmptyState, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
+import { blockChangeVersion } from '@/lib/block-changes';
 import { appendUniqueDubs, PUBLIC_DUBS_PAGE_SIZE, refreshDubs } from '@/lib/public-dubs';
 import type { DubSort, PublicDub } from '@/types';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
@@ -23,6 +24,7 @@ export default function CommunityScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   // Server rows fetched so far; differs from dubs.length when a page repeats a dub.
   const nextOffset = useRef(0);
+  const seenBlocks = useRef(blockChangeVersion());
 
   const loadDubs = useCallback(async () => {
     setLoading(true);
@@ -63,10 +65,16 @@ export default function CommunityScreen() {
 
   // Dublaj ekranında beğeni ya da yorum değişmiş olabilir; dönünce sayılar sessizce yenilenir.
   useFocusEffect(useCallback(() => {
+    // Biri engellendiyse ya da engeli kalktıysa liste baştan yüklenir; sayıları yenilemek yetmez.
+    if (seenBlocks.current !== blockChangeVersion()) {
+      seenBlocks.current = blockChangeVersion();
+      void loadDubs();
+      return;
+    }
     let active = true;
     api.publicDubs(token, 0, sort).then((fresh) => { if (active) setDubs((current) => refreshDubs(current, fresh)); }).catch(() => { /* Liste eldeki haliyle kalır. */ });
     return () => { active = false; };
-  }, [sort, token]));
+  }, [loadDubs, sort, token]));
 
   const totalReactions = useMemo(
     () => dubs.reduce((sum, dub) => sum + dub.like_count, 0),

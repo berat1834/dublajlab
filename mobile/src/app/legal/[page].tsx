@@ -23,7 +23,7 @@ const legalPages = {
   privacy: {
     // Web'deki frontend/src/content/privacyNotice.ts ile aynı metin. İkisini birlikte güncelleyin.
     title: 'Gizlilik Politikası ve KVKK Aydınlatma Metni',
-    paragraphs: ['Son güncelleme: 24 Aralık 2026'],
+    paragraphs: ['Son güncelleme: 25 Aralık 2026'],
     final: true,
     fullTextUrl: 'https://www.dublajlab.com.tr/gizlilik',
     sections: [
@@ -38,7 +38,7 @@ const legalPages = {
         heading: '2. İşlenen kişisel veriler',
         bullets: [
           'Hesap bilgileri: e-posta adresi, kullanıcı adı, isteğe bağlı profil resmi bağlantısı. Şifreniz yalnızca geri çevrilemeyen bir özet (hash) olarak saklanır; şifrenizi biz de göremeyiz. Google veya Discord ile giriş yaparsanız bu hizmetlerin paylaştığı e-posta, ad ve hesap kimliği.',
-          'İçerikler: yüklediğiniz videolar, ses kayıtlarınız, replik metinleri, oluşturulan dublajlar; yorumlar, beğeniler ve şikâyetler.',
+          'İçerikler: yüklediğiniz videolar, ses kayıtlarınız, replik metinleri, oluşturulan dublajlar; yorumlar, beğeniler, şikâyetler ve engellediğiniz kullanıcılar; Kullanım Koşulları\'nı kabul ettiğiniz tarih.',
           'Kullanım ve güvenlik bilgileri: IP adresi, giriş denemeleri, günlük kullanım sayaçları (yükleme ve dublaj hakları), işlem ve hata kayıtları, yönetici işlem kayıtları.',
           'Yalnızca cihazınızda kalan bilgiler (mobil uygulama): Dublaj Koçu denemeleri ve ses kayıtları ile isteğe bağlı olarak açtığınız yaklaşık kayıt konumu (yaklaşık 100 metreye yuvarlanır). Bu bilgiler sunucularımıza gönderilmez.',
         ],
@@ -108,12 +108,82 @@ const legalPages = {
     ],
   },
   terms: {
-    title: 'Kullanım Koşulları (Taslak)',
-    paragraphs: ['DublajLab Public Beta aşamasındadır; kesinti veya veri kaybı yaşanabilir.'],
-    bullets: [
-      'Yüklediğin video ve ses içeriklerinden sen sorumlusun; yalnızca kullanma hakkına sahip olduğun içerikleri yükle.',
-      'Yanıltıcı, rıza dışı veya başkasının haklarını ihlal eden kullanımlar yasaktır.',
-      'Kötüye kullanım durumunda hizmete erişim sınırlandırılabilir.',
+    // Web'deki frontend/src/content/termsOfUse.ts (TR) ile aynı metin. İkisini birlikte güncelleyin.
+    title: 'Kullanım Koşulları',
+    paragraphs: ['Son güncelleme: 25 Aralık 2026'],
+    final: true,
+    fullTextUrl: 'https://www.dublajlab.com.tr/kosullar',
+    sections: [
+      {
+        heading: '1. Hizmet ve kabul',
+        paragraphs: [
+          'DublajLab; kısa videoları kendi sesinizle veya yapay zekâ sesiyle dublajlamanızı ve isterseniz yayınlamanızı sağlayan, Berat Baylan tarafından kişisel bir proje olarak yürütülen bir hizmettir.',
+          'Video yüklemeden, dublaj hazırlamadan, yayınlamadan veya yorum yazmadan önce bu koşulları kabul etmeniz gerekir. Kabul etmiyorsanız bu özellikleri kullanmayınız.',
+        ],
+      },
+      {
+        heading: '2. Yaş ve hesap',
+        bullets: [
+          'Hizmeti kullanmak için en az 13 yaşında olmalısınız. 18 yaşından küçükseniz velinizin izniyle kullanabilirsiniz.',
+          'Hesabınızla yapılan işlemlerden ve şifrenizi korumaktan siz sorumlusunuz.',
+          'Hesabınızı istediğiniz zaman hesap sayfanızdan silebilirsiniz.',
+        ],
+      },
+      {
+        heading: '3. İçeriğiniz',
+        bullets: [
+          'Yüklediğiniz videonun, sesin ve yazdığınız metnin sorumluluğu size aittir. Yalnızca kullanma hakkınız olan içerikleri yükleyiniz.',
+          'İçeriğinizin hakları sizde kalır. Bize yalnızca hizmeti sunmak için gereken izni verirsiniz: içeriği saklamak, işlemek ve yayınlamayı seçtiyseniz diğer kullanıcılara göstermek.',
+          'Yayınladığınız dublajı herkes izleyebilir, indirebilir ve bağlantısını paylaşabilir. Yayından kaldırabilir veya silebilirsiniz; ancak başkalarının daha önce indirdiği kopyaları geri alamayız.',
+        ],
+      },
+      {
+        heading: '4. Yasak içerik ve davranışlar',
+        paragraphs: ['Aşağıdakileri yüklemek, yayınlamak veya yorumlara yazmak yasaktır:'],
+        bullets: [
+          'Çocukların cinsel istismarı veya çocuklara zarar veren her türlü içerik.',
+          'Cinsel içerik, çıplaklık ve kişilerin rızası olmadan çekilmiş veya paylaşılmış özel görüntüler.',
+          'Nefret söylemi; ırk, din, cinsiyet, cinsel yönelim, engellilik veya benzeri nedenlerle aşağılama.',
+          'Taciz, zorbalık, tehdit ve hedef gösterme.',
+          'Şiddeti, terörü, kendine zarar vermeyi veya suçu öven ya da teşvik eden içerik.',
+          'Gerçek bir kişiyi söylemediği bir şeyi söylemiş gibi göstererek insanları yanıltan içerik; bir kişinin sesini izinsiz taklit etmek.',
+          'Başkasının telif hakkını veya kişisel verilerini ihlal eden içerik.',
+          'Dolandırıcılık, spam ve yanıltıcı reklam.',
+          'Hizmeti bozmaya çalışmak, kullanım sınırlarını aşmanın yollarını aramak veya başkasının hesabına girmek.',
+        ],
+      },
+      {
+        heading: '5. Bildirme ve engelleme',
+        bullets: [
+          'Uygunsuz bulduğunuz dublajları, yorumları ve kullanıcıları "Bildir" düğmesiyle bize iletebilirsiniz.',
+          'Bir kullanıcıyı engellerseniz onun dublajlarını ve yorumlarını görmezsiniz; o da sizin dublajlarınıza yorum yazamaz. Engeli hesap sayfanızdan kaldırabilirsiniz.',
+        ],
+      },
+      {
+        heading: '6. Kurallara uyulmaması',
+        paragraphs: [
+          'Bildirimleri inceleriz. Bu koşullara aykırı içeriği gizleyebilir veya kaldırabilir, ağır ya da tekrarlanan ihlallerde hesabı kapatabiliriz. Kanunun gerektirdiği durumlarda yetkili makamlara bilgi veririz.',
+          `Kararın yanlış olduğunu düşünüyorsanız beratbaylan123@gmail.com adresine yazarak yeniden incelenmesini isteyebilirsiniz.`,
+        ],
+      },
+      {
+        heading: '7. Yapay zekâ sesleri',
+        paragraphs: ['Yapay zekâ ile oluşturulan sesler hatalı veya beklenmedik olabilir. Yayınlamadan önce sonucu dinleyiniz. Uygunsuz bir sonuçla karşılaşırsanız bize bildiriniz.'],
+      },
+      {
+        heading: '8. Hizmetin durumu',
+        paragraphs: [
+          'DublajLab beta aşamasındadır. Hizmet kesintiye uğrayabilir, özellikler değişebilir ve kullanım sınırları uygulanabilir. Videolar yalnızca belirli bir süre saklanır; önemli çalışmalarınızı cihazınıza indiriniz.',
+          'Kanunen sınırlanamayan sorumluluklarımız ve tüketici haklarınız saklıdır.',
+        ],
+      },
+      {
+        heading: '9. Değişiklikler, hukuk ve iletişim',
+        paragraphs: [
+          'Koşullar önemli ölçüde değişirse yeniden onayınızı isteriz. Bu koşullara Türkiye Cumhuriyeti hukuku uygulanır.',
+          `Sorularınız için: beratbaylan123@gmail.com`,
+        ],
+      },
     ],
   },
   copyright: {

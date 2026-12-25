@@ -23,7 +23,7 @@ export function WeeklyDubCard({ token }: { token?: string | null }) {
     return (
       <View style={styles.card}>
         <Text style={styles.eyebrow}>♛ Haftanın Dublajı</Text>
-        <Text style={styles.title}>Bu hafta henüz seçilmedi</Text>
+        <Text style={styles.title}>{weekly.hidden_by_block ? 'Bu haftanın dublajını yapan kişiyi engelledin' : 'Bu hafta henüz seçilmedi'}</Text>
         <Text style={styles.copy}>Dublajını herkese açık yap, beğeni ve yorum topla; gelecek haftanın dublajı seninki olabilir.</Text>
       </View>
     );

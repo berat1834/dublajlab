@@ -1,8 +1,8 @@
 import type { ToastKind } from './AppToast'
 import { useLanguage } from '../LanguageContext'
 import { useCallback, useEffect, useState } from 'react'
-import { getAdminComments, getAdminReports, hideAdminComment, restoreHiddenProject, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
-import { Check, Eye, MessageSquareOff, RefreshCw, Shield, EyeOff, X } from 'lucide-react'
+import { getAdminComments, getAdminReports, hideAdminComment, restoreHiddenProject, setUserActive, updateReportStatus, type AdminComment, type ContentReport } from '../lib/api'
+import { Check, Eye, MessageSquareOff, RefreshCw, Shield, EyeOff, UserCheck, UserX, X } from 'lucide-react'
 
 import { WeeklyDubAdmin } from './WeeklyDubAdmin'
 
@@ -12,6 +12,17 @@ interface AdminModerationPanelProps {
 
 const REPORT_REASONS = ['copyright', 'inappropriate', 'misleading', 'personal_data', 'other']
 const REPORT_STATES = ['pending', 'reviewed', 'dismissed', 'action_taken']
+
+/** What "action_taken" does for each kind of report; the server does it in the same step. */
+function reportAction(report: ContentReport) {
+  if (report.target_type === 'comment') {
+    return { done: Boolean(report.comment_hidden), icon: MessageSquareOff, label: 'mod.hide_comment', confirm: 'mod.comment_hide_confirm', success: 'mod.comment_hidden' }
+  }
+  if (report.target_type === 'user') {
+    return { done: Boolean(report.user_disabled) || !report.reported_user_id, icon: UserX, label: 'mod.close_user', confirm: 'mod.close_user_confirm', success: 'mod.user_closed' }
+  }
+  return { done: Boolean(report.content_deleted_at || report.project_hidden), icon: EyeOff, label: 'mod.hide_project', confirm: 'mod.hide_confirm', success: 'mod.hidden_success' }
+}
 
 export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
   const { t, language } = useLanguage()
@@ -49,9 +60,10 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
   }
 
   // Sunucu "action_taken" durumunda dublajı aynı işlemde gizler; ikisi ya birlikte olur ya hiç olmaz.
-  const handleHideProject = async (reportId: string) => {
-    if (!window.confirm(t('mod.hide_confirm'))) return
-    await handleUpdateStatus(reportId, 'action_taken', t('mod.hidden_success'))
+  const handleAction = async (report: ContentReport) => {
+    const action = reportAction(report)
+    if (!window.confirm(t(action.confirm).replace('{name}', report.reported_user_name ?? ''))) return
+    await handleUpdateStatus(report.id, 'action_taken', t(action.success))
     // Aynı dublajın diğer bildirimleri de artık "gizli" görünmeli.
     await loadReports()
   }
@@ -61,6 +73,18 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
     try {
       await restoreHiddenProject(projectId)
       onToast(t('mod.restored'), 'success')
+    } catch {
+      onToast(t('mod.action_failed'), 'error')
+      return
+    }
+    await loadReports()
+  }
+
+  const handleReopenUser = async (userId: string, name: string) => {
+    if (!window.confirm(t('mod.reopen_user_confirm').replace('{name}', name))) return
+    try {
+      await setUserActive(userId, true)
+      onToast(t('mod.user_reopened'), 'success')
     } catch {
       onToast(t('mod.action_failed'), 'error')
       return
@@ -121,7 +145,11 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {reports.map((report) => (
+              {reports.map((report) => {
+                const action = reportAction(report)
+                const ActionIcon = action.icon
+                const target = report.target_type ?? 'dub'
+                return (
                 <tr key={report.id} className="hover:bg-white/5 transition-colors">
                   <td className="px-6 py-4 whitespace-nowrap">
                     {new Date(report.created_at).toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US')}
@@ -133,7 +161,23 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     {report.details || '-'}
                   </td>
                   <td className="px-6 py-4">
-                    <p className="max-w-xs truncate font-medium text-white" title={report.project_title || ''}>{report.project_title || t('mod.unknown_content')}</p>
+                    {target === 'comment' && (
+                      <div className="mb-2 max-w-xs">
+                        <p className="text-xs font-bold text-zinc-400">{t('mod.target_comment')} · {report.reported_user_name || '-'}</p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-white">{report.comment_body}</p>
+                        {report.comment_hidden && <p className="mt-1 text-xs font-semibold text-red-400">{t('mod.comment_is_hidden')}</p>}
+                      </div>
+                    )}
+                    {target === 'user' && (
+                      <div className="mb-2 max-w-xs">
+                        <p className="text-xs font-bold text-zinc-400">{t('mod.target_user')}</p>
+                        <p className="mt-1 break-words font-medium text-white">{report.reported_user_name || '-'}</p>
+                        {report.comment_body && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-zinc-300">{t('mod.target_comment')}: {report.comment_body}</p>}
+                        {report.user_disabled && <p className="mt-1 text-xs font-semibold text-red-400">{t('mod.user_is_closed')}</p>}
+                        {!report.reported_user_id && <p className="mt-1 text-xs font-semibold text-amber-400">{t('mod.user_gone')}</p>}
+                      </div>
+                    )}
+                    <p className={`max-w-xs truncate ${target === 'dub' ? 'font-medium text-white' : 'text-xs text-zinc-400'}`} title={report.project_title || ''}>{target !== 'dub' && `${t('mod.under_video')} `}{report.project_title || t('mod.unknown_content')}</p>
                     {report.project_owner_name && <p className="mt-1 text-xs text-zinc-400">{t('mod.owner')} {report.project_owner_name}</p>}
                     <p className="mt-1 font-mono text-[10px] text-zinc-500" title={report.project_id}>{report.project_id.split('-')[0]}...</p>
                     {/* The admin must see the dub before hiding or dismissing it. */}
@@ -153,12 +197,20 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                       report.status === 'dismissed' ? 'bg-zinc-500/10 text-zinc-500' :
                       'bg-lime-500/10 text-lime-500'
                     }`}>
-                      {REPORT_STATES.includes(report.status) ? t(`mod.state.${report.status}`) : report.status}
+                      {REPORT_STATES.includes(report.status) ? t(target === 'user' && report.status === 'action_taken' ? 'mod.state.user_closed' : `mod.state.${report.status}`) : report.status}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <div className="flex justify-end gap-2">
-                      {report.project_hidden && (
+                      {target === 'user' && report.user_disabled && report.reported_user_id && (
+                        <button
+                          onClick={() => handleReopenUser(report.reported_user_id ?? '', report.reported_user_name ?? '')}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-200 transition-colors hover:bg-white/5"
+                        >
+                          <UserCheck className="h-3.5 w-3.5" /> {t('mod.reopen_user')}
+                        </button>
+                      )}
+                      {target === 'dub' && report.project_hidden && (
                         <button
                           onClick={() => handleRestoreProject(report.project_id)}
                           className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-200 transition-colors hover:bg-white/5"
@@ -167,7 +219,7 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                         </button>
                       )}
                       {report.status === 'pending' && <>
-                        {report.content_deleted_at || report.project_hidden ? (
+                        {action.done ? (
                           <button
                             onClick={() => handleUpdateStatus(report.id, 'reviewed')}
                             className="p-2 text-white/60 hover:text-lime-400 hover:bg-lime-400/10 rounded-lg transition-colors"
@@ -178,12 +230,12 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                           </button>
                         ) : (
                           <button
-                            onClick={() => handleHideProject(report.id)}
+                            onClick={() => handleAction(report)}
                             className="p-2 text-white/60 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
-                            title={t('mod.hide_project')}
-                            aria-label={t('mod.hide_project')}
+                            title={t(action.label)}
+                            aria-label={t(action.label)}
                           >
-                            <EyeOff className="w-4 h-4" />
+                            <ActionIcon className="w-4 h-4" />
                           </button>
                         )}
                         <button
@@ -198,7 +250,8 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                     </div>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
               {reports.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-6 py-8 text-center text-zinc-500">

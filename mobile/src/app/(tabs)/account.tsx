@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleS
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 
+import { BlockedUsers } from '@/components/BlockedUsers';
 import { ActionButton, BrandHeader, Screen } from '@/components/ui';
 import { theme } from '@/constants/app-theme';
 import { useAuth } from '@/context/AuthContext';
@@ -31,6 +32,7 @@ export default function AccountScreen() {
   const [progress, setProgress] = useState<EngagementProgress | null>(null);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [displayName, setDisplayName] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [profileName, setProfileName] = useState(user?.display_name ?? '');
   const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '');
   const [previousUser, setPreviousUser] = useState(user);
@@ -288,8 +290,15 @@ export default function AccountScreen() {
                 <Text style={styles.passwordToggleText}>{showPassword ? 'Gizle' : 'Göster'}</Text>
               </Pressable>
             </View>
+            {authMode === 'register' ? <View style={styles.termsRow}>
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} hitSlop={8} onPress={() => setTermsAccepted((current) => !current)} style={styles.termsCheck}>
+                <Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={24} color={termsAccepted ? theme.green : theme.muted} />
+                <Text style={styles.termsText}>Kullanım Koşulları’nı okudum ve kabul ediyorum.</Text>
+              </Pressable>
+              <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'terms' } })}><Text style={styles.termsLink}>Koşulları oku</Text></Pressable>
+            </View> : null}
             {error ? <Text style={styles.error}>{error}</Text> : null}
-            <ActionButton label={busy ? 'İşleniyor…' : authMode === 'login' ? 'Giriş yap' : 'Hesap oluştur'} onPress={() => void (authMode === 'login' ? submit() : submitRegister())} disabled={busy || !credentialsValid || (authMode === 'register' && displayName.trim().length < 2)} requiresOnline />
+            <ActionButton label={busy ? 'İşleniyor…' : authMode === 'login' ? 'Giriş yap' : 'Hesap oluştur'} onPress={() => void (authMode === 'login' ? submit() : submitRegister())} disabled={busy || !credentialsValid || (authMode === 'register' && (displayName.trim().length < 2 || !termsAccepted))} requiresOnline />
             {authMode === 'login' ? <Pressable disabled={forgotBusy} onPress={() => void requestPasswordReset()} style={styles.forgotButton}>
               <Text style={styles.forgotText}>{forgotBusy ? 'Gönderiliyor…' : 'Şifremi unuttum'}</Text>
             </Pressable> : null}
@@ -454,6 +463,7 @@ export default function AccountScreen() {
                 ) : null}
               </View>
             ) : null}
+            {token ? <BlockedUsers token={token} /> : null}
             <View style={styles.panel}>
               <Text style={styles.sectionTitle}>Gizlilik</Text>
               <Text style={styles.copy}>Paylaştığın dublajları Kütüphanem’den herkese açabilir ya da gizleyebilirsin.</Text>
@@ -587,6 +597,10 @@ const styles = StyleSheet.create({
   passwordToggle: { minHeight: 52, justifyContent: 'center', paddingHorizontal: 14 },
   passwordToggleText: { color: theme.green, fontSize: 12, fontWeight: '900' },
   forgotButton: { alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12 },
+  termsRow: { gap: 8 },
+  termsCheck: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  termsText: { flex: 1, color: theme.text, lineHeight: 20 },
+  termsLink: { color: theme.green, fontWeight: '800', textDecorationLine: 'underline', paddingLeft: 34 },
   forgotText: { color: theme.purple, fontWeight: '800' },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 },
   divider: { flex: 1, height: 1, backgroundColor: theme.border },

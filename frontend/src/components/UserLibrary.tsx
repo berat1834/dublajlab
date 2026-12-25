@@ -1,5 +1,5 @@
 import type { ToastKind } from './AppToast'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Download, Play, Trash2, Clock, CheckCircle2, AlertCircle, Globe, Lock, Pencil, Share2 } from 'lucide-react'
 import { getUserProjects, getUserExports, deleteUserProject, renameProject, updateProjectVisibility, absoluteApiUrl, downloadFileUrl } from '../lib/api'
 import type { DubbingProject, DubbingExport, Tab } from '../types'
@@ -11,10 +11,12 @@ interface UserLibraryProps {
 }
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
+import { TermsContext } from '../lib/terms'
 
 export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
   const { t, language } = useLanguage()
   const beta = useBetaAccess()
+  const ensureTerms = useContext(TermsContext)
   const [projects, setProjects] = useState<DubbingProject[]>([])
   const [exports, setExports] = useState<DubbingExport[]>([])
   const [loading, setLoading] = useState(true)
@@ -82,7 +84,10 @@ export function UserLibrary({ onToast, setActiveTab }: UserLibraryProps) {
   const handleToggleVisibility = async (project: DubbingProject, relatedExport?: DubbingExport) => {
     if (project.status !== 'completed' || !relatedExport?.download_url) return
     const newVisibility = project.visibility === 'public' ? 'private' : 'public'
-    if (newVisibility === 'public' && !window.confirm(t('library.publish_confirm'))) return
+    if (newVisibility === 'public') {
+      if (!(await ensureTerms())) return
+      if (!window.confirm(t('library.publish_confirm'))) return
+    }
     try {
       const updated = await updateProjectVisibility(project.id, newVisibility)
       setProjects(projects.map(p => p.id === project.id ? updated : p))

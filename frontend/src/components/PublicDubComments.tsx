@@ -1,8 +1,10 @@
 import type { ToastKind } from './AppToast'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { getPublicDubComments, addPublicDubComment, deletePublicDubComment, toggleLikeComment, type CommentResponse } from '../lib/api'
-import { Heart, MessageSquare, Trash2, X } from 'lucide-react'
+import { Flag, Heart, MessageSquare, Trash2, X } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
+import { TermsContext } from '../lib/terms'
+import { ReportModal } from './ReportModal'
 
 interface PublicDubCommentsProps {
   projectId: string
@@ -10,14 +12,17 @@ interface PublicDubCommentsProps {
   onClose: () => void
   onLogin: () => void
   isLoggedIn: boolean
+  onBlocked?: (userId: string) => void
 }
 
-export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLoggedIn }: PublicDubCommentsProps) {
+export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLoggedIn, onBlocked }: PublicDubCommentsProps) {
   const { language, t } = useLanguage()
   const [comments, setComments] = useState<CommentResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [newComment, setNewComment] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [reported, setReported] = useState<CommentResponse | null>(null)
+  const ensureTerms = useContext(TermsContext)
 
   useEffect(() => {
     const fetchComments = async () => {
@@ -35,7 +40,7 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newComment.trim()) return
+    if (!newComment.trim() || !(await ensureTerms())) return
     
     setSubmitting(true)
     try {
@@ -81,8 +86,25 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
     }
   }
 
+  const handleBlocked = (userId: string) => {
+    setComments((items) => items.filter((item) => item.user_id !== userId))
+    onBlocked?.(userId)
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      {reported && (
+        <ReportModal
+          projectId={projectId}
+          commentId={reported.id}
+          author={{ id: reported.user_id, name: reported.display_name }}
+          isLoggedIn={isLoggedIn}
+          onLogin={onLogin}
+          onBlocked={handleBlocked}
+          onClose={() => setReported(null)}
+          onToast={onToast}
+        />
+      )}
       <div className="w-full max-w-md bg-zinc-900 border border-white/10 rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
         <div className="flex items-center justify-between p-4 border-b border-white/10">
           <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -118,6 +140,11 @@ export function PublicDubComments({ projectId, onToast, onClose, onLogin, isLogg
                   >
                     <Heart className={`h-3.5 w-3.5 ${c.liked_by_me ? 'fill-current' : ''}`} /> {c.like_count ?? 0}
                   </button>
+                  {!c.is_mine && (
+                    <button type="button" onClick={() => setReported(c)} className="p-1 text-zinc-500 transition hover:text-red-400" title={t('report.title')} aria-label={t('report.title')}>
+                      <Flag className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   {c.is_mine && (
                     <button type="button" onClick={() => handleDelete(c.id)} className="p-1 text-zinc-500 transition hover:text-red-400" title={t('comments.delete')} aria-label={t('comments.delete')}>
                       <Trash2 className="w-4 h-4" />

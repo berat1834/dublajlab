@@ -29,6 +29,7 @@ import {
 import { AppToast, type ToastKind } from './components/AppToast'
 import { OfflineBanner } from './components/OfflineBanner'
 import { useOnlineStatus } from './hooks/useOnlineStatus'
+import { useTermsGate } from './hooks/useTermsGate'
 import { DemoTeaser } from './components/DemoTeaser'
 import { TimelineRecorder, type RecorderDraft } from './components/TimelineRecorder'
 import { AiTimelineEditor, type AiDraft } from './components/AiTimelineEditor'
@@ -50,6 +51,7 @@ import { SceneDetail } from './components/SceneDetail'
 import { AuthPage } from './components/AuthPage'
 import { LegalCorporateModal } from './components/LegalCorporateModal'
 import { PrivacyNotice } from './components/PrivacyNotice'
+import { TermsOfUse } from './components/TermsOfUse'
 import { UserLibrary } from './components/UserLibrary'
 import { AdminModerationPanel } from './components/AdminModerationPanel'
 import { AdminOpsPanel } from './components/AdminOpsPanel'
@@ -73,6 +75,7 @@ import {
 } from './lib/api'
 import { shouldShowLipSync } from './lib/lipSync'
 import { BetaAccessContext } from './lib/betaAccess'
+import { TermsContext } from './lib/terms'
 import { refreshMembershipUser } from './lib/membershipAccess'
 import {
   AUTH_UNAUTHORIZED_EVENT,
@@ -318,6 +321,7 @@ const PRIVATE_TABS = new Set<Tab>(['library', 'account', 'admin', 'admin_ops'])
 const TAB_TITLES: Partial<Record<Tab, string>> = {
   play: 'nav.play',
   privacy: 'footer.links.privacy',
+  terms: 'footer.links.terms',
   scenes: 'nav.scenes',
   scene_detail: 'nav.scenes',
   dubs: 'nav.dubs',
@@ -343,7 +347,7 @@ function App() {
   const activeJobControllerRef = useRef<AbortController | null>(null)
   const toastTimerRef = useRef<number | null>(null)
   const [activeLegalPage, setActiveLegalPage] = useState<
-    'about' | 'contact' | 'privacy' | 'terms' | 'copyright' | 'refund' | 'distance_selling' | null
+    'about' | 'contact' | 'privacy' | 'copyright' | 'refund' | 'distance_selling' | null
   >(null)
   const [stage, setStage] = useState<Stage>('idle')
   // Fraction of the source video sent to the API; null when no byte count is known.
@@ -571,6 +575,7 @@ function App() {
       toastTimerRef.current = null
     }, kind === 'error' || kind === 'warning' ? Math.max(readingTime, 7000) : readingTime)
   }, [])
+  const { ensureTerms, termsDialog } = useTermsGate(currentUser, setCurrentUser, showToast)
 
   const expireSession = useCallback(() => {
     // Only a session that ended while in use sends the visitor to the login page;
@@ -716,6 +721,7 @@ function App() {
       showToast(t('network.online_required'), 'warning')
       return
     }
+    if (!(await ensureTerms())) return
     trackProductEvent('source_upload_selected')
     const project = startProject()
     setSourceMode('upload')
@@ -752,6 +758,7 @@ function App() {
       showToast(t('network.online_required'), 'warning')
       return
     }
+    if (!(await ensureTerms())) return
     trackProductEvent('source_template_selected')
     const project = startProject()
     const replaced = () => projectRef.current !== project
@@ -877,6 +884,7 @@ function App() {
       showToast(t('network.online_required'), 'warning')
       return
     }
+    if (!(await ensureTerms())) return
     const project = projectRef.current
     const retry = () =>
       handleRecordingProcess(
@@ -926,6 +934,7 @@ function App() {
       setError(t('studio.ai.fix_lines'))
       return
     }
+    if (!(await ensureTerms())) return
     const submittedSignature = aiDraftSignature
     const project = projectRef.current
     const retry = () => handleAiProcess()
@@ -1046,6 +1055,7 @@ function App() {
 
   return (
     <BetaAccessContext.Provider value={beta}>
+    <TermsContext.Provider value={ensureTerms}>
     <div className="flex min-h-screen flex-col">
       {/* NAVBAR */}
       <PlatformNavbar 
@@ -1759,6 +1769,8 @@ function App() {
             </>
           ) : activeTab === 'privacy' ? (
             <PrivacyNotice asPage />
+          ) : activeTab === 'terms' ? (
+            <TermsOfUse />
           ) : activeTab === 'scene_detail' && detailTemplateId ? (
             <SceneDetail 
               templateId={detailTemplateId} 
@@ -1814,6 +1826,8 @@ function App() {
         </div>
       </main>
 
+      {termsDialog}
+
       {showHowTo && (
         <HowToModal setShowHowTo={setShowHowTo} setActiveTab={setActiveTab} />
       )}
@@ -1824,6 +1838,7 @@ function App() {
 
       <PlatformFooter setActiveTab={setActiveTab} handleLegalLink={setActiveLegalPage} setShowHowTo={setShowHowTo} currentUser={currentUser} onToast={showToast} />
     </div>
+    </TermsContext.Provider>
     </BetaAccessContext.Provider>
   )
 }

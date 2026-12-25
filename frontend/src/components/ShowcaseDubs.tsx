@@ -19,6 +19,10 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
   const [sharedId, setSharedId] = useState<string | null>(null)
   // Server rows fetched so far; differs from dubs.length when a page repeats a dub.
   const nextOffset = useRef(0)
+  const dubsRef = useRef(dubs)
+  useEffect(() => { dubsRef.current = dubs }, [dubs])
+  // Blocked while this page is open; a page requested before the block can still contain them.
+  const blockedIds = useRef(new Set<string>())
   // The shared link is looked up (and its view counted) once, not on every sort or language change.
   const sharedLookup = useRef<{ done: boolean; dub?: PublicDub }>({ done: false })
 
@@ -65,13 +69,37 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
     setLoadingMore(true)
     try {
       const page = await getPublicDubs(nextOffset.current, sort)
-      nextOffset.current += page.length
-      setDubs(currentDubs => appendUniqueDubs(currentDubs, page))
+      const wanted = page.filter((dub) => !blockedIds.current.has(dub.user_id ?? ''))
+      nextOffset.current += wanted.length
+      setDubs(currentDubs => appendUniqueDubs(currentDubs, wanted))
       setHasMore(page.length === PUBLIC_DUBS_PAGE_SIZE)
     } catch {
       onToast(t('dubs.load_more_failed'), 'error')
     } finally {
       setLoadingMore(false)
+    }
+  }
+
+  const handleBlocked = (userId: string) => {
+    blockedIds.current.add(userId)
+    const shown = dubsRef.current
+    const kept = shown.filter((dub) => dub.user_id !== userId)
+    // The server now leaves these rows out, so the next page starts that much earlier.
+    nextOffset.current = Math.max(0, nextOffset.current - (shown.length - kept.length))
+    setDubs((items) => items.filter((dub) => dub.user_id !== userId))
+    if (!kept.length && hasMore) {
+      setLoading(true)
+      void loadMore().finally(() => setLoading(false))
+    }
+    if (sharedLookup.current.dub?.user_id === userId) {
+      sharedLookup.current = { done: true }
+      handleOpenChange(null)
+    }
+    // Their comment may be the one shown under someone else's dub.
+    for (const { project_id: id } of kept.filter((dub) => dub.top_comment?.user_id === userId)) {
+      getPublicDub(id)
+        .then((fresh) => setDubs((items) => items.map((item) => item.project_id === id ? fresh : item)))
+        .catch(() => {})
     }
   }
 
@@ -122,6 +150,7 @@ export function ShowcaseDubs({ currentUser, onToast, setActiveTab }: { currentUs
               setActiveTab={setActiveTab}
               openOnMount={dub.project_id === sharedId}
               onOpenChange={handleOpenChange}
+              onBlocked={handleBlocked}
             />
           ))}
         </div>

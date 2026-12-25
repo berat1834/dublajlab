@@ -3,6 +3,21 @@ import { Platform } from 'react-native';
 
 const TOKEN_KEY = 'dublajlab_access_token';
 const USER_KEY = 'dublajlab_cached_user';
+const GUEST_TERMS_KEY = 'dublajlab_guest_terms';
+
+/** Giriş yapmadan kabul edilen koşulların sürümü. */
+export async function getGuestTerms() {
+  if (Platform.OS === 'web') return globalThis.localStorage?.getItem(GUEST_TERMS_KEY) ?? null;
+  return SecureStore.getItemAsync(GUEST_TERMS_KEY);
+}
+
+export async function setGuestTerms(version: string) {
+  if (Platform.OS === 'web') {
+    globalThis.localStorage?.setItem(GUEST_TERMS_KEY, version);
+    return;
+  }
+  await SecureStore.setItemAsync(GUEST_TERMS_KEY, version);
+}
 
 export async function getStoredToken() {
   if (Platform.OS === 'web') return globalThis.localStorage?.getItem(TOKEN_KEY) ?? null;

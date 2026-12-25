@@ -17,11 +17,19 @@ interface DubCardProps {
   large?: boolean
   openOnMount?: boolean
   onOpenChange?: (projectId: string | null) => void
+  /** The viewer blocked this person: their dubs and comments must leave the screen. */
+  onBlocked?: (userId: string) => void
 }
 
-export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, large = false, openOnMount = false, onOpenChange }: DubCardProps) {
+export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, large = false, openOnMount = false, onOpenChange, onBlocked }: DubCardProps) {
   const { language, t } = useLanguage()
   const [dub, setDub] = useState(initialDub)
+  // The list can hand over a fresher copy, e.g. after a commenter was blocked.
+  const [listed, setListed] = useState(initialDub)
+  if (listed !== initialDub) {
+    setListed(initialDub)
+    setDub(initialDub)
+  }
   const [playing, setPlaying] = useState(openOnMount)
   const [commenting, setCommenting] = useState(false)
   const [reporting, setReporting] = useState(false)
@@ -80,6 +88,8 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
     getPublicDub(dub.project_id).then(setDub).catch(() => {})
   }
 
+  const login = () => { setCommenting(false); setReporting(false); setActiveTab('login') }
+
   return (
     <>
       {playing && dub.download_url && (
@@ -96,10 +106,21 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
           onClose={closeComments}
           onToast={onToast}
           isLoggedIn={Boolean(currentUser)}
-          onLogin={() => { setCommenting(false); setActiveTab('login') }}
+          onLogin={login}
+          onBlocked={onBlocked}
         />
       )}
-      {reporting && <ReportModal projectId={dub.project_id} onClose={() => setReporting(false)} onToast={onToast} />}
+      {reporting && (
+        <ReportModal
+          projectId={dub.project_id}
+          author={{ id: dub.user_id, name: dub.display_name }}
+          isLoggedIn={Boolean(currentUser)}
+          onLogin={login}
+          onBlocked={(userId) => onBlocked?.(userId)}
+          onClose={() => setReporting(false)}
+          onToast={onToast}
+        />
+      )}
       <article className={`group flex flex-col overflow-hidden rounded-2xl border bg-surface/80 shadow-card transition ${large ? 'border-lime/30' : 'border-white/10 hover:border-white/20'}`}>
         <div className="relative bg-gradient-to-br from-zinc-800 to-zinc-900">
           {dub.download_url ? (
@@ -116,9 +137,11 @@ export function DubCard({ dub: initialDub, currentUser, onToast, setActiveTab, l
         <div className={large ? 'p-5 sm:p-6' : 'p-4'}>
           <div className="flex items-start justify-between gap-2">
             <h3 className={`line-clamp-1 font-bold text-white ${large ? 'text-xl' : ''}`}>{dub.title}</h3>
-            <button type="button" onClick={() => setReporting(true)} className="text-zinc-500 transition hover:text-red-400" title={t('dubs.report')} aria-label={t('dubs.report')}>
-              <Flag className="h-4 w-4" />
-            </button>
+            {!dub.is_mine && (
+              <button type="button" onClick={() => setReporting(true)} className="text-zinc-500 transition hover:text-red-400" title={t('report.title')} aria-label={t('report.title')}>
+                <Flag className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <p className="mt-1 text-xs text-zinc-500">{dub.display_name} • {new Date(dub.created_at).toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US')}</p>
           <div className="mt-3 flex items-center justify-between text-xs font-semibold text-zinc-400">

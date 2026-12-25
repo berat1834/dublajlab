@@ -19,6 +19,7 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [forgotSent, setForgotSent] = useState(false)
@@ -407,13 +408,20 @@ export function AuthPage({ mode, setActiveTab, onToast, setCurrentUser }: AuthPa
               </div>
             )}
 
+            {mode === 'register' && (
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-zinc-300">
+                <input type="checkbox" required checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-lime" />
+                <span><a href="/kosullar" target="_blank" rel="noopener noreferrer" className="font-bold text-lime underline">{t('terms.checkbox_link')}</a>{t('terms.checkbox')}</span>
+              </label>
+            )}
+
             <button
               type="submit"
               disabled={
                 loading ||
                 (mode === 'forgot_password' && !email.trim()) ||
                 (mode === 'reset_password' && (!resetToken || !passwordEvaluation.isValid || !passwordsMatch)) ||
-                (mode === 'register' && (!passwordEvaluation.isValid || !passwordsMatch))
+                (mode === 'register' && (!passwordEvaluation.isValid || !passwordsMatch || !termsAccepted))
               }
               className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-lime px-4 py-3.5 text-sm font-black text-ink hover:bg-lime/90 transition shadow-glow disabled:opacity-50"
             >

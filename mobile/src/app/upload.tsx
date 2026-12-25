@@ -24,6 +24,7 @@ import { applySlots, findFreeSlot, fitLineTo, moveLineTo, shrinkLineTo } from '@
 import { notifyDubReady } from '@/lib/notifications';
 import { uploadProgressLabel } from '@/lib/upload-progress';
 import { useDraftGuard } from '@/lib/use-draft-guard';
+import { useTermsGate } from '@/lib/use-terms-gate';
 import { clearPendingVideo, useAppDispatch, useAppSelector, type PendingVideo } from '@/store';
 import { COUNTDOWN_FROM } from '@/store/coachSlice';
 import type { JobResponse, TimelineLine, UploadResponse, VoiceStyle } from '@/types';
@@ -84,6 +85,7 @@ function PendingVideoPreview({ uri }: { uri: string }) {
 export default function UploadStudioScreen() {
   const { beta, dailyAiLimit } = useBeta();
   const { token, user } = useAuth();
+  const ensureTerms = useTermsGate();
   const { isOnline } = useNetwork();
   const dispatch = useAppDispatch();
   const pendingVideo = useAppSelector((state) => state.mediaDraft.pendingVideo);
@@ -148,6 +150,7 @@ export default function UploadStudioScreen() {
       Alert.alert('İnternet bağlantısı gerekli', 'Video yüklemek için bağlantını kontrol et.');
       return;
     }
+    if (!(await ensureTerms())) return;
     setBusy('Video güvenli biçimde yükleniyor…'); setError('');
     try {
       const next = await api.uploadFile(asset.uri, asset.name, asset.mimeType || 'video/mp4', token, (fraction) => setBusy(uploadProgressLabel(fraction)));
@@ -155,7 +158,7 @@ export default function UploadStudioScreen() {
       dispatch(clearPendingVideo());
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Video yüklenemedi.'); }
     finally { setBusy(''); }
-  }, [dispatch, isOnline, token]);
+  }, [dispatch, ensureTerms, isOnline, token]);
 
   const pickVideo = useCallback(async () => {
     if (!rightsConfirmed) return;
@@ -336,6 +339,7 @@ export default function UploadStudioScreen() {
       Alert.alert('İnternet bağlantısı gerekli', 'Dublaj oluşturmak için bağlantını kontrol et.');
       return;
     }
+    if (!(await ensureTerms())) return;
     setBusy('Dublaj sıraya alınıyor…'); setError(''); setJob(null);
     try {
       let next = mode === 'ai'
@@ -351,7 +355,7 @@ export default function UploadStudioScreen() {
       setBusy(''); await notifyDubReady('Kendi videon');
       requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
     } catch (reason) { setBusy(''); setError(reason instanceof Error ? reason.message : 'Dublaj oluşturulamadı.'); }
-  }, [currentSignature, isOnline, lines, mode, options, ready, recordings, token, upload, voiceStyle]);
+  }, [currentSignature, ensureTerms, isOnline, lines, mode, options, ready, recordings, token, upload, voiceStyle]);
 
   return <Screen><BackBar label="Sahneler" /><ScrollView ref={scrollViewRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <BrandHeader eyebrow="Stüdyo" title="Kendi videonu dublajla" />

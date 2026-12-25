@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   getAdminComments: vi.fn(),
   hideAdminComment: vi.fn(),
   restoreHiddenProject: vi.fn(),
+  setUserActive: vi.fn(),
   updateReportStatus: vi.fn(),
 }))
 vi.mock('../lib/api', () => api)
@@ -104,4 +105,27 @@ it('loads new reports with the refresh button', async () => {
   api.getAdminReports.mockResolvedValue([report({})])
   await act(async () => button('Yenile')?.click())
   expect(container.textContent).toContain('Vapur Sahnesi')
+})
+
+it('hides a reported comment', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  await show([report({ target_type: 'comment', comment_id: 'c1', comment_body: 'Kötü söz', reported_user_name: 'Can' })])
+  expect(container.textContent).toContain('Kötü söz')
+  expect(button('Dublajı gizle')).toBeUndefined()
+  api.updateReportStatus.mockResolvedValue(report({ status: 'action_taken' }))
+  await act(async () => button('Yorumu gizle')?.click())
+  expect(api.updateReportStatus).toHaveBeenCalledWith('r1', 'action_taken')
+})
+
+it('closes a reported account and opens it again', async () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const reported = { target_type: 'user' as const, reported_user_id: 'u9', reported_user_name: 'Can' }
+  await show([report(reported)])
+  api.updateReportStatus.mockResolvedValue(report({ ...reported, status: 'action_taken' }))
+  api.getAdminReports.mockResolvedValue([report({ ...reported, status: 'action_taken', user_disabled: true })])
+  await act(async () => button('Hesabı kapat')?.click())
+  expect(confirm.mock.calls[0][0]).toContain('Can')
+  expect(container.textContent).toContain('Hesap kapalı')
+  await act(async () => button('Hesabı geri aç')?.click())
+  expect(api.setUserActive).toHaveBeenCalledWith('u9', true)
 })

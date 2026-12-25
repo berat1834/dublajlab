@@ -22,6 +22,10 @@ export function DailyDub({ setActiveTab, currentUser, onToast }: DailyDubProps) 
       .catch(() => setWeeklyState('error'))
   }, [])
 
+  const reload = () => {
+    getWeeklyDub().then(setWeekly).catch(() => setWeeklyState('error'))
+  }
+
   const weekRange = ({ week_start, week_end }: WeeklyDub) => [week_start, week_end].map((day) =>
     new Date(`${day}T12:00:00`).toLocaleDateString(language === 'TR' ? 'tr-TR' : 'en-US', { day: 'numeric', month: 'long' })
   ).join(' – ')
@@ -43,12 +47,12 @@ export function DailyDub({ setActiveTab, currentUser, onToast }: DailyDubProps) 
             <p className="mb-3 text-center text-xs font-bold text-lime">
               {weekRange(weekly)} · {t(weekly.source === 'admin' ? 'weekly.by_admin' : 'weekly.by_community')}
             </p>
-            <DubCard key={weekly.dub.project_id} dub={weekly.dub} currentUser={currentUser} onToast={onToast} setActiveTab={setActiveTab} large />
+            <DubCard key={weekly.dub.project_id} dub={weekly.dub} currentUser={currentUser} onToast={onToast} setActiveTab={setActiveTab} onBlocked={reload} large />
           </>
         ) : (
           <div className="rounded-3xl border border-white/10 bg-white/[0.025] px-6 py-12 text-center">
-            <h2 className="text-xl font-black text-white">{t(weeklyState === 'error' ? 'weekly.load_error' : 'weekly.none')}</h2>
-            {weeklyState !== 'error' && <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">{t('weekly.none_hint')}</p>}
+            <h2 className="text-xl font-black text-white">{t(weeklyState === 'error' ? 'weekly.load_error' : weekly?.hidden_by_block ? 'weekly.blocked' : 'weekly.none')}</h2>
+            {weeklyState !== 'error' && !weekly?.hidden_by_block && <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-400">{t('weekly.none_hint')}</p>}
           </div>
         )}
         <p className="mt-4 text-center text-xs leading-5 text-zinc-500">{t('weekly.how')}</p>

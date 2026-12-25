@@ -1,11 +1,12 @@
 export type VoiceStyle = 'announcer' | 'robot' | 'dramatic' | 'documentary' | 'energetic';
 export type TimelineLine = { id: string; start: number; end: number; text: string };
 export type VideoTemplate = { id: string; title: string; category: string; description: string; duration_seconds: number; video_url: string | null; license: string; source: string; is_demo?: boolean; lines: TimelineLine[]; play_count?: number; character_count?: number };
-export type PublicDub = { project_id: string; title: string; display_name: string; created_at: string; duration_seconds?: string | null; download_url?: string | null; view_count: number; like_count: number; liked_by_me: boolean; comment_count?: number; top_comment?: { id: string; display_name: string; body: string; like_count: number } | null };
+export type PublicDub = { project_id: string; user_id?: string | null; is_mine?: boolean; title: string; display_name: string; created_at: string; duration_seconds?: string | null; download_url?: string | null; view_count: number; like_count: number; liked_by_me: boolean; comment_count?: number; top_comment?: { id: string; display_name: string; body: string; like_count: number } | null };
 export type DubSort = 'new' | 'top';
-export type WeeklyDub = { week_start: string; week_end: string; source: 'auto' | 'admin' | null; dub: PublicDub | null };
+export type WeeklyDub = { week_start: string; week_end: string; source: 'auto' | 'admin' | null; dub: PublicDub | null; hidden_by_block?: boolean };
 export type DubComment = { id: string; project_id: string; user_id: string; display_name: string; body: string; created_at: string; is_mine: boolean; like_count?: number; liked_by_me?: boolean };
-export type User = { id: string; email: string; display_name: string; avatar_url?: string | null; role: string; membership_tier: 'free' | 'vip'; membership_expires_at?: string | null; has_active_vip: boolean; has_password?: boolean; mfa_enabled: boolean; discord_linked: boolean; email_verified: boolean; email_verification_required?: boolean };
+export type User = { id: string; email: string; display_name: string; avatar_url?: string | null; role: string; membership_tier: 'free' | 'vip'; membership_expires_at?: string | null; has_active_vip: boolean; has_password?: boolean; mfa_enabled: boolean; discord_linked: boolean; email_verified: boolean; email_verification_required?: boolean; terms_accepted?: boolean };
+export type BlockedUser = { user_id: string; display_name: string };
 export type DailyTask = { key: string; progress: number; target: number; xp: number; completed: boolean };
 export type Achievement = { key: string; progress: number; target: number; unlocked: boolean };
 export type EngagementProgress = { current_streak: number; longest_streak: number; active_today?: boolean; today_xp: number; daily_bonus_xp?: number; all_tasks_completed?: boolean; tasks: DailyTask[]; achievements?: Achievement[] };

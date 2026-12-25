@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { useLanguage } from '../LanguageContext'
 import { PrivacyNotice } from './PrivacyNotice'
 
-type PageId = 'about' | 'contact' | 'privacy' | 'terms' | 'copyright' | 'refund' | 'distance_selling'
+type PageId = 'about' | 'contact' | 'privacy' | 'copyright' | 'refund' | 'distance_selling'
 
 interface LegalCorporateModalProps {
   pageId: PageId
@@ -56,20 +56,6 @@ export function LegalCorporateModal({ pageId, onClose }: LegalCorporateModalProp
         return (
           <>
             <PrivacyNotice />
-          </>
-        )
-      case 'terms':
-        return (
-          <>
-            <h2 className="text-xl font-bold text-white mb-4">{t('legal.terms.title')}</h2>
-            <div className="space-y-4 text-sm text-zinc-300">
-              <p>{t('legal.terms.p1')}</p>
-              <ul className="list-disc pl-5 space-y-2">
-                <li>{t('legal.terms.li1')}</li>
-                <li>{t('legal.terms.li2')}</li>
-                <li>{t('legal.terms.li3')}</li>
-              </ul>
-            </div>
           </>
         )
       case 'copyright':

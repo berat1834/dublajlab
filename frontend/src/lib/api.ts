@@ -465,7 +465,8 @@ export async function register(email: string, password: string, display_name: st
   const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, display_name }),
+    // The register button stays closed until the terms box is ticked.
+    body: JSON.stringify({ email, password, display_name, accept_terms: true }),
   })
   return parseResponse<User>(response)
 }
@@ -607,6 +608,8 @@ export async function updateProjectVisibility(projectId: string, visibility: 'pu
 
 export interface PublicDub {
   project_id: string
+  user_id?: string | null
+  is_mine?: boolean
   title: string
   display_name: string
   created_at: string
@@ -616,7 +619,7 @@ export interface PublicDub {
   like_count: number
   liked_by_me: boolean
   comment_count?: number
-  top_comment?: { id: string; display_name: string; body: string; like_count: number } | null
+  top_comment?: { id: string; user_id?: string | null; display_name: string; body: string; like_count: number } | null
 }
 
 export type DubSort = 'new' | 'top'
@@ -626,6 +629,7 @@ export interface WeeklyDub {
   week_end: string
   source: 'auto' | 'admin' | null
   dub: PublicDub | null
+  hidden_by_block?: boolean
 }
 
 /** Page size of the public feed; the backend default is the same. */
@@ -667,15 +671,49 @@ export async function toggleLikeComment(projectId: string, commentId: string, li
   await parseResponse<{ message: string }>(response)
 }
 
-export async function reportPublicDub(projectId: string, reason: string, details?: string): Promise<void> {
-  await request<unknown>(`${API_BASE_URL}/api/public/dubs/${projectId}/report`, {
+/** With a comment id the report is about that comment; target "user" is about its author instead. */
+export async function reportContent(
+  projectId: string,
+  commentId: string | null,
+  report: { reason: string; details: string; target: 'content' | 'user' },
+): Promise<void> {
+  const comment = commentId ? `/comments/${commentId}` : ''
+  await request<unknown>(`${API_BASE_URL}/api/public/dubs/${projectId}${comment}/report`, {
     method: 'POST',
     headers: {
       ...getAuthHeaders(),
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ reason, details })
+    body: JSON.stringify(report)
   })
+}
+
+export interface BlockedUser {
+  user_id: string
+  display_name: string
+}
+
+export async function getBlockedUsers(): Promise<BlockedUser[]> {
+  return request<BlockedUser[]>(`${API_BASE_URL}/api/me/blocks`, { headers: getAuthHeaders() })
+}
+
+export async function blockUser(userId: string): Promise<void> {
+  await ensureNoContent(await fetch(`${API_BASE_URL}/api/me/blocks`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id: userId }),
+  }))
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  await ensureNoContent(await fetch(`${API_BASE_URL}/api/me/blocks/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  }))
+}
+
+export async function acceptTerms(): Promise<void> {
+  await request<unknown>(`${API_BASE_URL}/api/me/accept-terms`, { method: 'POST', headers: getAuthHeaders() })
 }
 
 export async function toggleLikePublicDub(projectId: string, isLiking: boolean): Promise<void> {
@@ -741,6 +779,13 @@ export interface ContentReport {
   /** Dolu ise kullanıcı bildirilen dublajı silmiştir; bildirim kayıt olarak kalır. */
   content_deleted_at?: string | null
   project_hidden?: boolean
+  target_type?: 'dub' | 'comment' | 'user'
+  comment_id?: string | null
+  comment_body?: string | null
+  reported_user_id?: string | null
+  reported_user_name?: string | null
+  comment_hidden?: boolean
+  user_disabled?: boolean
   status: string
   created_at: string
 }
@@ -786,6 +831,14 @@ export async function updateReportStatus(reportId: string, status: string): Prom
     headers: getAuthHeaders(),
   })
   return parseResponse<ContentReport>(response)
+}
+
+export async function setUserActive(userId: string, active: boolean): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/active?active=${active}`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+  })
+  await parseResponse<User>(response)
 }
 
 async function ensureNoContent(response: Response): Promise<void> {

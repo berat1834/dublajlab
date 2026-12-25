@@ -1,16 +1,23 @@
 import type { ToastKind } from './AppToast'
 import { useLanguage } from '../LanguageContext'
 import { useState } from 'react'
-import { AlertTriangle, X } from 'lucide-react'
-import { reportPublicDub } from '../lib/api'
+import { AlertTriangle, UserX, X } from 'lucide-react'
+import { blockUser, reportContent } from '../lib/api'
 
 interface ReportModalProps {
   projectId: string
+  /** Set when a comment is reported; without it the report is about the dub. */
+  commentId?: string
+  /** Who made the dub or wrote the comment. No id: an older server, nothing to block. */
+  author: { id?: string | null; name: string }
+  isLoggedIn: boolean
+  onLogin: () => void
+  onBlocked: (userId: string) => void
   onClose: () => void
   onToast: (message: string, kind?: ToastKind) => void
 }
 
-export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
+export function ReportModal({ projectId, commentId, author, isLoggedIn, onLogin, onBlocked, onClose, onToast }: ReportModalProps) {
   const { t } = useLanguage()
   const REASONS = [
     { id: 'copyright', label: t('report.copyright') },
@@ -19,7 +26,10 @@ export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
     { id: 'personal_data', label: t('report.personal_data') },
     { id: 'other', label: t('report.other') },
   ]
-  const [reason, setReason] = useState(REASONS[0].id)
+  const [target, setTarget] = useState<'content' | 'user'>('content')
+  const [confirmBlock, setConfirmBlock] = useState(false)
+  const [isBlocking, setIsBlocking] = useState(false)
+  const [reason, setReason] = useState(commentId ? 'inappropriate' : 'copyright')
   const [details, setDetails] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -27,7 +37,7 @@ export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
     e.preventDefault()
     setIsSubmitting(true)
     try {
-      await reportPublicDub(projectId, reason, details)
+      await reportContent(projectId, commentId ?? null, { reason, details, target })
       onToast(t('report.success'), 'success')
       onClose()
     } catch (err: unknown) {
@@ -41,9 +51,27 @@ export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
     }
   }
 
+  const handleBlock = async (userId: string) => {
+    setIsBlocking(true)
+    try {
+      await blockUser(userId)
+      onToast(t('block.done').replace('{name}', author.name), 'success')
+      onClose()
+      onBlocked(userId)
+    } catch (err: unknown) {
+      onToast(err instanceof Error && err.message ? err.message : t('dubs.action_failed'), 'error')
+      setIsBlocking(false)
+    }
+  }
+
+  const targets = [
+    { id: 'content' as const, label: t(commentId ? 'report.target_comment' : 'report.target_dub') },
+    { id: 'user' as const, label: t('report.target_user').replace('{name}', author.name) },
+  ]
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-zinc-900 border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-zinc-900 border border-white/10 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-2xl relative">
         <button
           onClick={onClose}
           aria-label={t('report.cancel')}
@@ -63,6 +91,25 @@ export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {author.id && (
+            <fieldset>
+              <legend className="mb-2 block text-sm font-medium text-zinc-300">{t('report.what')}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {targets.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={target === option.id}
+                    onClick={() => setTarget(option.id)}
+                    className={`min-w-0 break-words rounded-xl border px-3 py-2.5 text-sm font-bold transition ${target === option.id ? 'border-lime/40 bg-lime/10 text-lime' : 'border-white/10 text-zinc-300 hover:bg-white/5'}`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
           <div>
             <label className="block text-sm font-medium text-zinc-300 mb-2">{t('report.reason')}</label>
             <div className="space-y-2">
@@ -112,6 +159,25 @@ export function ReportModal({ projectId, onClose, onToast }: ReportModalProps) {
             </button>
           </div>
         </form>
+
+        {author.id && (
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <h3 className="flex items-start gap-2 break-words text-sm font-bold text-white"><UserX className="h-4 w-4 mt-0.5 shrink-0 text-zinc-400" /> {t('block.title').replace('{name}', author.name)}</h3>
+            <p className="mt-1.5 text-xs leading-5 text-zinc-400">{t('block.desc')}</p>
+            <div className="mt-3 flex gap-3">
+              {!isLoggedIn ? (
+                <button type="button" onClick={onLogin} className="text-sm font-bold text-lime underline">{t('block.login')}</button>
+              ) : !confirmBlock ? (
+                <button type="button" onClick={() => setConfirmBlock(true)} className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/5">{t('block.action')}</button>
+              ) : (
+                <>
+                  <button type="button" disabled={isBlocking} onClick={() => author.id && void handleBlock(author.id)} className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:opacity-50">{t('block.confirm')}</button>
+                  <button type="button" disabled={isBlocking} onClick={() => setConfirmBlock(false)} className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-bold text-zinc-300 transition hover:bg-white/5 disabled:opacity-50">{t('terms.cancel')}</button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

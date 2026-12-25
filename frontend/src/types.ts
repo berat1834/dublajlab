@@ -80,7 +80,7 @@ export interface VideoTemplate {
   character_count?: number
 }
 
-export type Tab = 'home' | 'play' | 'privacy' | 'scenes' | 'scene_detail' | 'dubs' | 'daily' | 'login' | 'register' | 'forgot_password' | 'reset_password' | 'library' | 'admin' | 'admin_ops' | 'account' | 'membership' | 'not_found'
+export type Tab = 'home' | 'play' | 'privacy' | 'terms' | 'scenes' | 'scene_detail' | 'dubs' | 'daily' | 'login' | 'register' | 'forgot_password' | 'reset_password' | 'library' | 'admin' | 'admin_ops' | 'account' | 'membership' | 'not_found'
 
 export interface User {
   id: string
@@ -96,6 +96,8 @@ export interface User {
   discord_linked?: boolean
   email_verified?: boolean
   email_verification_required?: boolean
+  /** False: ask before the next upload, publish or comment. Missing on an older server. */
+  terms_accepted?: boolean
 }
 
 export interface AuthResponse {

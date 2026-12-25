@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { api, videoSource, WEB_BASE_URL } from '@/lib/api';
 import type { DubbingExport, DubbingProject } from '@/types';
 import { usePullRefresh } from '@/lib/use-pull-refresh';
+import { useTermsGate } from '@/lib/use-terms-gate';
 
 function ProjectVideo({ uri, token }: { uri: string; token: string }) {
   const player = useVideoPlayer(videoSource(uri, token));
@@ -18,6 +19,7 @@ function ProjectVideo({ uri, token }: { uri: string; token: string }) {
 
 export default function LibraryScreen() {
   const { user, token } = useAuth();
+  const ensureTerms = useTermsGate();
   const [projects, setProjects] = useState<DubbingProject[]>([]);
   const [exports, setExports] = useState<DubbingExport[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export default function LibraryScreen() {
       } catch (reason) { Alert.alert('Değişiklik kaydedilemedi', reason instanceof Error ? reason.message : 'Tekrar dene.'); }
     };
     if (visibility === 'public') {
+      if (!(await ensureTerms())) return;
       Alert.alert(
         'Herkese açılsın mı?',
         'Dublajlar sayfasında herkes izleyebilir ve bağlantısını paylaşabilir. Yalnızca paylaşma hakkın olan videoları aç.',
@@ -64,7 +67,7 @@ export default function LibraryScreen() {
       return;
     }
     await publish();
-  }, [token]);
+  }, [ensureTerms, token]);
 
   const remove = useCallback((project: DubbingProject) => {
     if (!token) return;

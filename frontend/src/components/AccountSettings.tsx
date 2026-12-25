@@ -7,6 +7,7 @@ import { clearCachedSessionUser, clearSessionExpiry, markOAuthStarted } from '..
 import { useLanguage } from '../LanguageContext'
 import { useBetaAccess } from '../lib/betaAccess'
 import { AdminMfaSettings } from './AdminMfaSettings'
+import { BlockedUsers } from './BlockedUsers'
 
 interface AccountSettingsProps {
   currentUser: UserType
@@ -240,6 +241,8 @@ export function AccountSettings({ currentUser, setCurrentUser, onToast, setActiv
             </div>
           </div>
         </div>
+
+        <BlockedUsers onToast={onToast} />
 
         {/* Discord: shown only once Discord sign-in works. (Hiding the account is not built yet, so it is not shown.) */}
         {(discordAuthEnabled || currentUser.discord_linked) && (

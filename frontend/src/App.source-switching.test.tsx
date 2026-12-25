@@ -5,6 +5,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { LanguageProvider } from './LanguageContext'
+import { uploadVideo } from './lib/api'
+import { TERMS_VERSION } from './lib/terms'
 
 vi.mock('./lib/api', () => ({
   absoluteApiUrl: (path: string) => path,
@@ -92,6 +94,7 @@ describe('studio source switching', () => {
       .IS_REACT_ACT_ENVIRONMENT = true
     window.localStorage.setItem('dublajlab-language', 'EN')
     window.sessionStorage.setItem('secured', 'true')
+    window.localStorage.setItem('dublajlab-terms', TERMS_VERSION)
     // The studio has its own page; the home page is an introduction.
     window.history.replaceState({}, '', '/studyo')
     container = document.createElement('div')
@@ -143,6 +146,22 @@ describe('studio source switching', () => {
     expect(container.textContent).toContain('clip.mp4')
     expect(container.querySelector('[data-testid="timeline-recorder"]')?.textContent)
       .toBe('recordings:1')
+  })
+
+  it('asks a visitor to accept the terms before the first upload, once', async () => {
+    window.localStorage.removeItem('dublajlab-terms')
+    const pick = () => act(async () => { buttonWithText(container, 'Select test video').click() })
+    await act(async () => confirmUploadRights(container))
+    await pick()
+    expect(uploadVideo).not.toHaveBeenCalled()
+    await act(async () => { buttonWithText(container, 'Cancel').click() })
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(uploadVideo).not.toHaveBeenCalled()
+
+    await pick()
+    await act(async () => { buttonWithText(container, 'I accept').click() })
+    expect(uploadVideo).toHaveBeenCalledTimes(1)
+    expect(window.localStorage.getItem('dublajlab-terms')).toBe(TERMS_VERSION)
   })
 
   it('still clears the project through the explicit change-source action', async () => {

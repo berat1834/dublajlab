@@ -1,7 +1,7 @@
 import { fetch as expoFetch } from 'expo/fetch';
 import { File, Paths, UploadType } from 'expo-file-system';
 import type { VideoSource } from 'expo-video';
-import type { DemoPolicy, DubComment, DubSort, DubbingExport, DubbingProject, EngagementProgress, JobResponse, MembershipPlan, PublicDub, TimelineLine, UploadResponse, User, VideoTemplate, VoiceStyle, WeeklyDub } from '@/types';
+import type { BlockedUser, DemoPolicy, DubComment, DubSort, DubbingExport, DubbingProject, EngagementProgress, JobResponse, MembershipPlan, PublicDub, TimelineLine, UploadResponse, User, VideoTemplate, VoiceStyle, WeeklyDub } from '@/types';
 import { API_BASE_URL, ApiError, messageFromErrorBody, request } from './http';
 import { PUBLIC_DUBS_PAGE_SIZE } from './public-dubs';
 import { parseUploadResult, uploadFraction } from './upload-progress';
@@ -167,7 +167,13 @@ export const api = {
   deleteComment: (projectId: string, commentId: string, token: string) => request<void>(`/api/public/dubs/${projectId}/comments/${commentId}`, { method: 'DELETE', token }),
   likeDub: (id: string, liking: boolean, token: string) => request<void>(`/api/public/dubs/${id}/like`, { method: liking ? 'POST' : 'DELETE', token }),
   viewDub: (id: string) => request<void>(`/api/public/dubs/${id}/view`, { method: 'POST' }),
-  reportDub: (id: string, reason: string, details?: string, token?: string | null) => request<void>(`/api/public/dubs/${id}/report`, { method: 'POST', body: { reason, details }, token }),
+  /** With a comment id the report is about that comment; target "user" is about its author instead. */
+  report: (projectId: string, commentId: string | null, body: { reason: string; details?: string; target: 'content' | 'user' }, token?: string | null) =>
+    request<void>(`/api/public/dubs/${projectId}${commentId ? `/comments/${commentId}` : ''}/report`, { method: 'POST', body, token }),
+  blockedUsers: (token: string) => request<BlockedUser[]>('/api/me/blocks', { token }),
+  blockUser: (userId: string, token: string) => request<void>('/api/me/blocks', { method: 'POST', body: { user_id: userId }, token }),
+  unblockUser: (userId: string, token: string) => request<void>(`/api/me/blocks/${encodeURIComponent(userId)}`, { method: 'DELETE', token }),
+  acceptTerms: (token: string) => request<void>('/api/me/accept-terms', { method: 'POST', token }),
   me: (token: string) => request<User>('/api/auth/me', { token }),
   engagement: (token: string) => request<EngagementProgress>('/api/me/engagement', { token }),
   projects: (token: string) => request<DubbingProject[]>('/api/me/projects', { token }),
@@ -179,7 +185,7 @@ export const api = {
   updateProfile: (displayName: string, avatarUrl: string | null, token: string) => request<User>('/api/me/profile', { method: 'PATCH', body: { display_name: displayName, avatar_url: avatarUrl }, token }),
   startAdminMfaSetup: (password: string, token: string) => request<{ secret: string; otpauth_uri: string }>('/api/auth/mfa/setup', { method: 'POST', body: { password }, token }),
   confirmAdminMfaSetup: (code: string, token: string) => request<{ recovery_codes: string[] }>('/api/auth/mfa/setup/confirm', { method: 'POST', body: { code }, token }),
-  register: (email: string, password: string, displayName: string) => request<User>('/api/auth/register', { method: 'POST', body: { email, password, display_name: displayName } }),
+  register: (email: string, password: string, displayName: string) => request<User>('/api/auth/register', { method: 'POST', body: { email, password, display_name: displayName, accept_terms: true } }),
   resendVerification: (email: string) => request<{ message: string }>('/api/auth/resend-verification', { method: 'POST', body: { email } }),
   login: (email: string, password: string) => request<{ access_token: string; token_type: string; expires_in: number }>('/api/auth/mobile/login', { method: 'POST', body: { email, password } }),
   logout: (token: string) => request<{ message: string }>('/api/auth/logout', { method: 'POST', token }),

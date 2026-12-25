@@ -9,6 +9,7 @@ describe('navigation mapping', () => {
     expect(pathForTab('forgot_password')).toBe('/sifremi-unuttum')
     expect(pathForTab('reset_password')).toBe('/parola-sifirla')
     expect(pathForTab('admin_ops')).toBe('/admin/sistem')
+    expect(routeFromPath('/kosullar').tab).toBe('terms')
   })
 
   it('preserves a scene id in a shareable path', () => {

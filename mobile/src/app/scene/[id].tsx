@@ -27,6 +27,7 @@ import { notifyDubReady } from '@/lib/notifications';
 import { readCachedScenes } from '@/lib/scene-cache';
 import { uploadProgressLabel } from '@/lib/upload-progress';
 import { useDraftGuard } from '@/lib/use-draft-guard';
+import { useTermsGate } from '@/lib/use-terms-gate';
 import { useAppDispatch, useAppSelector } from '@/store';
 import {
   coachLineKey,
@@ -70,6 +71,7 @@ export default function SceneStudioScreen() {
   const { beta, dailyAiLimit } = useBeta();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token, user, refreshUser } = useAuth();
+  const ensureTerms = useTermsGate();
   const recorder = useAudioRecorder(COACH_RECORDING_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, METERING_INTERVAL_MS);
   const takePlayer = useAudioPlayer(null);
@@ -282,7 +284,7 @@ export default function SceneStudioScreen() {
   }, [playingLineId, recordings, takePlayer, takePlayerStatus.playing]);
 
   const exportDub = useCallback(async () => {
-    if (!template || !canExport) return;
+    if (!template || !canExport || !(await ensureTerms())) return;
     setError('');
     setJob(null);
     try {
@@ -319,7 +321,7 @@ export default function SceneStudioScreen() {
       setBusyMessage('');
       setError(reason instanceof Error ? reason.message : 'Dublaj oluşturulamadı.');
     }
-  }, [applyLipSync, burnSubtitles, canExport, mode, muteOriginalAudio, recordings, template, token, voiceStyle]);
+  }, [applyLipSync, burnSubtitles, canExport, ensureTerms, mode, muteOriginalAudio, recordings, template, token, voiceStyle]);
 
   if (loading || !template) {
     return (
