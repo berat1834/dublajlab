@@ -1,14 +1,16 @@
 import type { LucideIcon } from 'lucide-react'
+import { SUPPORT_EMAIL } from '../content/corporatePages'
 import { PRIVACY_CONTACT_EMAIL, type LegalText } from '../content/privacyNotice'
 
 function withMailLink(text: string) {
-  const index = text.indexOf(PRIVACY_CONTACT_EMAIL)
-  if (index < 0) return text
+  const email = [PRIVACY_CONTACT_EMAIL, SUPPORT_EMAIL].find((address) => text.includes(address))
+  if (!email) return text
+  const index = text.indexOf(email)
   return (
     <>
       {text.slice(0, index)}
-      <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className="font-semibold text-lime underline">{PRIVACY_CONTACT_EMAIL}</a>
-      {text.slice(index + PRIVACY_CONTACT_EMAIL.length)}
+      <a href={`mailto:${email}`} className="font-semibold text-lime underline">{email}</a>
+      {text.slice(index + email.length)}
     </>
   )
 }

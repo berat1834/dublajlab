@@ -2,6 +2,8 @@ import { PRIVACY_CONTACT_EMAIL, type LegalText } from './privacyNotice'
 
 // Hakkımızda, İletişim, Telif ve Hesap silme metinleri. İlk üçünün mobildeki kopyası:
 // mobile/src/app/legal/[page].tsx. Birlikte güncelleyin.
+export const SUPPORT_EMAIL = 'destek@dublajlab.com.tr'
+
 type Localized = Record<'TR' | 'EN', LegalText>
 
 const UPDATED = { TR: 'Son güncelleme: 26 Aralık 2026', EN: 'Last updated: 26 December 2026' }
@@ -56,7 +58,7 @@ export const CONTACT: Localized = {
     sections: [
       {
         heading: 'Bize yazın',
-        paragraphs: [`Soru, öneri ve hata bildirimleriniz için: ${PRIVACY_CONTACT_EMAIL}`],
+        paragraphs: [`Soru, öneri ve hata bildirimleriniz için: ${SUPPORT_EMAIL}`],
       },
       {
         heading: 'Daha hızlı çözüm için',
@@ -74,7 +76,7 @@ export const CONTACT: Localized = {
     sections: [
       {
         heading: 'Write to us',
-        paragraphs: [`For questions, suggestions and bug reports: ${PRIVACY_CONTACT_EMAIL}`],
+        paragraphs: [`For questions, suggestions and bug reports: ${SUPPORT_EMAIL}`],
       },
       {
         heading: 'For a faster answer',

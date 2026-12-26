@@ -32,11 +32,11 @@ const legalPages = {
     title: 'İletişim',
     paragraphs: ['Son güncelleme: 26 Aralık 2026'],
     final: true,
-    email: true,
+    email: 'destek@dublajlab.com.tr',
     sections: [
       {
         heading: 'Bize yazın',
-        paragraphs: [`Soru, öneri ve hata bildirimleriniz için: beratbaylan123@gmail.com`],
+        paragraphs: [`Soru, öneri ve hata bildirimleriniz için: destek@dublajlab.com.tr`],
       },
       {
         heading: 'Daha hızlı çözüm için',
@@ -219,7 +219,7 @@ const legalPages = {
     title: 'Telif Bildirimi',
     paragraphs: ['Son güncelleme: 26 Aralık 2026'],
     final: true,
-    email: true,
+    email: 'beratbaylan123@gmail.com',
     sections: [
       {
         heading: 'Yükleme kuralları',
@@ -300,8 +300,8 @@ export default function LegalScreen() {
             </Pressable>
           ) : null}
           {'email' in content ? (
-            <Pressable onPress={() => void Linking.openURL('mailto:beratbaylan123@gmail.com')}>
-              <Text style={styles.email}>beratbaylan123@gmail.com</Text>
+            <Pressable onPress={() => void Linking.openURL(`mailto:${content.email}`)}>
+              <Text style={styles.email}>{content.email}</Text>
             </Pressable>
           ) : null}
           {'final' in content ? null : <Text style={styles.draft}>Bu sayfa taslak/beta bilgilendirmesidir. Güncel resmi koşulların yerine geçmez.</Text>}
