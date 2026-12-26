@@ -69,7 +69,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
       </Pressable>
     ) : (
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.share, pressed && styles.pressed]} onPress={() => router.navigate('/account')}>
-        <Feather name="folder" size={17} color={theme.green} /><Text style={styles.shareText}>Giriş yap; sonraki dublajların Kütüphanem’de saklansın</Text>
+        <Feather name="folder" size={17} color={theme.green} /><Text style={styles.shareText}>Giriş yap, sonraki dublajların saklansın</Text>
       </Pressable>
     )}
 
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, borderRadius: 14, backgroundColor: theme.green },
   primaryText: { color: theme.background, fontWeight: '900', fontSize: 14 },
   share: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(166,255,63,0.25)', backgroundColor: 'rgba(166,255,63,0.1)' },
-  shareText: { color: theme.green, fontWeight: '900', fontSize: 13, textAlign: 'center' },
+  shareText: { flexShrink: 1, color: theme.green, fontWeight: '900', fontSize: 13, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 46, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: 'transparent' },
   cellText: { fontWeight: '900', fontSize: 12.5 },

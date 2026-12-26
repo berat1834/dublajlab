@@ -490,8 +490,8 @@ const styles = StyleSheet.create({
   resultPanel: { gap: 13, padding: 16, backgroundColor: theme.greenDark, borderRadius: 20 },
   resultTitle: { color: theme.green, fontSize: 22, fontWeight: '900' },
   modeRow: { flexDirection: 'row', gap: 9, marginBottom: 12 },
-  modeButton: { flex: 1, padding: 14, borderRadius: 14, alignItems: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-  modeActive: { backgroundColor: theme.greenDark, borderColor: theme.green }, modeText: { color: theme.text, fontWeight: '900' },
+  modeButton: { flex: 1, padding: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
+  modeActive: { backgroundColor: theme.greenDark, borderColor: theme.green }, modeText: { color: theme.text, fontWeight: '900', textAlign: 'center' },
   voiceGrid: { gap: 8, marginBottom: 8 }, voiceCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }, voiceCardSelected: { borderColor: theme.green }, voiceSelect: { flex: 1, padding: 14 }, voiceName: { color: theme.text, fontWeight: '800' }, listen: { color: theme.purple, padding: 14, fontWeight: '900' },
   settingsPanel: { backgroundColor: theme.surface, borderRadius: 18, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 15, marginBottom: 14 }, setting: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }, settingCopy: { flex: 1, paddingRight: 12 }, settingTitle: { color: theme.text, fontWeight: '800' }, settingHint: { color: theme.muted, fontSize: 12, marginTop: 3 },
 });

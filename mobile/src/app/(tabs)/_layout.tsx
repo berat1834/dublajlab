@@ -5,13 +5,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '@/constants/app-theme';
 
+const TAB_BAR_HEIGHT = 72;
+const TAB_BAR_RADIUS = 20;
 const BROKEN_TOUCH_TEST_MODELS = new Set(['SM-A320F']);
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const needsRaisedNavigation = BROKEN_TOUCH_TEST_MODELS.has((Device.modelName || '').toUpperCase());
   const bottomTouchOffset = needsRaisedNavigation ? Math.max(insets.bottom, 56) : Math.max(insets.bottom, 8);
-  const contentBottomOffset = bottomTouchOffset + 88;
+  // İçerik, menünün yuvarlak köşelerinin arkasına girer; menüden önce kesilip boş bir şerit bırakmaz.
+  // Screen (SafeAreaView) alt payı ayrıca ekler; iki kez sayılmasın diye burada düşülür.
+  const contentBottomOffset = bottomTouchOffset - insets.bottom + TAB_BAR_HEIGHT - TAB_BAR_RADIUS;
 
   return (
     <Tabs
@@ -23,10 +27,10 @@ export default function TabsLayout() {
           backgroundColor: theme.surface,
           bottom: bottomTouchOffset,
           borderColor: theme.border,
-          borderRadius: 20,
+          borderRadius: TAB_BAR_RADIUS,
           borderTopColor: theme.border,
           borderWidth: 1,
-          height: 72,
+          height: TAB_BAR_HEIGHT,
           left: 0,
           marginHorizontal: 12,
           overflow: 'hidden',

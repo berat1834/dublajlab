@@ -33,10 +33,10 @@ Kayıt haritası yalnızca yaklaşık konum izni istiyor (`ACCESS_COARSE_LOCATIO
 
 | Gereken | Durum |
 |---|---|
-| Simge, 512×512 PNG | 1024×1024 aslı var, küçültülecek |
-| Öne çıkan görsel, 1024×500 | Yok |
-| Telefon ekran görüntüsü, en az 2 (önerilen 4+, 1080×1920) | Yok |
-| Kısa açıklama (en çok 80 harf) ve uzun açıklama | Yok |
+| Simge, 512×512 PNG | Taslak hazır |
+| Öne çıkan görsel, 1024×500 | Taslak hazır |
+| Telefon ekran görüntüsü, en az 2 (önerilen 4+, 1080×1920) | 4 taslak hazır; Dublaj Koçu ekranı eksik |
+| Kısa açıklama (en çok 80 harf) ve uzun açıklama | Taslak hazır: `docs/play-store/MAGAZA_METNI.md` |
 | Gizlilik politikası adresi | Var: `/gizlilik` |
 
 ## E. Mağaza sürümü
