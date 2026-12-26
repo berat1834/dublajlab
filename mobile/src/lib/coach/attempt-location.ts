@@ -5,8 +5,8 @@ import { getDatabase } from '@/lib/database';
 export type Coordinate = { latitude: number; longitude: number };
 
 const SETTING_KEY = 'record_attempt_location';
-/** Konum bu hassasiyete yuvarlanır (~110 m); sokak/bina düzeyinde iz bırakılmaz. */
-const COORDINATE_DECIMALS = 3;
+/** Konum bu hassasiyete yuvarlanır (~1 km); uygulama yalnızca yaklaşık konum izni ister. */
+const COORDINATE_DECIMALS = 2;
 const LAST_KNOWN_MAX_AGE_MS = 10 * 60 * 1000;
 const CURRENT_POSITION_TIMEOUT_MS = 4000;
 
@@ -67,6 +67,7 @@ async function currentPositionWithin(accuracy: Location.Accuracy, timeoutMs: num
  * Güncel konumu önce dengeli doğrulukla (Wi-Fi/baz istasyonu) ister; alınamazsa GPS'i açan
  * yüksek doğrulukla bir kez daha dener. Dengeli istek GPS'i hiç açmaz: Wi-Fi'ı kapalı
  * telefonlarda, kapalı alanda ve emülatörde tek başına "konum yok" hatasıyla biter.
+ * İzin yaklaşık olduğu için Android iki durumda da konumu kabalaştırarak verir.
  * Her deneme en fazla `timeoutMs` sürer; ikisi de olmazsa null döner.
  */
 export async function findCurrentPosition(timeoutMs: number): Promise<Location.LocationObject | null> {

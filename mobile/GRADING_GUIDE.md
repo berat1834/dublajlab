@@ -112,7 +112,7 @@ eşleştirir. Uygulama React Native, Expo ve TypeScript ile geliştirilmiştir.
   dolduğunda (fazlası videoda kesilecek uyarısı) dokunsal geri bildirim.
 - Konum ve harita (`src/app/recording-map.tsx`): Hesabım → "Nerede kaydettin?"
   ekranı. Kullanıcı ayarı açarsa (izin bu anda istenir) her koç denemesinin
-  konumu `expo-location` ile alınır, ~100 m'ye yuvarlanır ve yalnızca cihazdaki
+  konumu `expo-location` ile alınır, yalnızca yaklaşık izinle, ~1 km'ye yuvarlanır ve yalnızca cihazdaki
   SQLite'a yazılır. Leaflet + OpenStreetMap haritasında denemeler puan rengine
   göre iğne olarak görünür (açılır pencerede puan, sahne, replik, tarih);
   "Konumum" düğmesi cihazın anlık konumunu mavi nokta ile gösterir. Kayıt anında

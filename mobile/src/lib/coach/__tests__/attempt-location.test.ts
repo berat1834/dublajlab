@@ -30,8 +30,8 @@ beforeEach(() => {
 });
 
 describe('coordinate helpers', () => {
-  it('rounds to about 100 metres', () => {
-    expect(approximateCoordinate({ latitude: 41.0151234, longitude: 28.9794567 })).toEqual({ latitude: 41.015, longitude: 28.979 });
+  it('rounds to about one kilometre', () => {
+    expect(approximateCoordinate({ latitude: 41.0151234, longitude: 28.9794567 })).toEqual({ latitude: 41.02, longitude: 28.98 });
   });
 
   it('rejects missing or out-of-range values', () => {
@@ -58,7 +58,7 @@ describe('captureAttemptLocation', () => {
   it('uses the last known position, rounded', async () => {
     location.getForegroundPermissionsAsync.mockResolvedValue(granted);
     location.getLastKnownPositionAsync.mockResolvedValue(position(41.0151234, 28.9794567));
-    await expect(captureAttemptLocation()).resolves.toEqual({ latitude: 41.015, longitude: 28.979 });
+    await expect(captureAttemptLocation()).resolves.toEqual({ latitude: 41.02, longitude: 28.98 });
     expect(location.getCurrentPositionAsync).not.toHaveBeenCalled();
   });
 

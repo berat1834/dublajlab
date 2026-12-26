@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 
 import { ActionButton, BackBar, BrandHeader, EmptyState, Screen } from '@/components/ui';
@@ -9,8 +9,6 @@ import { api } from '@/lib/api';
 import type { MembershipPlan } from '@/types';
 import { useBeta } from '@/lib/use-beta';
 
-const mobileCheckoutEnabled = process.env.EXPO_PUBLIC_MOBILE_CHECKOUT_ENABLED === 'true';
-
 function formatPrice(plan: MembershipPlan) {
   const prefix = plan.price_currency === 'TRY' ? '₺' : `${plan.price_currency} `;
   const amount = plan.price_amount.toLocaleString('tr-TR');
@@ -19,7 +17,7 @@ function formatPrice(plan: MembershipPlan) {
 
 export default function MembershipScreen() {
   const { beta, dailyAiLimit } = useBeta();
-  const { user, token, refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -56,23 +54,6 @@ export default function MembershipScreen() {
     }
   }, [refreshUser]);
 
-  const startCheckout = useCallback(async () => {
-    if (!mobileCheckoutEnabled) {
-      Alert.alert('Mobil satın alma kapalı', 'Yasal satış metinleri ve mobil ödeme akışı tamamlanana kadar uygulama içinden satın alma yapılamaz.');
-      return;
-    }
-    if (!token) {
-      router.navigate('/account');
-      return;
-    }
-    try {
-      const result = await api.checkout(token);
-      await Linking.openURL(result.checkout_url);
-    } catch (reason) {
-      Alert.alert('Ödeme açılamadı', reason instanceof Error ? reason.message : 'Tekrar dene.');
-    }
-  }, [token]);
-
   if (beta) {
     return (
       <Screen>
@@ -102,7 +83,7 @@ export default function MembershipScreen() {
         ) : (
           <>
             <Text style={styles.description}>
-              Ücretsiz ve VIP üyeliklerin özelliklerini karşılaştır. VIP satın alma ve mevcut hakkın yenilenmesi hesabına bağlıdır.
+              Ücretsiz ve VIP üyeliklerin özelliklerini karşılaştır.
             </Text>
             {plans.map((plan) => {
               const isVip = plan.id === 'vip';
@@ -116,12 +97,6 @@ export default function MembershipScreen() {
                   <Text style={styles.feature}>AI ses: {plan.ai_voice ? 'Dahil' : 'Kilitli'}</Text>
                   {active ? (
                     <Text style={styles.active}>✓ VIP üyeliğin aktif</Text>
-                  ) : isVip && mobileCheckoutEnabled ? (
-                    <ActionButton
-                      label="VIP satın al"
-                      requiresOnline
-                      onPress={() => void startCheckout()}
-                    />
                   ) : !isVip && user?.membership_tier === 'free' ? (
                     <Text style={styles.current}>Mevcut planın</Text>
                   ) : null}
@@ -129,10 +104,9 @@ export default function MembershipScreen() {
               );
             })}
             <View style={styles.note}>
-              <Text style={styles.noteTitle}>{mobileCheckoutEnabled ? 'Güvenli ödeme' : 'Satın alma'}</Text>
-              <Text style={styles.noteText}>{mobileCheckoutEnabled
-                ? 'Ödeme sağlayıcısının güvenli sayfası açılır; kart bilgilerin DublajLab uygulamasında saklanmaz.'
-                : 'VIP şu an uygulamadan satın alınamıyor.'}</Text>
+              {/* Google Play: uygulama dışı bir ödeme sayfasına bağlantı verilemez; satış yalnızca Play Billing ile olur. */}
+              <Text style={styles.noteTitle}>Satın alma</Text>
+              <Text style={styles.noteText}>VIP şu an uygulamadan satın alınamıyor.</Text>
             </View>
             {user ? (
               <Pressable disabled={refreshing} onPress={() => void refreshMembership()} style={styles.refresh}>

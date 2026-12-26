@@ -9,7 +9,6 @@ const legalPages = {
     // Web'deki frontend/src/content/corporatePages.ts ile aynı metin. Birlikte güncelleyin.
     title: 'Hakkımızda',
     paragraphs: ['Son güncelleme: 26 Aralık 2026'],
-    final: true,
     sections: [
       {
         heading: 'DublajLab nedir?',
@@ -31,7 +30,6 @@ const legalPages = {
     // Web'deki frontend/src/content/corporatePages.ts ile aynı metin. Birlikte güncelleyin.
     title: 'İletişim',
     paragraphs: ['Son güncelleme: 26 Aralık 2026'],
-    final: true,
     email: 'destek@dublajlab.com.tr',
     sections: [
       {
@@ -51,8 +49,7 @@ const legalPages = {
   privacy: {
     // Web'deki frontend/src/content/privacyNotice.ts ile aynı metin. İkisini birlikte güncelleyin.
     title: 'Gizlilik Politikası ve KVKK Aydınlatma Metni',
-    paragraphs: ['Son güncelleme: 25 Aralık 2026'],
-    final: true,
+    paragraphs: ['Son güncelleme: 26 Aralık 2026'],
     fullTextUrl: 'https://www.dublajlab.com.tr/gizlilik',
     sections: [
       {
@@ -68,7 +65,7 @@ const legalPages = {
           'Hesap bilgileri: e-posta adresi, kullanıcı adı, isteğe bağlı profil resmi bağlantısı. Şifreniz yalnızca geri çevrilemeyen bir özet (hash) olarak saklanır; şifrenizi biz de göremeyiz. Google veya Discord ile giriş yaparsanız bu hizmetlerin paylaştığı e-posta, ad ve hesap kimliği.',
           'İçerikler: yüklediğiniz videolar, ses kayıtlarınız, replik metinleri, oluşturulan dublajlar; yorumlar, beğeniler, şikâyetler ve engellediğiniz kullanıcılar; Kullanım Koşulları\'nı kabul ettiğiniz tarih.',
           'Kullanım ve güvenlik bilgileri: IP adresi, giriş denemeleri, günlük kullanım sayaçları (yükleme ve dublaj hakları), işlem ve hata kayıtları, yönetici işlem kayıtları.',
-          'Yalnızca cihazınızda kalan bilgiler (mobil uygulama): Dublaj Koçu denemeleri ve ses kayıtları ile isteğe bağlı olarak açtığınız yaklaşık kayıt konumu (yaklaşık 100 metreye yuvarlanır). Bu bilgiler sunucularımıza gönderilmez.',
+          'Yalnızca cihazınızda kalan bilgiler (mobil uygulama): Dublaj Koçu denemeleri ve ses kayıtları ile isteğe bağlı olarak açtığınız yaklaşık kayıt konumu (semt düzeyinde, yaklaşık 1 kilometreye yuvarlanır). Bu bilgiler sunucularımıza gönderilmez.',
         ],
       },
       {
@@ -139,7 +136,6 @@ const legalPages = {
     // Web'deki frontend/src/content/termsOfUse.ts (TR) ile aynı metin. İkisini birlikte güncelleyin.
     title: 'Kullanım Koşulları',
     paragraphs: ['Son güncelleme: 25 Aralık 2026'],
-    final: true,
     fullTextUrl: 'https://www.dublajlab.com.tr/kosullar',
     sections: [
       {
@@ -218,7 +214,6 @@ const legalPages = {
     // Web'deki frontend/src/content/corporatePages.ts ile aynı metin. Birlikte güncelleyin.
     title: 'Telif Bildirimi',
     paragraphs: ['Son güncelleme: 26 Aralık 2026'],
-    final: true,
     email: 'beratbaylan123@gmail.com',
     sections: [
       {
@@ -249,22 +244,6 @@ const legalPages = {
       },
     ],
   },
-  refund: {
-    title: 'İade ve İptal Koşulları (Taslak)',
-    paragraphs: ['Not: Aşağıdaki bilgiler taslak niteliğindedir; satın alma koşulları ödeme sağlayıcısının güncel sayfasında ayrıca gösterilir.'],
-    bullets: [
-      'Dijital hizmet ve cayma hakkı koşulları yürürlükteki mevzuata ve işlem detaylarına bağlıdır.',
-      'Teknik bir nedenle vaat edilen hizmet sağlanamıyorsa destek kanalı üzerinden inceleme talep edebilirsin.',
-    ],
-  },
-  distance_selling: {
-    title: 'Mesafeli Satış Sözleşmesi (Taslak)',
-    paragraphs: [
-      'Bu metin taslaktır ve yasal satıcı bilgileri tamamlanmadan bağlayıcı sözleşme olarak değerlendirilmemelidir.',
-      'VIP hizmetin kapsamı ve teslimi satın alma sırasında ödeme sağlayıcısının sayfasında gösterilir.',
-      'Gerçek ticari faaliyet başladığında bu metin güncel yasal bilgilerle yenilenmelidir.',
-    ],
-  },
 } as const;
 
 type LegalPage = keyof typeof legalPages;
@@ -285,7 +264,6 @@ export default function LegalScreen() {
         <BrandHeader eyebrow="DublajLab · Bilgilendirme" title={content.title} />
         <View style={styles.card}>
           {content.paragraphs.map((paragraph) => <Text key={paragraph} style={styles.paragraph}>{paragraph}</Text>)}
-          {'bullets' in content ? content.bullets.map((item) => <Text key={item} style={styles.bullet}>•  {item}</Text>) : null}
           {'sections' in content ? content.sections.map((section) => (
             <View key={section.heading} style={styles.section}>
               <Text style={styles.sectionHeading}>{section.heading}</Text>
@@ -304,7 +282,6 @@ export default function LegalScreen() {
               <Text style={styles.email}>{content.email}</Text>
             </Pressable>
           ) : null}
-          {'final' in content ? null : <Text style={styles.draft}>Bu sayfa taslak/beta bilgilendirmesidir. Güncel resmi koşulların yerine geçmez.</Text>}
         </View>
       </ScrollView>
     </Screen>
@@ -319,5 +296,4 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   sectionHeading: { color: theme.text, fontSize: 16, fontWeight: '900', marginTop: 4 },
   email: { color: theme.green, fontWeight: '900', textDecorationLine: 'underline' },
-  draft: { color: '#fbbf24', fontSize: 12, lineHeight: 18, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 12 },
 });

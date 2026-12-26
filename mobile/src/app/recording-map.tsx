@@ -98,17 +98,18 @@ const MAP_HTML = `<!doctype html>
       }
 
       function fitPins() {
-        if (pinBounds.length === 1) map.setView(pinBounds[0], 14, { animate: true });
-        else if (pinBounds.length > 1) map.fitBounds(pinBounds, { padding: [40, 40], maxZoom: 15 });
+        if (pinBounds.length === 1) map.setView(pinBounds[0], 13, { animate: true });
+        else if (pinBounds.length > 1) map.fitBounds(pinBounds, { padding: [40, 40], maxZoom: 13 });
       }
 
       function showUser(latitude, longitude) {
         var point = [latitude, longitude];
         if (userDot) map.removeLayer(userDot);
-        userDot = L.circleMarker(point, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#3b82f6', fillOpacity: 1 })
-          .bindPopup(line('Şu an buradasın'))
+        // Yaklaşık konum bir nokta değildir; bulunulan bölge alan olarak gösterilir.
+        userDot = L.circle(point, { radius: 1500, color: '#3b82f6', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.22 })
+          .bindPopup(line('Yaklaşık olarak bu bölgedesin'))
           .addTo(map);
-        map.setView(point, 15, { animate: true });
+        map.setView(point, 13, { animate: true });
       }
 
       function receive(event) {
@@ -190,7 +191,7 @@ export default function RecordingMapScreen() {
   const toggleTracking = useCallback(async (next: boolean) => {
     setSettingBusy(true);
     try {
-      if (next && !(await askForLocation('Açarsan her replik kaydının yaklaşık yeri (~100 m) haritada iğne olarak görünür. Bu kayıtlar yalnızca bu telefonda saklanır, istediğin an silebilirsin.'))) return;
+      if (next && !(await askForLocation('Açarsan her replik kaydının yaklaşık yeri (semt düzeyinde, ~1 km) haritada iğne olarak görünür. Bu kayıtlar yalnızca bu telefonda saklanır, istediğin an silebilirsin.'))) return;
       setTrackingEnabled(await setAttemptLocationEnabled(next));
     } catch {
       Alert.alert('Ayar kaydedilemedi', 'Lütfen tekrar dene.');
@@ -202,7 +203,7 @@ export default function RecordingMapScreen() {
   const showMyLocation = useCallback(async () => {
     setLocating(true);
     try {
-      if (!(await askForLocation('Haritada bulunduğun yeri mavi nokta olarak gösteririz. Bu nokta kaydedilmez.'))) return;
+      if (!(await askForLocation('Haritada bulunduğun bölgeyi mavi daireyle gösteririz. Yalnızca yaklaşık konumunu isteriz ve bu daireyi kaydetmeyiz.'))) return;
       const current = await findCurrentPosition(SHOW_LOCATION_TIMEOUT_MS)
         ?? await Location.getLastKnownPositionAsync();
       if (!current) {
@@ -302,7 +303,7 @@ export default function RecordingMapScreen() {
           style={({ pressed }) => [styles.setting, pressed && styles.settingPressed]}>
           <View style={styles.settingCopy}>
             <Text style={styles.settingTitle}>Kayıt konumunu sakla</Text>
-            <Text style={styles.settingHint}>Yalnızca bu telefonda, ~100 m yaklaşıkla; sunucuya gitmez.</Text>
+            <Text style={styles.settingHint}>Yalnızca bu telefonda, semt düzeyinde (~1 km); sunucuya gitmez.</Text>
           </View>
           <Switch
             accessibilityElementsHidden

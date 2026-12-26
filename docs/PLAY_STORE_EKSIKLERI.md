@@ -13,22 +13,18 @@ Uygulama: `tr.com.dublajlab.mobile`, sürüm 1.6.0 (16), hedef Android 16 (API 3
 | A4 ✅ | Kullanım Koşulları, Telif, Hakkımızda ve İletişim sayfalarında "(Taslak)" yazıyor; koşullar çok kısa. | Kabul edilen koşullar yasak içeriği tanımlamalı. [1] | Gerçek metinler. Yasak içerik, şikâyet ve kaldırma süreci açıkça yazılır. |
 | A5 ✅ | Web'de hesap silmeyi anlatan, giriş istemeyen bir sayfa yok. | Uygulama içi silmeye ek olarak web bağlantısı şart. [2] | `dublajlab.com.tr/hesap-silme`: adımlar, ne silinir, ne saklanır, e-posta ile talep. |
 | A6 ✅ | AI ile yapılan dublaj, sonuç ekranından bildirilemiyor. | AI ile içerik üreten uygulamada uygulama içi bildirim şart. [3] Hazır yapay seslerin kapsama girdiği kesin değil. | Sonuç ekranına "Sorunlu sonucu bildir". Küçük iş, reddedilme riskini azaltır. |
-| A7 | Ödeme sayfası bağlantısı (Shopier) kodda duruyor; beta süresince görünmüyor. | Uygulama içi dijital satış Play Billing ile yapılır. | Mağaza sürümünden çıkarmak; İade ve Mesafeli Satış sayfalarını da gizlemek. |
+| A7 ✅ | Ödeme sayfası bağlantısı (Shopier) kodda duruyor; beta süresince görünmüyor. | Uygulama içi dijital satış Play Billing ile yapılır. | Mağaza sürümünden çıkarmak; İade ve Mesafeli Satış sayfalarını da gizlemek. |
 
-## B. Karar gerektiren: kesin konum
+## B. Konum: yaklaşık (karar 26 Aralık 2026) ✅
 
-Uygulama kesin konum istiyor (Kayıt haritası). Google, kesin konum isteyen **bütün** uygulamalardan Play Console'da gerekçe istiyor; uyum 27 Ocak 2027'de zorunlu. [4]
-Gerekçede yaklaşık konumun neden yetmediği anlatılmalı. Formda bize uyan seçenek "Location tagging by user".
-
-- **Kesin konumu tutmak:** harita bugünkü gibi kalır; gerekçe reddedilirse yayın gecikir.
-- **Yalnızca mağaza sürümünde yaklaşık konum:** izin ve açıklama ekranı kalır, harita semt düzeyinde gösterir; gerekçe formu gerekmez.
+Kayıt haritası yalnızca yaklaşık konum izni istiyor (`ACCESS_COARSE_LOCATION`); kesin konum izni uygulamadan engellendi. İzin sorusu ve harita duruyor, konum semt düzeyinde (~1 km) gösteriliyor. Google'ın kesin konum gerekçe formu [4] bu yüzden gerekmez. Mağaza derlemesinde birleştirilmiş izin listesi yeniden kontrol edilmeli.
 
 ## C. Play Console'da yapılacaklar (hesap sahibi)
 
 1. Geliştirici hesabı: 25 $, bir kez. En az 18 yaş, kimlik ve telefon doğrulaması, Android telefonla cihaz doğrulaması. [5]
 2. Mağazada herkese **yasal ad, ülke ve geliştirici e-postası** görünür. Para kazanılırsa **açık adres** de görünür. [5]
 3. Kapalı test: en az **12 kişi, kesintisiz 14 gün** katılımcı kalmalı; ayrılıp dönen baştan başlar. Sonra başvuru incelenir, genelde 7 gün ya da daha kısa. [6]
-4. Formlar: veri güvenliği, içerik derecelendirme, hedef yaş, reklam yok beyanı, satıcı (trader) durumu, konum gerekçesi. [7]
+4. Formlar: veri güvenliği, içerik derecelendirme, hedef yaş, reklam yok beyanı, satıcı (trader) durumu, konum (yalnızca yaklaşık). [7]
 5. İnceleme ekibi için deneme hesabı. Yönetici hesabı **verilmemeli**. [7]
 
 "Sosyal" kategorisi seçilirse çocuk güvenliği standartları sayfası da gerekir. [8] "Video Oynatıcılar ve Düzenleyiciler" kategorisi uygulamaya daha uygun.
@@ -57,7 +53,7 @@ Hedef Android sürümü, sadeleştirilmiş izinler, uygulama içinden hesap silm
 
 A1-A3 ve A6 → A4-A5 → A7 ve konum kararı → 1 Ocak'tan sonra mağaza derlemesi → görseller ve metinler → hesap ve kapalı test → başvuru.
 
-A1-A3, 25 Aralık 2026'da yapıldı (sunucu, web ve mobil kod). A4-A6, 26 Aralık 2026'da yapıldı; İade ve Mesafeli Satış metinleri A7'ye bağlı olarak taslak kaldı. Telefondaki uygulama için yeni kurulum gerekir.
+A1-A3, 25 Aralık 2026'da yapıldı (sunucu, web ve mobil kod). A4-A6, 26 Aralık 2026'da yapıldı. A7 aynı gün yapıldı: ödeme bağlantısı, İade ve Mesafeli Satış sayfaları mobil uygulamadan çıkarıldı; web'de beta süresince gizli. Telefondaki uygulama için yeni kurulum gerekir.
 
 ## Kaynaklar
 

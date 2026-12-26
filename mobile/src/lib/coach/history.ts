@@ -3,7 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { getDatabase } from '@/lib/database';
 
 import type { CoachResult } from './analysis';
-import { isValidCoordinate, type Coordinate } from './attempt-location';
+import { approximateCoordinate, isValidCoordinate, type Coordinate } from './attempt-location';
 
 /** Cihazda saklanan en fazla deneme; eskiler ses dosyalarıyla birlikte silinir. */
 export const MAX_STORED_ATTEMPTS = 60;
@@ -64,7 +64,8 @@ function toAttempt(row: AttemptRow): CoachAttempt | null {
       audioUri: row.audio_uri,
       createdAt: row.created_at,
       location: isValidCoordinate({ latitude: row.latitude ?? undefined, longitude: row.longitude ?? undefined })
-        ? { latitude: row.latitude as number, longitude: row.longitude as number }
+        // Eski kayıtlar ~100 m hassasiyetle saklanmıştı; onlar da artık semt düzeyinde görünür.
+        ? approximateCoordinate({ latitude: row.latitude as number, longitude: row.longitude as number })
         : null,
     };
   } catch {

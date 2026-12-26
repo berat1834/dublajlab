@@ -15,7 +15,7 @@ export type LegalText = { title: string; updated: string; sections: LegalSection
 
 export const PRIVACY_NOTICE: LegalText = {
   title: 'Gizlilik Politikası ve KVKK Aydınlatma Metni',
-  updated: 'Son güncelleme: 25 Aralık 2026',
+  updated: 'Son güncelleme: 26 Aralık 2026',
   sections: [
     {
       heading: '1. Veri sorumlusu',
@@ -30,7 +30,7 @@ export const PRIVACY_NOTICE: LegalText = {
         'Hesap bilgileri: e-posta adresi, kullanıcı adı, isteğe bağlı profil resmi bağlantısı. Şifreniz yalnızca geri çevrilemeyen bir özet (hash) olarak saklanır; şifrenizi biz de göremeyiz. Google veya Discord ile giriş yaparsanız bu hizmetlerin paylaştığı e-posta, ad ve hesap kimliği.',
         'İçerikler: yüklediğiniz videolar, ses kayıtlarınız, replik metinleri, oluşturulan dublajlar; yorumlar, beğeniler, şikâyetler ve engellediğiniz kullanıcılar; Kullanım Koşulları\'nı kabul ettiğiniz tarih.',
         'Kullanım ve güvenlik bilgileri: IP adresi, giriş denemeleri, günlük kullanım sayaçları (yükleme ve dublaj hakları), işlem ve hata kayıtları, yönetici işlem kayıtları.',
-        'Yalnızca cihazınızda kalan bilgiler (mobil uygulama): Dublaj Koçu denemeleri ve ses kayıtları ile isteğe bağlı olarak açtığınız yaklaşık kayıt konumu (yaklaşık 100 metreye yuvarlanır). Bu bilgiler sunucularımıza gönderilmez.',
+        'Yalnızca cihazınızda kalan bilgiler (mobil uygulama): Dublaj Koçu denemeleri ve ses kayıtları ile isteğe bağlı olarak açtığınız yaklaşık kayıt konumu (semt düzeyinde, yaklaşık 1 kilometreye yuvarlanır). Bu bilgiler sunucularımıza gönderilmez.',
       ],
     },
     {

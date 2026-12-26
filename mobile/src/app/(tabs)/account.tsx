@@ -531,8 +531,6 @@ export default function AccountScreen() {
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'privacy' } })} style={styles.navRow}><Text style={styles.navText}>Gizlilik politikası</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'terms' } })} style={styles.navRow}><Text style={styles.navText}>Kullanım koşulları</Text><Text style={styles.chevron}>›</Text></Pressable>
           <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'copyright' } })} style={styles.navRow}><Text style={styles.navText}>Telif bildirimi</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'refund' } })} style={styles.navRow}><Text style={styles.navText}>İade ve iptal koşulları</Text><Text style={styles.chevron}>›</Text></Pressable>
-          <Pressable onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'distance_selling' } })} style={styles.navRow}><Text style={styles.navText}>Mesafeli satış sözleşmesi</Text><Text style={styles.chevron}>›</Text></Pressable>
         </View>
         <Pressable
           accessibilityRole="button"
