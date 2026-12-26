@@ -6,19 +6,47 @@ import { theme } from '@/constants/app-theme';
 
 const legalPages = {
   about: {
-    title: 'Hakkımızda (Taslak)',
-    paragraphs: [
-      'DublajLab, kısa videolarınızı kendi sesinizle dublajlamanızı sağlayan yaratıcı bir medya aracıdır.',
-      'Platform Public Beta aşamasındadır. Kullanıcıların yaratıcılıklarını sergilemeleri ve portföy içerikleri üretmeleri için tasarlanmıştır.',
-      'Ekibimiz video düzenleme süreçlerini basitleştirerek herkesin kendi sesinden hikayeler anlatabilmesini hedefliyor.',
+    // Web'deki frontend/src/content/corporatePages.ts ile aynı metin. Birlikte güncelleyin.
+    title: 'Hakkımızda',
+    paragraphs: ['Son güncelleme: 26 Aralık 2026'],
+    final: true,
+    sections: [
+      {
+        heading: 'DublajLab nedir?',
+        paragraphs: [
+          'DublajLab, kısa videoları kendi sesinizle veya yapay zekâ sesiyle dublajlamanızı sağlayan bir web sitesi ve mobil uygulamadır. Hazır bir sahne seçebilir ya da kendi videonuzu yükleyebilir, isterseniz sonucu herkese açık yayınlayabilirsiniz.',
+        ],
+      },
+      {
+        heading: 'Kim yürütüyor?',
+        paragraphs: ['DublajLab, Berat Baylan tarafından kişisel bir proje olarak geliştirilir ve yürütülür.'],
+      },
+      {
+        heading: 'Beta dönemi',
+        paragraphs: ['Hizmet beta aşamasındadır ve bu süre boyunca ücretsizdir. Özellikler ve kullanım sınırları değişebilir.'],
+      },
     ],
   },
   contact: {
-    title: 'İletişim (Taslak)',
-    paragraphs: [
-      'Public Beta süresince resmi destek kanallarımız sınırlıdır. Geri bildirim ve hata bildirimleri için aşağıdaki adrese ulaşabilirsin.',
-    ],
+    // Web'deki frontend/src/content/corporatePages.ts ile aynı metin. Birlikte güncelleyin.
+    title: 'İletişim',
+    paragraphs: ['Son güncelleme: 26 Aralık 2026'],
+    final: true,
     email: true,
+    sections: [
+      {
+        heading: 'Bize yazın',
+        paragraphs: [`Soru, öneri ve hata bildirimleriniz için: beratbaylan123@gmail.com`],
+      },
+      {
+        heading: 'Daha hızlı çözüm için',
+        bullets: [
+          'Bir hata bildiriyorsanız ne yaptığınızı, hangi cihazı kullandığınızı ve ekranda ne yazdığını belirtiniz. Ekran görüntüsü çok yardımcı olur.',
+          'Bir dublajı, yorumu veya kullanıcıyı bildirmek için yanındaki "Bildir" düğmesini kullanınız.',
+          'Şifrenizi hiçbir zaman göndermeyiniz. Sizden şifre istemeyiz.',
+        ],
+      },
+    ],
   },
   privacy: {
     // Web'deki frontend/src/content/privacyNotice.ts ile aynı metin. İkisini birlikte güncelleyin.
@@ -187,12 +215,38 @@ const legalPages = {
     ],
   },
   copyright: {
-    title: 'Telif Bildirimi (Taslak)',
-    paragraphs: ['DublajLab’da paylaşılan ve yüklenen içeriklerin fikri mülkiyet haklarına saygı duy.'],
-    bullets: [
-      'Yalnızca sahibi olduğun, kullanım iznin bulunan veya açık lisanslı videoları yükle.',
-      'Gerçek kişilerin seslerini taklit ederek onları yanıltıcı durumlara sokma.',
-      'Telif veya güvenlik ihlali gördüğünde içeriği topluluk ekranından bildir.',
+    // Web'deki frontend/src/content/corporatePages.ts ile aynı metin. Birlikte güncelleyin.
+    title: 'Telif Bildirimi',
+    paragraphs: ['Son güncelleme: 26 Aralık 2026'],
+    final: true,
+    email: true,
+    sections: [
+      {
+        heading: 'Yükleme kuralları',
+        bullets: [
+          'Yalnızca size ait olan, kullanma izniniz bulunan veya lisansı buna izin veren videoları ve sesleri yükleyiniz.',
+          'Bir kişinin sesini izinsiz taklit etmeyiniz ve kimseyi söylemediği bir şeyi söylemiş gibi göstermeyiniz.',
+          'Hazır sahnelerin kaynağı ve lisansı sahne sayfasında yazar.',
+        ],
+      },
+      {
+        heading: 'Hakkınız ihlal edildiyse',
+        paragraphs: [
+          `Eserinizin izinsiz kullanıldığını düşünüyorsanız dublajın yanındaki "Bildir" düğmesini kullanabilir veya beratbaylan123@gmail.com adresine yazabilirsiniz. E-postanızda şunlar bulunsun:`,
+        ],
+        bullets: [
+          'Dublajın bağlantısı.',
+          'Hangi eserin size ait olduğu ve hak sahibi olduğunuzu gösteren bilgi.',
+          'Size ulaşabileceğimiz ad ve e-posta adresi.',
+        ],
+      },
+      {
+        heading: 'Sonra ne olur?',
+        paragraphs: [
+          'Bildirimi inceleriz. İhlal varsa dublajı yayından kaldırırız; tekrarlanan ihlallerde hesabı kapatabiliriz.',
+          `Dublajınızın yanlışlıkla kaldırıldığını düşünüyorsanız beratbaylan123@gmail.com adresine yazarak yeniden incelenmesini isteyebilirsiniz.`,
+        ],
+      },
     ],
   },
   refund: {
@@ -246,8 +300,8 @@ export default function LegalScreen() {
             </Pressable>
           ) : null}
           {'email' in content ? (
-            <Pressable onPress={() => void Linking.openURL('mailto:destek@dublajlab.com.tr')}>
-              <Text style={styles.email}>destek@dublajlab.com.tr</Text>
+            <Pressable onPress={() => void Linking.openURL('mailto:beratbaylan123@gmail.com')}>
+              <Text style={styles.email}>beratbaylan123@gmail.com</Text>
             </Pressable>
           ) : null}
           {'final' in content ? null : <Text style={styles.draft}>Bu sayfa taslak/beta bilgilendirmesidir. Güncel resmi koşulların yerine geçmez.</Text>}

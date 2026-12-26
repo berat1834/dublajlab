@@ -1,6 +1,8 @@
-import { X } from 'lucide-react'
+import { Copyright, Info, Mail, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLanguage } from '../LanguageContext'
+import { ABOUT, CONTACT, COPYRIGHT } from '../content/corporatePages'
+import { LegalDocument } from './LegalDocument'
 import { PrivacyNotice } from './PrivacyNotice'
 
 type PageId = 'about' | 'contact' | 'privacy' | 'copyright' | 'refund' | 'distance_selling'
@@ -11,7 +13,7 @@ interface LegalCorporateModalProps {
 }
 
 export function LegalCorporateModal({ pageId, onClose }: LegalCorporateModalProps) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const overlayRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -31,27 +33,9 @@ export function LegalCorporateModal({ pageId, onClose }: LegalCorporateModalProp
   const getContent = () => {
     switch (pageId) {
       case 'about':
-        return (
-          <>
-            <h2 className="text-xl font-bold text-white mb-4">{t('legal.about.title')}</h2>
-            <div className="space-y-4 text-sm text-zinc-300">
-              <p>{t('legal.about.p1')}</p>
-              <p>{t('legal.about.p2')}</p>
-              <p>{t('legal.about.p3')}</p>
-            </div>
-          </>
-        )
+        return <LegalDocument text={ABOUT[language]} icon={Info} />
       case 'contact':
-        return (
-          <>
-            <h2 className="text-xl font-bold text-white mb-4">{t('legal.contact.title')}</h2>
-            <div className="space-y-4 text-sm text-zinc-300">
-              <p>{t('legal.contact.p1')}</p>
-              <p>{t('legal.contact.p2')}</p>
-              <a href="mailto:destek@dublajlab.com.tr" className="font-mono text-[#B8FF4D] underline">destek@dublajlab.com.tr</a>
-            </div>
-          </>
-        )
+        return <LegalDocument text={CONTACT[language]} icon={Mail} />
       case 'privacy':
         return (
           <>
@@ -59,19 +43,7 @@ export function LegalCorporateModal({ pageId, onClose }: LegalCorporateModalProp
           </>
         )
       case 'copyright':
-        return (
-          <>
-            <h2 className="text-xl font-bold text-white mb-4">{t('legal.copyright.title')}</h2>
-            <div className="space-y-4 text-sm text-zinc-300">
-              <p>{t('legal.copyright.p1')}</p>
-              <ul className="list-disc pl-5 space-y-2">
-                <li>{t('legal.copyright.li1')}</li>
-                <li>{t('legal.copyright.li2')}</li>
-                <li>{t('legal.copyright.li3')}</li>
-              </ul>
-            </div>
-          </>
-        )
+        return <LegalDocument text={COPYRIGHT[language]} icon={Copyright} />
       case 'refund':
         return (
           <>

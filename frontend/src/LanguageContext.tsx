@@ -843,6 +843,13 @@ const translations: Record<string, Record<Language, string>> = {
   'terms.accept': { TR: 'Kabul ediyorum', EN: 'I accept' },
   'terms.checkbox_link': { TR: 'Kullanım Koşulları', EN: 'Terms of Use' },
   'terms.checkbox': { TR: '\'nı okudum ve kabul ediyorum.', EN: ': I have read and accept them.' },
+  'ai_report.open': { TR: 'Sorunlu AI sonucunu bildir', EN: 'Report a problem with the AI result' },
+  'ai_report.question': { TR: 'AI sesinde ne yanlış?', EN: 'What is wrong with the AI voice?' },
+  'ai_report.inappropriate': { TR: 'Uygunsuz ya da incitici', EN: 'Inappropriate or hurtful' },
+  'ai_report.misleading': { TR: 'Gerçek birini taklit ediyor ya da yanıltıcı', EN: 'Imitates a real person or is misleading' },
+  'ai_report.other': { TR: 'Ses bozuk, yanlış ya da başka bir sorun', EN: 'Broken or wrong voice, or another problem' },
+  'ai_report.placeholder': { TR: 'İstersen ne duyduğunu yaz', EN: 'Tell us what you heard (optional)' },
+  'ai_report.sent': { TR: 'Bu sonucu bildirdin, teşekkürler.', EN: 'You reported this result, thank you.' },
   'report.desc': { TR: 'Ek Açıklama (İsteğe Bağlı)', EN: 'Additional Description (Optional)' },
   'report.placeholder': { TR: 'Ayrıntıları buraya yazabilirsin…', EN: 'You can add details here…' },
   'report.cancel': { TR: 'İptal', EN: 'Cancel' },
@@ -975,6 +982,7 @@ const translations: Record<string, Record<Language, string>> = {
   'mod.content': { TR: 'Bildirilen', EN: 'Reported' },
   'mod.target_comment': { TR: 'Yorum', EN: 'Comment' },
   'mod.target_user': { TR: 'Kullanıcı', EN: 'User' },
+  'mod.target_ai': { TR: 'AI sesi (dublajı yapan bildirdi)', EN: 'AI voice (reported by the maker)' },
   'mod.under_video': { TR: 'Video:', EN: 'Video:' },
   'mod.comment_is_hidden': { TR: 'Yorum gizli ya da silinmiş', EN: 'The comment is hidden or deleted' },
   'mod.user_is_closed': { TR: 'Hesap kapalı', EN: 'The account is closed' },
@@ -1047,23 +1055,10 @@ const translations: Record<string, Record<Language, string>> = {
   'legal.subtitle': { TR: 'Public Beta Bilgilendirmesi', EN: 'Public Beta Information' },
   'legal.close': { TR: 'Kapat', EN: 'Close' },
   
-  'legal.about.title': { TR: 'Hakkımızda (Taslak)', EN: 'About Us (Draft)' },
-  'legal.about.p1': { TR: 'DublajLab, kısa videolarınızı tarayıcı üzerinden kendi sesinizle dublajlamanızı sağlayan yaratıcı bir medya aracıdır.', EN: 'DublajLab is a creative media tool that allows you to dub your short videos with your own voice directly via the browser.' },
-  'legal.about.p2': { TR: 'Bu platform şu an "Public Beta" aşamasındadır. Kullanıcıların yaratıcılıklarını sergilemeleri ve portföy içerikleri üretmeleri için tasarlanmıştır.', EN: 'This platform is currently in "Public Beta". It is designed for users to showcase their creativity and produce portfolio content.' },
-  'legal.about.p3': { TR: 'Ekibimiz, video düzenleme süreçlerini olabildiğince basitleştirerek herkesin kendi sesinden hikayeler anlatabilmesini hedefliyor.', EN: 'Our team aims to simplify video editing processes as much as possible so that everyone can tell stories with their own voice.' },
-
-  'legal.contact.title': { TR: 'İletişim (Taslak)', EN: 'Contact (Draft)' },
-  'legal.contact.p1': { TR: 'DublajLab Public Beta süresince resmi destek kanallarımız sınırlıdır. Geri bildirimleriniz ve hata bildirimleriniz bizim için çok değerlidir.', EN: 'During the DublajLab Public Beta, our official support channels are limited. Your feedback and bug reports are very valuable to us.' },
-  'legal.contact.p2': { TR: 'Bize aşağıdaki e-posta adresinden ulaşabilirsiniz:', EN: 'You can reach us at the following e-mail address:' },
-  'legal.contact.p3': { TR: '* Sosyal medya hesaplarımız yakında aktif edilecektir.', EN: '* Our social media accounts will be activated soon.' },
 
 
 
-  'legal.copyright.title': { TR: 'Telif Bildirimi (Taslak)', EN: 'Copyright Notice (Draft)' },
-  'legal.copyright.p1': { TR: 'DublajLab platformunda paylaşılan veya yüklenen içeriklerin fikri mülkiyet haklarına saygı duyuyoruz.', EN: 'We respect the intellectual property rights of the content shared or uploaded on the DublajLab platform.' },
-  'legal.copyright.li1': { TR: 'Sadece kullanım hakkına sahip olduğunuz veya kamuya açık (CC0 vb.) videoları yükleyin.', EN: 'Only upload videos that you have the right to use or are public (CC0 etc.).' },
-  'legal.copyright.li2': { TR: 'Gerçek kişilerin seslerini taklit etmek (deepfake) veya onları yanıltıcı durumlara sokmak yasaktır.', EN: 'Imitating the voices of real people (deepfake) or putting them in misleading situations is prohibited.' },
-  'legal.copyright.li3': { TR: 'Eğer telif hakkına sahip olduğunuz bir materyalin izinsiz kullanıldığını düşünüyorsanız, iletişim kanallarımızdan bize bildirebilirsiniz. İçerik incelenip yayından kaldırılacaktır.', EN: 'If you think that a material you own the copyright is used without permission, you can report it to us via our communication channels. The content will be reviewed and removed.' },
+
 
   'legal.refund.title': { TR: 'İade ve İptal Koşulları (Taslak)', EN: 'Refund and Cancellation Policy (Draft)' },
   'legal.refund.p1': { TR: 'Not: Şu an sistemimizde Shopier ödeme entegrasyonu (VIP) aktif değildir. Aşağıdaki kurallar ödeme alındığında geçerli olacaktır.', EN: 'Note: Currently, Shopier payment integration (VIP) is not active in our system. The following rules will be valid when payment is received.' },
@@ -1076,6 +1071,7 @@ const translations: Record<string, Record<Language, string>> = {
   'legal.distance.p3': { TR: 'Madde 3 - Teslimat: Satın alım tamamlandıktan hemen sonra üyelik statüsü güncellenir ve yüksek çözünürlük gibi özellikler aktifleşir.', EN: 'Article 3 - Delivery: Immediately after the purchase is completed, the membership status is updated and features such as high resolution are activated.' },
   'legal.distance.p4': { TR: 'Not: Gerçek ticari faaliyet başladığında bu sayfa hukuk metni ile güncellenecektir.', EN: 'Note: When real commercial activity starts, this page will be updated with a legal text.' },
 
+  'footer.links.account_deletion': { TR: 'Hesap silme', EN: 'Delete account' },
   'footer.links.refund': { TR: 'İade ve İptal', EN: 'Refund Policy' },
   'footer.links.distance': { TR: 'Mesafeli Satış', EN: 'Distance Selling' },
   'footer.links.oda_kur': { TR: 'Oda kur', EN: 'Create Room' },

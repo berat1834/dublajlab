@@ -170,6 +170,9 @@ export const api = {
   /** With a comment id the report is about that comment; target "user" is about its author instead. */
   report: (projectId: string, commentId: string | null, body: { reason: string; details?: string; target: 'content' | 'user' }, token?: string | null) =>
     request<void>(`/api/public/dubs/${projectId}${commentId ? `/comments/${commentId}` : ''}/report`, { method: 'POST', body, token }),
+  /** The maker of an AI dub reports what the AI voice produced. */
+  reportAiResult: (outputId: string, body: { reason: string; details?: string }, token: string) =>
+    request<void>(`/api/public/ai-results/${encodeURIComponent(outputId)}/report`, { method: 'POST', body, token }),
   blockedUsers: (token: string) => request<BlockedUser[]>('/api/me/blocks', { token }),
   blockUser: (userId: string, token: string) => request<void>('/api/me/blocks', { method: 'POST', body: { user_id: userId }, token }),
   unblockUser: (userId: string, token: string) => request<void>(`/api/me/blocks/${encodeURIComponent(userId)}`, { method: 'DELETE', token }),

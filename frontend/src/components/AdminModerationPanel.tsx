@@ -21,7 +21,8 @@ function reportAction(report: ContentReport) {
   if (report.target_type === 'user') {
     return { done: Boolean(report.user_disabled) || !report.reported_user_id, icon: UserX, label: 'mod.close_user', confirm: 'mod.close_user_confirm', success: 'mod.user_closed' }
   }
-  return { done: Boolean(report.content_deleted_at || report.project_hidden), icon: EyeOff, label: 'mod.hide_project', confirm: 'mod.hide_confirm', success: 'mod.hidden_success' }
+  // An AI result was reported by its own maker: there is nothing to hide, only to read.
+  return { done: report.target_type === 'ai_result' || Boolean(report.content_deleted_at || report.project_hidden), icon: EyeOff, label: 'mod.hide_project', confirm: 'mod.hide_confirm', success: 'mod.hidden_success' }
 }
 
 export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
@@ -177,12 +178,14 @@ export function AdminModerationPanel({ onToast }: AdminModerationPanelProps) {
                         {!report.reported_user_id && <p className="mt-1 text-xs font-semibold text-amber-400">{t('mod.user_gone')}</p>}
                       </div>
                     )}
+                    {target === 'ai_result' && <p className="mb-1 max-w-xs text-xs font-bold text-zinc-400">{t('mod.target_ai')}</p>}
                     <p className={`max-w-xs truncate ${target === 'dub' ? 'font-medium text-white' : 'text-xs text-zinc-400'}`} title={report.project_title || ''}>{target !== 'dub' && `${t('mod.under_video')} `}{report.project_title || t('mod.unknown_content')}</p>
                     {report.project_owner_name && <p className="mt-1 text-xs text-zinc-400">{t('mod.owner')} {report.project_owner_name}</p>}
                     <p className="mt-1 font-mono text-[10px] text-zinc-500" title={report.project_id}>{report.project_id.split('-')[0]}...</p>
                     {/* The admin must see the dub before hiding or dismissing it. */}
                     {/* The Dubs page shows only visible public dubs; a hidden one would not open. */}
-                    {!report.content_deleted_at && !report.project_hidden && (
+                    {/* An AI result is usually private, so its link would not open either. */}
+                    {target !== 'ai_result' && !report.content_deleted_at && !report.project_hidden && (
                       <a href={`/dublajlar?dub=${encodeURIComponent(report.project_id)}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-bold text-lime underline">
                         {t('mod.view_content')}
                       </a>

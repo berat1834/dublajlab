@@ -390,6 +390,7 @@ export default function UploadStudioScreen() {
         hasVip={Boolean(user?.has_active_vip)}
         onRetrySame={() => { setJob(null); setLastCompletedSignature(null); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
         onNewVideo={clearProject}
+        aiOutputId={mode === 'ai' ? job.output_video_id : null}
       />
     </View> : <>
       <VideoView player={player} style={styles.video} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} />

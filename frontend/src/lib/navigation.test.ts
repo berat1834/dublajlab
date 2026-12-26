@@ -10,6 +10,8 @@ describe('navigation mapping', () => {
     expect(pathForTab('reset_password')).toBe('/parola-sifirla')
     expect(pathForTab('admin_ops')).toBe('/admin/sistem')
     expect(routeFromPath('/kosullar').tab).toBe('terms')
+    // Google Play'e verilen adres; değişmemeli.
+    expect(routeFromPath('/hesap-silme').tab).toBe('account_deletion')
   })
 
   it('preserves a scene id in a shareable path', () => {

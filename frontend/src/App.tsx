@@ -52,6 +52,8 @@ import { AuthPage } from './components/AuthPage'
 import { LegalCorporateModal } from './components/LegalCorporateModal'
 import { PrivacyNotice } from './components/PrivacyNotice'
 import { TermsOfUse } from './components/TermsOfUse'
+import { AccountDeletionInfo } from './components/AccountDeletionInfo'
+import { AiResultReport } from './components/AiResultReport'
 import { UserLibrary } from './components/UserLibrary'
 import { AdminModerationPanel } from './components/AdminModerationPanel'
 import { AdminOpsPanel } from './components/AdminOpsPanel'
@@ -386,6 +388,8 @@ function App() {
   const [jobMessage, setJobMessage] = useState('')
   const [jobError, setJobError] = useState('')
   const [usedBackupVoice, setUsedBackupVoice] = useState(false)
+  // Set only when the finished video has an AI voice.
+  const [aiOutputId, setAiOutputId] = useState<string | null>(null)
   const [demoPolicy, setDemoPolicy] = useState<DemoPolicy | null>(null)
   const initialRoute = routeFromPath(window.location.pathname)
   const [activeTab, setActiveTab] = useState<Tab>(initialRoute.tab)
@@ -820,13 +824,14 @@ function App() {
     setStage('processing')
   }
 
-  const completeProcessing = (downloadUrl: string, backupVoice = false) => {
+  const completeProcessing = (downloadUrl: string, backupVoice = false, aiResultId: string | null = null) => {
     trackProductEvent('export_succeeded')
     setJobProgress(100)
     setJobMessage(t('action.export_ready'))
     setOutputUrl(absoluteApiUrl(downloadUrl))
     setStage('completed')
     setUsedBackupVoice(backupVoice)
+    setAiOutputId(aiResultId)
     if (currentUser) {
       showToast(t('action.saved'), 'success')
     }
@@ -958,7 +963,7 @@ function App() {
         throw new Error(t('action.no_output'))
       }
       setLastAiProcessSignature(submittedSignature)
-      completeProcessing(completedJob.download_url, completedJob.backup_voice)
+      completeProcessing(completedJob.download_url, completedJob.backup_voice, completedJob.output_video_id)
     } catch (processError) {
       if (isPollingAbort(processError) || projectRef.current !== project) return
       failProcessing(processError, retry)
@@ -1757,6 +1762,7 @@ function App() {
                     <RotateCcw className="h-3 w-3" /> {t('studio.export.new_video')}
                   </button>
                 </div>
+                {aiOutputId && currentUser && <AiResultReport key={aiOutputId} outputId={aiOutputId} onToast={showToast} />}
               </div>
             </div>
           </section>
@@ -1771,6 +1777,8 @@ function App() {
             <PrivacyNotice asPage />
           ) : activeTab === 'terms' ? (
             <TermsOfUse />
+          ) : activeTab === 'account_deletion' ? (
+            <AccountDeletionInfo />
           ) : activeTab === 'scene_detail' && detailTemplateId ? (
             <SceneDetail 
               templateId={detailTemplateId} 

@@ -89,6 +89,7 @@ export function PlatformFooter({ setActiveTab, handleLegalLink, setShowHowTo, cu
             <ul className="mt-4 space-y-3 text-sm text-zinc-500">
               <li><button onClick={() => handleNav('privacy')} className="hover:text-white">{t('footer.links.privacy')}</button></li>
               <li><button onClick={() => handleNav('terms')} className="hover:text-white">{t('footer.links.terms')}</button></li>
+              <li><button onClick={() => handleNav('account_deletion')} className="hover:text-white">{t('footer.links.account_deletion')}</button></li>
               <li><button onClick={() => handleLegalLink('copyright')} className="hover:text-white">{t('footer.links.copyright')}</button></li>
               {!beta && <li><button onClick={() => handleLegalLink('refund')} className="hover:text-white">{t('footer.links.refund')}</button></li>}
               {!beta && <li><button onClick={() => handleLegalLink('distance_selling')} className="hover:text-white">{t('footer.links.distance')}</button></li>}

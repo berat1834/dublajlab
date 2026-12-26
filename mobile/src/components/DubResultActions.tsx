@@ -5,6 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import Feather from '@expo/vector-icons/Feather';
 
+import { AiResultReport } from '@/components/AiResultReport';
 import { theme } from '@/constants/app-theme';
 import { absoluteApiUrl, api } from '@/lib/api';
 import { useBeta } from '@/lib/use-beta';
@@ -20,10 +21,12 @@ type Props = {
   onNewVideo: () => void;
   /** What "start again" means here: another scene, or another video of your own. */
   newVideoLabel?: string;
+  /** Yalnızca AI sesli sonuçta dolu; o zaman sonuç buradan bildirilebilir. */
+  aiOutputId?: string | null;
 };
 
 /** Post-export action panel, mirroring the website's "Sırada ne var?" block. */
-export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetrySame, onNewVideo, newVideoLabel = 'Yeni video' }: Props) {
+export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetrySame, onNewVideo, newVideoLabel = 'Yeni video', aiOutputId }: Props) {
   const { beta } = useBeta();
   const [sharing, setSharing] = useState(false);
   const outputUrl = absoluteApiUrl(downloadUrl);
@@ -115,6 +118,7 @@ export function DubResultActions({ downloadUrl, fileName, token, hasVip, onRetry
         <Feather name="rotate-ccw" size={13} color={theme.muted} /><Text style={[styles.smallText, { color: theme.muted }]}>{newVideoLabel}</Text>
       </Pressable>
     </View>
+    {aiOutputId && token ? <AiResultReport key={aiOutputId} outputId={aiOutputId} token={token} /> : null}
   </View>;
 }
 

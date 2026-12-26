@@ -80,7 +80,7 @@ export interface VideoTemplate {
   character_count?: number
 }
 
-export type Tab = 'home' | 'play' | 'privacy' | 'terms' | 'scenes' | 'scene_detail' | 'dubs' | 'daily' | 'login' | 'register' | 'forgot_password' | 'reset_password' | 'library' | 'admin' | 'admin_ops' | 'account' | 'membership' | 'not_found'
+export type Tab = 'home' | 'play' | 'privacy' | 'terms' | 'account_deletion' | 'scenes' | 'scene_detail' | 'dubs' | 'daily' | 'login' | 'register' | 'forgot_password' | 'reset_password' | 'library' | 'admin' | 'admin_ops' | 'account' | 'membership' | 'not_found'
 
 export interface User {
   id: string

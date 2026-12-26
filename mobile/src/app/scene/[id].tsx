@@ -352,6 +352,7 @@ export default function SceneStudioScreen() {
               onRetrySame={() => { setJob(null); setError(''); requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true })); }}
               onNewVideo={() => router.navigate('/(tabs)')}
               newVideoLabel="Başka sahne seç"
+              aiOutputId={mode === 'ai' ? job?.output_video_id : null}
             />
           </View>
         ) : <>

@@ -688,6 +688,15 @@ export async function reportContent(
   })
 }
 
+/** The maker of an AI dub reports what the AI voice produced. */
+export async function reportAiResult(outputId: string, report: { reason: string; details: string }): Promise<void> {
+  await request<unknown>(`${API_BASE_URL}/api/public/ai-results/${encodeURIComponent(outputId)}/report`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(report),
+  })
+}
+
 export interface BlockedUser {
   user_id: string
   display_name: string
@@ -779,7 +788,7 @@ export interface ContentReport {
   /** Dolu ise kullanıcı bildirilen dublajı silmiştir; bildirim kayıt olarak kalır. */
   content_deleted_at?: string | null
   project_hidden?: boolean
-  target_type?: 'dub' | 'comment' | 'user'
+  target_type?: 'dub' | 'comment' | 'user' | 'ai_result'
   comment_id?: string | null
   comment_body?: string | null
   reported_user_id?: string | null

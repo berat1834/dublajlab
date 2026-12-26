@@ -10,9 +10,9 @@ Uygulama: `tr.com.dublajlab.mobile`, sürüm 1.6.0 (16), hedef Android 16 (API 3
 | A1 ✅ | Bir kullanıcı engellenemiyor. | Herkese açık içerik gösteren uygulamada kullanıcı engelleme şart. [1] | "Bu kullanıcıyı engelle": dublajları ve yorumları artık görünmez. Hesabım'da engeli kaldırma listesi. |
 | A2 ✅ | Yorumlar ve kullanıcılar bildirilemiyor; yalnızca dublajlar bildirilebiliyor. | İçeriği ve kullanıcıyı uygulama içinden bildirme şart. [1] | Yoruma ve kullanıcıya "Bildir", moderasyon panelinde görünmesi. |
 | A3 ✅ | Kullanıcı, içerik yüklemeden önce koşulları kabul etmiyor. | Yüklemeden önce kabul şart. [1] | Kayıtta ve Google ile ilk girişte onay; misafir için ilk dublajdan önce onay. |
-| A4 | Kullanım Koşulları, Telif, Hakkımızda ve İletişim sayfalarında "(Taslak)" yazıyor; koşullar çok kısa. | Kabul edilen koşullar yasak içeriği tanımlamalı. [1] | Gerçek metinler. Yasak içerik, şikâyet ve kaldırma süreci açıkça yazılır. |
-| A5 | Web'de hesap silmeyi anlatan, giriş istemeyen bir sayfa yok. | Uygulama içi silmeye ek olarak web bağlantısı şart. [2] | `dublajlab.com.tr/hesap-silme`: adımlar, ne silinir, ne saklanır, e-posta ile talep. |
-| A6 | AI ile yapılan dublaj, sonuç ekranından bildirilemiyor. | AI ile içerik üreten uygulamada uygulama içi bildirim şart. [3] Hazır yapay seslerin kapsama girdiği kesin değil. | Sonuç ekranına "Sorunlu sonucu bildir". Küçük iş, reddedilme riskini azaltır. |
+| A4 ✅ | Kullanım Koşulları, Telif, Hakkımızda ve İletişim sayfalarında "(Taslak)" yazıyor; koşullar çok kısa. | Kabul edilen koşullar yasak içeriği tanımlamalı. [1] | Gerçek metinler. Yasak içerik, şikâyet ve kaldırma süreci açıkça yazılır. |
+| A5 ✅ | Web'de hesap silmeyi anlatan, giriş istemeyen bir sayfa yok. | Uygulama içi silmeye ek olarak web bağlantısı şart. [2] | `dublajlab.com.tr/hesap-silme`: adımlar, ne silinir, ne saklanır, e-posta ile talep. |
+| A6 ✅ | AI ile yapılan dublaj, sonuç ekranından bildirilemiyor. | AI ile içerik üreten uygulamada uygulama içi bildirim şart. [3] Hazır yapay seslerin kapsama girdiği kesin değil. | Sonuç ekranına "Sorunlu sonucu bildir". Küçük iş, reddedilme riskini azaltır. |
 | A7 | Ödeme sayfası bağlantısı (Shopier) kodda duruyor; beta süresince görünmüyor. | Uygulama içi dijital satış Play Billing ile yapılır. | Mağaza sürümünden çıkarmak; İade ve Mesafeli Satış sayfalarını da gizlemek. |
 
 ## B. Karar gerektiren: kesin konum
@@ -57,7 +57,7 @@ Hedef Android sürümü, sadeleştirilmiş izinler, uygulama içinden hesap silm
 
 A1-A3 ve A6 → A4-A5 → A7 ve konum kararı → 1 Ocak'tan sonra mağaza derlemesi → görseller ve metinler → hesap ve kapalı test → başvuru.
 
-A1-A3, 25 Aralık 2026'da yapıldı (sunucu, web ve mobil kod). Telefondaki uygulama için yeni kurulum gerekir.
+A1-A3, 25 Aralık 2026'da yapıldı (sunucu, web ve mobil kod). A4-A6, 26 Aralık 2026'da yapıldı; İade ve Mesafeli Satış metinleri A7'ye bağlı olarak taslak kaldı. Telefondaki uygulama için yeni kurulum gerekir.
 
 ## Kaynaklar
 

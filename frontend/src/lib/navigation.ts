@@ -5,6 +5,7 @@ const TAB_PATHS: Partial<Record<Tab, string>> = {
   play: '/studyo',
   privacy: '/gizlilik',
   terms: '/kosullar',
+  account_deletion: '/hesap-silme',
   scenes: '/sahneler',
   dubs: '/dublajlar',
   daily: '/haftanin-dublaji',
