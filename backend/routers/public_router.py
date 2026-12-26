@@ -218,15 +218,19 @@ async def _store_report(
     background_tasks: BackgroundTasks,
     current_user: models_db.User | None,
     project: models_db.DubbingProject,
-    payload: schemas.ContentReportCreate,
+    payload: schemas.ContentReportCreate | schemas.AiResultReportCreate,
     comment: models_db.DubbingComment | None = None,
 ) -> dict[str, str]:
-    """One report about a dub, a comment on it, or the person who made either."""
-    target_type = "user" if payload.target == "user" else "comment" if comment else "dub"
+    """One report about a dub, a comment on it, the person who made either, or an AI voice."""
+    if isinstance(payload, schemas.AiResultReportCreate):
+        target_type = "ai_result"
+    else:
+        target_type = "user" if payload.target == "user" else "comment" if comment else "dub"
     author_id = comment.user_id if comment else project.user_id
     if target_type == "user" and not author_id:
         raise HTTPException(status_code=404, detail="Bu kullanıcı artık yok.")
-    if target_type != "dub" and current_user and author_id == current_user.id:
+    about_person = target_type in ("comment", "user")
+    if about_person and current_user and author_id == current_user.id:
         raise HTTPException(status_code=400, detail="Kendini ya da kendi yorumunu bildiremezsin.")
     report = models_db.ContentReport(
         project_id=project.id,
@@ -239,7 +243,7 @@ async def _store_report(
         comment_id=comment.id if comment else None,
         comment_body=comment.body if comment else None,
     )
-    if target_type != "dub":
+    if about_person:
         report.reported_user_id = author_id
         report.reported_user_name = db.query(models_db.User.display_name).filter(
             models_db.User.id == author_id
@@ -250,6 +254,7 @@ async def _store_report(
             "dub": models_db.ContentReport.project_id == project.id,
             "comment": models_db.ContentReport.comment_id == report.comment_id,
             "user": models_db.ContentReport.reported_user_id == author_id,
+            "ai_result": models_db.ContentReport.project_id == project.id,
         }[target_type]
         duplicate = db.query(models_db.ContentReport).filter(
             same_target,
@@ -278,7 +283,12 @@ async def _store_report(
         )
 
     title = project.title
-    alert_key = {"dub": project.id, "comment": report.comment_id, "user": author_id}[target_type]
+    alert_key = {
+        "dub": project.id,
+        "comment": report.comment_id,
+        "user": author_id,
+        "ai_result": f"ai:{project.id}",
+    }[target_type]
     db.add(report)
     db.commit()
     if await report_service.alert_allowed(alert_key):
@@ -290,6 +300,30 @@ async def _store_report(
             target_type=target_type,
         )
     return {"message": "Rapor başarıyla alındı."}
+
+
+@router.post("/ai-results/{output_video_id}/report", status_code=201)
+async def report_ai_result(
+    output_video_id: str,
+    payload: schemas.AiResultReportCreate,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: models_db.User = Depends(get_current_user),
+):
+    """The maker of an AI dub reports what the AI voice produced; the dub is usually private."""
+    project = db.query(models_db.DubbingProject).join(
+        models_db.DubbingExport, models_db.DubbingExport.project_id == models_db.DubbingProject.id
+    ).filter(
+        models_db.DubbingExport.output_video_id == output_video_id,
+        models_db.DubbingProject.user_id == current_user.id,
+    ).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Bu dublaj artık yok.")
+    return await _store_report(
+        db=db, request=request, background_tasks=background_tasks, current_user=current_user,
+        project=project, payload=payload,
+    )
 
 
 @router.post("/dubs/{project_id}/report", status_code=201)

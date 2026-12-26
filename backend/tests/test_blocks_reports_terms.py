@@ -294,3 +294,43 @@ def test_decided_report_survives_the_reporters_account_without_their_data(db_ses
     assert reply.status_code == 204
     left = db_session.query(models_db.ContentReport).one()
     assert (left.status, left.reporter_user_id, left.details) == ("action_taken", None, None)
+
+
+def test_maker_can_report_an_ai_result(db_session):
+    owner, headers = _user(db_session, "Maker")
+    _, other_headers = _user(db_session, "Other")
+    _, admin_headers = _user(db_session, "Admin", role="admin")
+    project = _dub(db_session, owner, "AI dub")
+    project.visibility = "private"
+    db_session.commit()
+    output_id = db_session.query(models_db.DubbingExport.output_video_id).filter_by(
+        project_id=project.id
+    ).scalar()
+    url = f"/api/public/ai-results/{output_id}/report"
+    body = {"reason": "inappropriate", "details": "kötü bir kelime söyledi"}
+
+    assert client.post(url, json=body).status_code == 401
+    # Somebody else's private dub looks as if it did not exist.
+    assert client.post(url, json=body, headers=other_headers).status_code == 404
+    assert client.post(url, json={"reason": "copyright"}, headers=headers).status_code == 422
+    assert client.post(url, json=body, headers=headers).status_code == 201
+    assert client.post(url, json=body, headers=headers).status_code == 409
+
+    report = next(
+        item for item in client.get("/api/admin/reports", headers=admin_headers).json()
+        if item["project_id"] == project.id
+    )
+    assert report["target_type"] == "ai_result"
+    assert report["reported_user_id"] is None
+
+    # The maker must not lose the dub because they reported the AI voice.
+    refused = client.patch(
+        f"/api/admin/reports/{report['id']}?status=action_taken", headers=admin_headers
+    )
+    assert refused.status_code == 400
+    reviewed = client.patch(
+        f"/api/admin/reports/{report['id']}?status=reviewed", headers=admin_headers
+    )
+    assert reviewed.status_code == 200
+    db_session.refresh(project)
+    assert project.moderation_status == "visible"

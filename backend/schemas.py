@@ -162,6 +162,10 @@ class ContentReportCreate(BaseModel):
     # "user": the report is about the person who made the dub or wrote the comment.
     target: Literal["content", "user"] = "content"
 
+class AiResultReportCreate(BaseModel):
+    reason: Literal["inappropriate", "misleading", "other"]
+    details: Optional[str] = Field(default=None, max_length=1000)
+
 class BlockCreate(BaseModel):
     user_id: str = Field(min_length=1, max_length=36)
 
@@ -180,7 +184,7 @@ class ContentReportResponse(BaseModel):
     project_owner_name: Optional[str] = None
     content_deleted_at: Optional[datetime] = None
     project_hidden: bool = False
-    target_type: Literal["dub", "comment", "user"] = "dub"
+    target_type: Literal["dub", "comment", "user", "ai_result"] = "dub"
     comment_id: Optional[str] = None
     comment_body: Optional[str] = None
     reported_user_id: Optional[str] = None

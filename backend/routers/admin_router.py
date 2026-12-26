@@ -215,6 +215,9 @@ def update_report_status(
     report = db.query(models_db.ContentReport).filter(models_db.ContentReport.id == report_id).first()
     if not report:
         raise HTTPException(status_code=404, detail="Rapor bulunamadı.")
+    if status == "action_taken" and report.target_type == "ai_result":
+        # The maker reported their own result; hiding their dub would punish them for it.
+        raise HTTPException(status_code=400, detail="Bu bildirim yalnızca incelendi olarak işaretlenebilir.")
 
     report.status = status
     report.reviewed_at = datetime.now(timezone.utc)

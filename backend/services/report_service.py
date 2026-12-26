@@ -83,7 +83,7 @@ async def alert_allowed(target_id: str) -> bool:
     return total.allowed
 
 
-TARGET_LABELS = {"dub": "Dublaj", "comment": "Yorum", "user": "Kullanıcı"}
+TARGET_LABELS = {"dub": "Dublaj", "comment": "Yorum", "user": "Kullanıcı", "ai_result": "AI sesi"}
 
 
 def forget_user(db: Session, user_id: str) -> None:
