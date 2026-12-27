@@ -63,9 +63,11 @@
         {
           "cameraPermission": "DublajLab, uygulamanın içinde video çekebilmen için kamerayı kullanır.",
           "microphonePermission": "DublajLab, çektiğin videoya ses kaydedebilmen için mikrofonu kullanır.",
-          "recordAudioAndroid": true
+          "recordAudioAndroid": true,
+          "barcodeScannerEnabled": false
         }
       ],
+      "./scripts/without-camera-scanners.js",
       "expo-font",
       "expo-image",
       "expo-asset",

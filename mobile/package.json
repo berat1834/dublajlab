@@ -70,6 +70,15 @@
     "test": "jest"
   },
   "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-camera"
+        ]
+      }
+    }
+  },
   "jest": {
     "preset": "jest-expo",
     "testMatch": [

@@ -13,9 +13,10 @@ Formu dolduran ve doğruluğundan sorumlu olan, geliştirici hesabının sahibid
 
 | Konu | Durum |
 |---|---|
-| 🟡 Hedef yaş | Bölüm 3'te iki seçenek var |
+| Hedef yaş | 18 ve üstü (karar: 27.12.2026) |
+| 🟡 Kullanım Koşulları'ndaki yaş | Hâlâ 13 yazıyor, 18'e çıkarılması bekliyor (bölüm 3) |
 | 🟡 İnceleme ekibi için deneme hesabı | Açılmadı (bölüm 5) |
-| Kullanılmayan barkod parçası | Kamera kütüphanesi, Google'ın barkod okuyucusunu (ML Kit) uygulamaya ekliyor. Kullanmıyoruz. Mağaza sürümünden önce `app.json` içinde `barcodeScannerEnabled: false` ile çıkarılmalı. Çıkarılmazsa bu parçanın topladığı cihaz verileri de forma yazılmalı. |
+| Barkod ve belge okuyucu | Kamera kütüphanesinin eklediği bu iki Google parçası (ML Kit) kullanılmıyordu, uygulamadan çıkarıldı. Forma bunlar için bir şey yazılmaz. |
 | Reklam ya da VIP satışı eklenirse | Bu formlar yeniden doldurulmalı |
 
 ## 1. Kısa beyanlar
@@ -80,17 +81,15 @@ Kesin konum, telefon numarası, adres, ödeme bilgisi, sağlık, mesajlar, foto�
 
 Dublaj Koçu'nun puanları ve deneme geçmişi telefonda kaldığı için toplanmış sayılmaz.
 
-## 3. Hedef kitle ve içerik 🟡
+## 3. Hedef kitle ve içerik
 
 Google'ın grupları: 5 ve altı, 6-8, 9-12, 13-15, 16-17, 18 ve üstü. [3]
 
-| Seçenek | Sonucu |
-|---|---|
-| **A. Yalnızca 18 ve üstü (önerim)** | En az yükümlülük. "18 yaş altını engelle" ayarı açılmazsa gençler uygulamayı yine indirebilir. |
-| B. 13-15, 16-17 ve 18 üstü | Kullanım Koşulları'ndaki 13 yaş sınırıyla aynı. Ama 18 yaş altı bazı ülkelerde çocuk sayılıyor. O zaman Google'ın aile kurallarına uymak ve reklam eklenirse yalnızca onaylı reklam sistemlerini kullanmak gerekir. |
+**Karar: yalnızca "18 ve üstü" işaretlenecek.**
 
-A'yı ancak uygulamayı gerçekten yetişkinler için tanıtacaksan seç. Lise öğrencilerine de tanıtmayı düşünüyorsan doğru cevap B'dir.
-A seçilirse Kullanım Koşulları'ndaki yaş maddesini de 18'e çıkarmayı düşünmek gerekir. Bu, koşulların anlamını değiştirir ve herkesten yeniden onay ister.
+- Uygulama yetişkinler için tanıtılmalı. Lise öğrencilerine tanıtılacaksa bu cevap değişmeli.
+- "18 yaş altını engelle" ayarı açılmazsa gençler uygulamayı yine indirebilir.
+- 🟡 Kullanım Koşulları'nda yaş sınırı hâlâ 13. Bunu 18'e çıkarmak koşulların anlamını değiştirir ve herkesten yeniden onay ister.
 
 | Soru | Cevap |
 |---|---|
