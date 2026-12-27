@@ -38,7 +38,8 @@ export default function TabsLayout() {
           right: 0,
         },
         tabBarItemStyle: { paddingVertical: 6 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', paddingBottom: 3 },
+        // Eksi kenar, düğmenin 5 birimlik iç boşluğunu yazıya verir; "Kütüphanem" dar ekranda da sığar.
+        tabBarLabelStyle: { fontSize: 10.5, fontWeight: '700', marginHorizontal: -5, paddingBottom: 3 },
         sceneStyle: { backgroundColor: theme.background, paddingBottom: contentBottomOffset },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Sahneler', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'film' : 'film-outline'} color={String(color)} size={21} /> }} />
