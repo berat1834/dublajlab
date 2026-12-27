@@ -1,4 +1,4 @@
-# Google Play mağaza metni (taslak)
+# Google Play mağaza metni
 
 Dil: Türkçe. Uygulama yalnızca Türkçe olduğu için İngilizce sayfa hazırlanmadı.
 Sınırlar 26 Aralık 2026'da Google'ın yardım sayfalarından okundu: ad 30, kısa açıklama 80, uzun açıklama 4000 karakter.
@@ -67,10 +67,9 @@ Soru ve önerilerin için: destek@dublajlab.com.tr
 | `one-cikan-1024x500.png` | 1024×500 | DublajLab logosu ve "Sahne hazır, ses sende" yazısı |
 | `ekran-1-sahneler.png` | 1080×1920 | Hazır sahnelerin türe göre seçildiği Sahneler sayfası |
 | `ekran-2-replikler.png` | 1080×1920 | Ses yöntemi seçenekleri, Dublaj Koçu ve bir repliğin kayıt düğmesi |
-| `ekran-3-sonuc.png` | 1080×1920 | Hazırlanan altyazılı video ve paylaşma düğmesi |
-| `ekran-4-kendi-videon.png` | 1080×1920 | Telefondan seçilen video ve ses yöntemi seçenekleri |
+| `ekran-3-dublaj-kocu.png` | 1080×1920 | Dublaj Koçu'nun bir kayda verdiği puan, ses grafiği ve öneriler |
+| `ekran-4-sonuc.png` | 1080×1920 | Hazırlanan altyazılı video ve paylaşma düğmesi |
+| `ekran-5-kendi-videon.png` | 1080×1920 | Telefondan seçilen video ve ses yöntemi seçenekleri |
 
-Eksik: Dublaj Koçu'nun puan ekranı (gerçek bir ses kaydı gerekiyor).
-
-Ekranlar 1.6.0 (16) sürümünden, giriş yapılmamış boş bir sanal telefonda alındı; kişisel bilgi içermez.
+Ekranlar 1.6.0 (16) sürümünden, giriş yapılmamış boş bir sanal telefonda alındı. Yalnızca Dublaj Koçu ekranı gerçek telefonda, gerçek bir ses kaydıyla alındı. Hiçbiri kişisel bilgi içermez.
 Görünen sahneler CC BY 3.0 lisanslıdır: Tears of Steel (Blender Foundation) ve Sorgu (Payza Pictures). Lisans, oyuncuların kişilik haklarını kapsamaz.
