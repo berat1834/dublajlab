@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Check, ScrollText } from 'lucide-react'
 import { useLanguage } from '../LanguageContext'
 
-const POINTS = ['terms.point_own', 'terms.point_banned', 'terms.point_removed']
+const POINTS = ['terms.point_age', 'terms.point_own', 'terms.point_banned', 'terms.point_removed']
 
 export function TermsDialog({ saving, onAccept, onClose }: { saving: boolean; onAccept: () => void; onClose: () => void }) {
   const { t } = useLanguage()

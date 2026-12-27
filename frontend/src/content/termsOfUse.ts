@@ -7,7 +7,7 @@ import { PRIVACY_CONTACT_EMAIL, type LegalText } from './privacyNotice'
 export const TERMS_OF_USE: Record<'TR' | 'EN', LegalText> = {
   TR: {
     title: 'Kullanım Koşulları',
-    updated: 'Son güncelleme: 25 Aralık 2026',
+    updated: 'Son güncelleme: 27 Aralık 2026',
     sections: [
       {
         heading: '1. Hizmet ve kabul',
@@ -19,7 +19,7 @@ export const TERMS_OF_USE: Record<'TR' | 'EN', LegalText> = {
       {
         heading: '2. Yaş ve hesap',
         bullets: [
-          'Hizmeti kullanmak için en az 13 yaşında olmalısınız. 18 yaşından küçükseniz velinizin izniyle kullanabilirsiniz.',
+          'Hizmeti kullanmak için en az 18 yaşında olmalısınız.',
           'Hesabınızla yapılan işlemlerden ve şifrenizi korumaktan siz sorumlusunuz.',
           'Hesabınızı istediğiniz zaman hesap sayfanızdan silebilirsiniz.',
         ],
@@ -83,7 +83,7 @@ export const TERMS_OF_USE: Record<'TR' | 'EN', LegalText> = {
   },
   EN: {
     title: 'Terms of Use',
-    updated: 'Last updated: 25 December 2026',
+    updated: 'Last updated: 27 December 2026',
     sections: [
       {
         heading: '1. The service and your acceptance',
@@ -95,7 +95,7 @@ export const TERMS_OF_USE: Record<'TR' | 'EN', LegalText> = {
       {
         heading: '2. Age and account',
         bullets: [
-          'You must be at least 13 years old. If you are under 18, you may use the service with the permission of a parent or guardian.',
+          'You must be at least 18 years old to use the service.',
           'You are responsible for what is done with your account and for protecting your password.',
           'You can delete your account at any time on your account page.',
         ],

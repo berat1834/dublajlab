@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from backend.database import Base
 
 # Raise this when the terms of use change in a way users must accept again.
-TERMS_VERSION = "2026-12-25"
+TERMS_VERSION = "2026-12-27"
 
 class User(Base):
     __tablename__ = "users"

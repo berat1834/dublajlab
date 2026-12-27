@@ -34,7 +34,7 @@ SESİNİ SEN SEÇ
 • Sadece altyazı: Videona ses eklemeden yazı ekle.
 
 DUBLAJ KOÇU
-Koç, her kayıttan sonra sesinin videoya ne kadar iyi oturduğunu puanlar: süreye sığma, giriş zamanı, tempo ve ses seviyesi. Eski denemelerini dinleyip gelişimini görebilirsin. Koç, kayıtlarını telefonunda inceler ve deneme geçmişini orada saklar.
+Koç, her kayıttan sonra sesinin videoya ne kadar iyi oturduğunu puanlar: süreye uyum, başlama zamanı, konuşma hızı ve ses seviyesi. Eski denemelerini dinleyip gelişimini görebilirsin. Koç, kayıtlarını telefonunda inceler ve deneme geçmişini orada saklar.
 
 TOPLULUK
 Dublajların, sen herkese açmadıkça toplulukta görünmez. Paylaşırsan başkaları izleyebilir, beğenebilir ve yorum yazabilir. Sen de diğer dublajları izle, günlük görevleri tamamla, serini sürdür.

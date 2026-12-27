@@ -2,7 +2,7 @@ import { createContext } from 'react'
 import type { User } from '../types'
 
 /** Same value as TERMS_VERSION in backend/models_db.py and mobile/src/lib/terms.ts. A new value asks everyone again. */
-export const TERMS_VERSION = '2026-12-25'
+export const TERMS_VERSION = '2026-12-27'
 const GUEST_KEY = 'dublajlab-terms'
 
 /** A signed-in user's answer is kept on the server, a visitor's in this browser. */

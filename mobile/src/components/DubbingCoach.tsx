@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '@/constants/app-theme';
@@ -24,9 +25,8 @@ export function DubbingCoachIntro({ onOpenHistory }: { onOpenHistory?: () => voi
         ) : null}
       </View>
       <Text style={styles.introText}>
-        3-2-1 geri sayımından sonra konuş. Koç, mikrofon seviyesinden sesinin ne zaman başlayıp bittiğini
-        ölçer ve videoya nasıl oturacağını puanlar: aralığa sığma, giriş zamanı, tempo ve ses seviyesi.
-        Analiz tamamen telefonunda yapılır; denemeler yalnızca bu cihazda saklanır.
+        Geri sayım bitince konuş. Koç, sesinin videoya ne kadar iyi oturduğunu puanlar ve sana öneri verir.
+        Analiz telefonunda yapılır; denemelerin yalnızca bu cihazda saklanır.
       </Text>
     </View>
   );
@@ -92,22 +92,23 @@ export const CoachWaveform = memo(function CoachWaveform({ result, height = 44 }
   );
 });
 
-const SCORE_LABELS: { key: keyof CoachScores; label: string }[] = [
-  { key: 'fit', label: 'Sığma' },
-  { key: 'start', label: 'Giriş' },
-  { key: 'tempo', label: 'Tempo' },
-  { key: 'level', label: 'Ses' },
+/** `short`, dört çubuğun yan yana durduğu geçmiş listesi içindir. */
+const SCORE_LABELS: { key: keyof CoachScores; label: string; short: string }[] = [
+  { key: 'fit', label: 'Süreye uyum', short: 'Süre' },
+  { key: 'start', label: 'Başlama zamanı', short: 'Başlama' },
+  { key: 'tempo', label: 'Konuşma hızı', short: 'Hız' },
+  { key: 'level', label: 'Ses seviyesi', short: 'Ses' },
 ];
 
 export function CoachScoreBars({ scores, compact = false }: { scores: CoachScores; compact?: boolean }) {
   return (
     <View style={compact ? styles.barsCompact : styles.bars}>
-      {SCORE_LABELS.map(({ key, label }) => {
+      {SCORE_LABELS.map(({ key, label, short }) => {
         const score = scores[key];
         if (score === null) return null;
         return (
           <View key={key} style={compact ? styles.barCompact : styles.barRow}>
-            <Text style={styles.barLabel}>{label}</Text>
+            <Text style={[styles.barLabel, !compact && styles.barLabelWide]}>{compact ? short : label}</Text>
             <View style={styles.track}><View style={[styles.fill, { width: `${score}%`, backgroundColor: scoreColor(score) }]} /></View>
             {compact ? null : <Text style={styles.barValue}>{score}</Text>}
           </View>
@@ -126,6 +127,8 @@ type ResultCardProps = {
 
 export const CoachResultCard = memo(function CoachResultCard({ result, bestScore, isPlaying, onListen }: ResultCardProps) {
   const color = scoreColor(result.total);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [mainTip, ...otherTips] = result.tips;
   const isNewBest = bestScore !== undefined && result.total >= bestScore && result.total > 0;
   return (
     <View style={[styles.card, { borderColor: color }]}>
@@ -139,26 +142,37 @@ export const CoachResultCard = memo(function CoachResultCard({ result, bestScore
           <Text style={styles.scoreMax}>/100</Text>
         </View>
       </View>
-      {isNewBest ? <Text style={styles.best}>★ Bu replikteki en iyi skorun</Text> : bestScore ? <Text style={styles.bestMuted}>En iyi skorun: {bestScore}</Text> : null}
 
       <CoachWaveform result={result} />
-      <View style={styles.stats}>
-        <Stat label="GİRİŞ" value={result.meteringAvailable ? `${result.speechStart.toFixed(1)} sn` : '—'} />
-        <Stat label="KONUŞMA" value={`${result.speechSeconds.toFixed(1)} sn`} />
-        <Stat label="HEDEF" value={`${result.slotSeconds.toFixed(1)} sn`} />
-        <Stat label="KESİLEN" value={`${result.cutSeconds.toFixed(1)} sn`} danger={result.cutSeconds >= 0.15} />
-      </View>
-
-      <CoachScoreBars scores={result.scores} />
-
-      <View style={styles.tips}>
-        {result.tips.map((tip) => <Text key={tip} style={styles.tip}>• {tip}</Text>)}
-      </View>
+      {mainTip ? <Text style={styles.tip}>{mainTip}</Text> : null}
       {!result.meteringAvailable ? <Text style={styles.note}>Bu cihazda ses seviyesi ölçülemedi; yalnızca süre puanlandı.</Text> : null}
-      {onListen ? (
-        <Pressable accessibilityRole="button" style={styles.listen} onPress={onListen}>
-          <Text style={styles.listenText}>{isPlaying ? '■ Durdur' : '▶ Kaydımı dinle'}</Text>
-        </Pressable>
+      <View style={styles.actions}>
+        {onListen ? (
+          <Pressable accessibilityRole="button" style={styles.listen} onPress={onListen}>
+            <Ionicons name={isPlaying ? 'stop' : 'play'} size={13} color={theme.purple} />
+            <Text style={styles.listenText}>{isPlaying ? 'Durdur' : 'Kaydımı dinle'}</Text>
+          </Pressable>
+        ) : null}
+        {result.speechDetected ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: detailsOpen }} hitSlop={8} style={styles.detailsToggle} onPress={() => setDetailsOpen((open) => !open)}>
+            <Text style={styles.detailsText}>{detailsOpen ? 'Ayrıntıları gizle' : 'Ayrıntıları göster'}</Text>
+            <Ionicons name={detailsOpen ? 'chevron-up' : 'chevron-down'} size={13} color={theme.muted} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {detailsOpen && result.speechDetected ? (
+        <View style={styles.details}>
+          {isNewBest ? <Text style={styles.best}>★ Bu replikteki en iyi skorun</Text> : bestScore ? <Text style={styles.bestMuted}>En iyi skorun: {bestScore}</Text> : null}
+          <CoachScoreBars scores={result.scores} />
+          <View style={styles.stats}>
+            <Stat label="GECİKME" value={result.meteringAvailable ? `${result.speechStart.toFixed(1)} sn` : '—'} />
+            <Stat label="KONUŞMA" value={`${result.speechSeconds.toFixed(1)} sn`} />
+            <Stat label="HEDEF" value={`${result.slotSeconds.toFixed(1)} sn`} />
+            <Stat label="KESİLEN" value={`${result.cutSeconds.toFixed(1)} sn`} danger={result.cutSeconds >= 0.15} />
+          </View>
+          {otherTips.length ? <View style={styles.tips}>{otherTips.map((tip) => <Text key={tip} style={styles.tip}>• {tip}</Text>)}</View> : null}
+        </View>
       ) : null}
     </View>
   );
@@ -208,13 +222,18 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   barsCompact: { flexDirection: 'row', gap: 8 },
   barCompact: { flex: 1, gap: 3 },
-  barLabel: { width: 42, color: theme.muted, fontSize: 10, fontWeight: '800' },
+  barLabelWide: { width: 92, fontSize: 11 },
+  barLabel: { color: theme.muted, fontSize: 10, fontWeight: '800' },
   barValue: { width: 26, textAlign: 'right', color: theme.text, fontSize: 11, fontWeight: '900', fontVariant: ['tabular-nums'] },
   track: { flex: 1, height: 6, overflow: 'hidden', borderRadius: 3, backgroundColor: theme.border },
   fill: { height: '100%', borderRadius: 3 },
   tips: { gap: 4 },
   tip: { color: theme.text, fontSize: 12, lineHeight: 18 },
   note: { color: theme.muted, fontSize: 11, fontStyle: 'italic' },
-  listen: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: theme.purple },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
+  detailsToggle: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 },
+  detailsText: { color: theme.muted, fontSize: 12, fontWeight: '800' },
+  details: { gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border },
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 9, borderWidth: 1, borderColor: theme.purple },
   listenText: { color: theme.purple, fontSize: 12, fontWeight: '900' },
 });

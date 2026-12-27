@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { needsTerms, TERMS_VERSION } from '@/lib/terms';
 import { getGuestTerms, setGuestTerms } from '@/lib/token-storage';
 
-const MESSAGE = 'Devam etmek için Kullanım Koşulları’nı kabul etmen gerekiyor. Kısaca:\n\n• Yalnızca kullanma hakkın olan videoları ve sesleri yükle.\n• Hakaret, taciz, nefret, cinsel içerik ve insanları kandıran taklitler yasak.\n• Kurallara uymayan içerik kaldırılır, hesap kapatılabilir.';
+const MESSAGE = 'Devam etmek için Kullanım Koşulları’nı kabul etmen gerekiyor. Kısaca:\n\n• Kullanmak için en az 18 yaşında olmalısın.\n• Yalnızca kullanma hakkın olan videoları ve sesleri yükle.\n• Hakaret, taciz, nefret, cinsel içerik ve insanları kandıran taklitler yasak.\n• Kurallara uymayan içerik kaldırılır, hesap kapatılabilir.';
 
 function ask(): Promise<boolean> {
   // Alert, tarayıcıda hiçbir şey göstermez.

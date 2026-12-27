@@ -293,7 +293,7 @@ export default function AccountScreen() {
             {authMode === 'register' ? <View style={styles.termsRow}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} hitSlop={8} onPress={() => setTermsAccepted((current) => !current)} style={styles.termsCheck}>
                 <Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={24} color={termsAccepted ? theme.green : theme.muted} />
-                <Text style={styles.termsText}>Kullanım Koşulları’nı okudum ve kabul ediyorum.</Text>
+                <Text style={styles.termsText}>Kullanım Koşulları’nı okudum, kabul ediyorum ve en az 18 yaşındayım.</Text>
               </Pressable>
               <Pressable accessibilityRole="link" hitSlop={8} onPress={() => router.push({ pathname: '/legal/[page]', params: { page: 'terms' } })}><Text style={styles.termsLink}>Koşulları oku</Text></Pressable>
             </View> : null}

@@ -14,7 +14,6 @@ Formu dolduran ve doğruluğundan sorumlu olan, geliştirici hesabının sahibid
 | Konu | Durum |
 |---|---|
 | Hedef yaş | 18 ve üstü (karar: 27.12.2026) |
-| 🟡 Kullanım Koşulları'ndaki yaş | Hâlâ 13 yazıyor, 18'e çıkarılması bekliyor (bölüm 3) |
 | 🟡 İnceleme ekibi için deneme hesabı | Açılmadı (bölüm 5) |
 | Barkod ve belge okuyucu | Kamera kütüphanesinin eklediği bu iki Google parçası (ML Kit) kullanılmıyordu, uygulamadan çıkarıldı. Forma bunlar için bir şey yazılmaz. |
 | Reklam ya da VIP satışı eklenirse | Bu formlar yeniden doldurulmalı |
@@ -89,7 +88,7 @@ Google'ın grupları: 5 ve altı, 6-8, 9-12, 13-15, 16-17, 18 ve üstü. [3]
 
 - Uygulama yetişkinler için tanıtılmalı. Lise öğrencilerine tanıtılacaksa bu cevap değişmeli.
 - "18 yaş altını engelle" ayarı açılmazsa gençler uygulamayı yine indirebilir.
-- 🟡 Kullanım Koşulları'nda yaş sınırı hâlâ 13. Bunu 18'e çıkarmak koşulların anlamını değiştirir ve herkesten yeniden onay ister.
+- Kullanım Koşulları'nda da yaş sınırı 18 (27 Aralık 2026 sürümü). Herkesten yeniden onay istenir.
 
 | Soru | Cevap |
 |---|---|

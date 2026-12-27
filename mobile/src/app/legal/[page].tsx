@@ -135,7 +135,7 @@ const legalPages = {
   terms: {
     // Web'deki frontend/src/content/termsOfUse.ts (TR) ile aynı metin. İkisini birlikte güncelleyin.
     title: 'Kullanım Koşulları',
-    paragraphs: ['Son güncelleme: 25 Aralık 2026'],
+    paragraphs: ['Son güncelleme: 27 Aralık 2026'],
     fullTextUrl: 'https://www.dublajlab.com.tr/kosullar',
     sections: [
       {
@@ -148,7 +148,7 @@ const legalPages = {
       {
         heading: '2. Yaş ve hesap',
         bullets: [
-          'Hizmeti kullanmak için en az 13 yaşında olmalısınız. 18 yaşından küçükseniz velinizin izniyle kullanabilirsiniz.',
+          'Hizmeti kullanmak için en az 18 yaşında olmalısınız.',
           'Hesabınızla yapılan işlemlerden ve şifrenizi korumaktan siz sorumlusunuz.',
           'Hesabınızı istediğiniz zaman hesap sayfanızdan silebilirsiniz.',
         ],
