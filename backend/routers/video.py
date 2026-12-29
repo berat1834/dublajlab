@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import logging
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse, RedirectResponse, Response
@@ -14,6 +15,7 @@ from backend.config import AUDIO_DIR, TEMP_DIR
 from backend.models import AutoTimelineRequest, AutoTimelineResponse, TimelineSlot, UploadResponse, VoiceStyle
 from backend.services.ffmpeg_service import FFmpegService, MediaProcessingError
 from backend.services.file_storage import FileStorageService
+from backend.services.template_service import TemplateCatalogError, TemplateService, scene_video_path
 from backend.services.tts_service import TTSService, elevenlabs_api_key
 from backend import models_db
 from backend.routers.auth_router import get_current_user_optional
@@ -32,6 +34,7 @@ router = APIRouter(prefix="/api/video", tags=["video"])
 storage_service = FileStorageService()
 ffmpeg_service = FFmpegService()
 tts_service = TTSService()
+template_service = TemplateService()
 VOICE_PREVIEW_TEXT = "Merhaba! DublajLab'de hikâyene kendi tarzımla ses vermeye hazırım!"
 # The user waits for these; when one is slow, the next method places the lines instead.
 SPEECH_ANALYSIS_TIMEOUT_SECONDS = 20.0
@@ -243,6 +246,68 @@ async def upload_video(
     return UploadResponse(
         video_id=video_id,
         original_filename=original_filename,
+        duration_seconds=round(info.duration_seconds, 2),
+        size_bytes=size,
+        preview_url=f"/api/video/preview/{video_id}",
+    )
+
+
+@router.post(
+    "/from-scene/{template_id}",
+    response_model=UploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def use_scene_video(
+    template_id: str,
+    request: Request,
+    current_user: models_db.User | None = Depends(get_current_user_optional),
+) -> UploadResponse:
+    """Start a project with a ready-made scene, without the browser sending the video back."""
+
+    resolve_media_request_policy(current_user)
+    try:
+        template = template_service.get_template(template_id)
+    except TemplateCatalogError as exc:
+        logger.error("Template catalog error: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Hazır sahneler şu an açılamıyor. Biraz sonra tekrar dene.",
+        ) from exc
+    source = scene_video_path(template) if template else None
+    if source is None:
+        # Clients answer this 404 by uploading the scene themselves.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hazır sahne bulunamadı.")
+    ensure_media_tools()
+    storage_service.ensure_free_space()
+    upload_use = await enforce_upload_limit(request, current_user)
+    path: Path | None = None
+    try:
+        video_id, path, size = await asyncio.to_thread(storage_service.copy_scene_video, source)
+        info = await asyncio.to_thread(ffmpeg_service.probe, path)
+        storage_service.save_video_metadata(
+            video_id,
+            {
+                "stored_filename": path.name,
+                "original_filename": source.name,
+                "duration_seconds": info.duration_seconds,
+                "size_bytes": size,
+                "has_audio": info.has_audio,
+                "owner_user_id": current_user.id if current_user else None,
+            },
+        )
+    except (MediaProcessingError, OSError) as exc:
+        logger.error("Scene %s could not be prepared: %r", template_id, exc)
+        if path is not None:
+            path.unlink(missing_ok=True)
+        await refund_uses([upload_use] if upload_use else [])
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Sahne hazırlanamadı. Biraz sonra tekrar dene.",
+        ) from exc
+
+    return UploadResponse(
+        video_id=video_id,
+        original_filename=source.name,
         duration_seconds=round(info.duration_seconds, 2),
         size_bytes=size,
         preview_url=f"/api/video/preview/{video_id}",

@@ -54,10 +54,20 @@ const ENGLISH_TEMPLATES: Record<string, { title: string; category: string; descr
     description: 'Her father bursts out laughing. The boyfriend is not so sure.',
     lines: ['Scared? I was joking!', 'You should see your face!', 'You are so funny, sir!', 'I am never coming back.'],
   },
-  'kmd-zam-istegi': {
+  'kmd-zam-gorusmesi': {
     title: 'Asking for a Raise', category: 'Comedy',
-    description: 'The team wants a raise, but the boss has another offer.',
-    lines: ['So, you want a raise.', 'No raise, but I give you hope.', 'Hope is worth more than money.', 'Now, back to work, everyone!'],
+    description: 'He wants a raise, but the boss has a very different solution.',
+    lines: ['No raise for three years, boss.', 'What raise?', 'My raise! I cannot pay the rent.', 'Then skip the flat.', 'And where do I sleep?', 'Here. You never leave.'],
+  },
+  'kmd-bitmeyen-tokalasma': {
+    title: 'The Endless Handshake', category: 'Comedy',
+    description: 'Shaking hands is easy. Getting your hand back is not.',
+    lines: ['So we have a deal. Give me your hand!', 'Congratulations.', 'Let go of my hand.', 'Not until I get my raise!', 'My hand is numb.', 'Done deal, done!'],
+  },
+  'kmd-sir-tutamayan': {
+    title: 'Bad at Secrets', category: 'Comedy',
+    description: 'She spread the secret before she even heard it.',
+    lines: ['I will tell you a secret.', 'Go on, I tell nobody.', 'Everybody knows, I told them.', 'I put it in the group too.', 'But I have not told you yet!'],
   },
   'tos-kopruda-ayrilik': {
     title: 'Breakup on the Bridge', category: 'Drama',

@@ -131,6 +131,26 @@ export function uploadVideo(file: File, onProgress?: UploadProgressHandler): Pro
   })
 }
 
+/**
+ * Start a project with a ready-made scene; the server uses its own copy of the video.
+ * Returns null when the server has no copy, so the caller can upload the scene instead.
+ */
+export async function startSceneVideo(templateId: string): Promise<UploadResponse | null> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/video/from-scene/${encodeURIComponent(templateId)}`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+    })
+  } catch (error) {
+    if (error instanceof TypeError) throw backendConnectionError()
+    throw error
+  }
+  if (response.status === 404 || response.status === 405) return null
+  return parseResponse<UploadResponse>(response)
+}
+
 export async function fetchTemplates(): Promise<VideoTemplate[]> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/templates`)

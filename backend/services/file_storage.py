@@ -130,6 +130,19 @@ class FileStorageService:
 
         return video_id, destination, size, original_filename
 
+    @staticmethod
+    def copy_scene_video(source: Path) -> tuple[str, Path, int]:
+        """Gives a project its own copy of a ready-made scene, like an uploaded file."""
+
+        video_id = str(uuid4())
+        destination = UPLOAD_DIR / f"{video_id}{source.suffix.lower()}"
+        try:
+            shutil.copyfile(source, destination)
+        except OSError:
+            destination.unlink(missing_ok=True)
+            raise
+        return video_id, destination, destination.stat().st_size
+
     def save_video_metadata(self, video_id: str, metadata: dict[str, Any]) -> None:
         self._write_metadata("video", video_id, metadata)
 

@@ -68,6 +68,7 @@ import {
   fetchTemplate,
   processRecordings,
   processVideo,
+  startSceneVideo,
   uploadVideo,
   waitForJobCompletion,
   getMe,
@@ -782,6 +783,15 @@ function App() {
       setMode(sceneMode)
       if (template.video_url) {
         setStage('uploading')
+        setUploadProgress(null)
+        const sceneVideo = await startSceneVideo(template.id)
+        if (replaced()) return
+        if (sceneVideo) {
+          setUpload(sceneVideo)
+          setStage('ready')
+          return
+        }
+        // The server has no copy of this scene: send it from here.
         const mediaResponse = await fetch(templateAssetUrl(template.video_url))
         if (!mediaResponse.ok) {
           throw new Error(t('action.template_file_error'))
@@ -792,7 +802,6 @@ function App() {
           type: mediaBlob.type || 'video/mp4',
         })
         setSelectedFile(mediaFile)
-        setUploadProgress(null)
         const result = await uploadVideo(mediaFile, setUploadProgress)
         if (replaced()) return
         setUpload(result)
@@ -1307,7 +1316,8 @@ function App() {
             </div>
 
             {sourceMode === 'upload' ? (
-              !selectedFile ? (
+              // A loaded scene keeps its video here too, so its recorder never loses the picture.
+              !selectedFile && !selectedTemplate ? (
                 <>
                   <div className="mb-3 rounded-xl border border-amber-400/15 bg-amber-400/[0.04] p-3">
                     <p className="text-xs leading-5 text-zinc-300">{t('studio.upload_rights.copy')}</p>
@@ -1374,12 +1384,12 @@ function App() {
                   </div>
                   <div className="mt-3 flex flex-col items-start gap-1.5 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                     <span className="min-w-0 truncate font-medium text-zinc-300">
-                      {selectedFile.name}
+                      {selectedFile?.name ?? selectedTemplate?.title}
                     </span>
                     <span className="shrink-0 text-zinc-500">
                       {upload
                         ? `${upload.duration_seconds.toFixed(1)} ${t('common.seconds_short')} · ${formatBytes(upload.size_bytes)}`
-                        : formatBytes(selectedFile.size)}
+                        : selectedFile && formatBytes(selectedFile.size)}
                     </span>
                   </div>
                   {upload && stage !== 'uploading' && (

@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { LanguageProvider } from './LanguageContext'
-import { uploadVideo } from './lib/api'
+import { fetchTemplate, startSceneVideo, uploadVideo } from './lib/api'
 import { TERMS_VERSION } from './lib/terms'
 
 vi.mock('./lib/api', () => ({
@@ -18,6 +18,7 @@ vi.mock('./lib/api', () => ({
   getMeFromSessionCookie: vi.fn().mockRejectedValue(new Error('anonymous')),
   processRecordings: vi.fn(),
   processVideo: vi.fn(),
+  startSceneVideo: vi.fn(),
   trackProductEvent: vi.fn(),
   uploadVideo: vi.fn().mockResolvedValue({
     video_id: 'upload-1',
@@ -54,7 +55,12 @@ vi.mock('./components/UploadZone', () => ({
 }))
 
 vi.mock('./components/TemplateGallery', () => ({
-  TemplateGallery: () => <div data-testid="template-gallery">Template gallery</div>,
+  TemplateGallery: ({ onSelect }: { onSelect: (id: string) => void }) => (
+    <div data-testid="template-gallery">
+      Template gallery
+      <button type="button" onClick={() => onSelect('scene-1')}>Pick test scene</button>
+    </div>
+  ),
 }))
 
 vi.mock('./components/TimelineRecorder', () => ({
@@ -162,6 +168,59 @@ describe('studio source switching', () => {
     await act(async () => { buttonWithText(container, 'I accept').click() })
     expect(uploadVideo).toHaveBeenCalledTimes(1)
     expect(window.localStorage.getItem('dublajlab-terms')).toBe(TERMS_VERSION)
+  })
+
+  describe('ready-made scene', () => {
+    const scene = {
+      id: 'scene-1',
+      title: 'Scene',
+      category: 'Komedi',
+      description: 'Scene',
+      duration_seconds: 8,
+      video_url: '/templates/scene-1.mp4',
+      license: 'CC BY 3.0',
+      source: 'Test',
+      lines: [{ id: 'line-1', start: 0, end: 2, text: 'Hello' }],
+    }
+    const pickScene = async () => {
+      await act(async () => { buttonWithText(container, 'Choose a ready scene').click() })
+      await act(async () => { buttonWithText(container, 'Pick test scene').click() })
+    }
+
+    beforeEach(() => {
+      vi.mocked(uploadVideo).mockClear()
+      // jsdom has no scrolling.
+      Element.prototype.scrollIntoView = vi.fn()
+      vi.mocked(fetchTemplate).mockResolvedValue(scene as Awaited<ReturnType<typeof fetchTemplate>>)
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('uses the copy on the server and sends no video', async () => {
+      const download = vi.fn()
+      vi.stubGlobal('fetch', download)
+      vi.mocked(startSceneVideo).mockResolvedValue({
+        video_id: 'scene-video', original_filename: 'scene-1.mp4', duration_seconds: 8, size_bytes: 4, preview_url: '/p',
+      })
+      await pickScene()
+      expect(startSceneVideo).toHaveBeenCalledWith('scene-1')
+      expect(download).not.toHaveBeenCalled()
+      expect(uploadVideo).not.toHaveBeenCalled()
+      expect(container.querySelector('[data-testid="timeline-recorder"]')).not.toBeNull()
+
+      // The other tab still shows the scene's video, which the recorder plays.
+      await act(async () => { buttonWithText(container, 'Upload your video').click() })
+      expect(container.querySelector('[data-testid="upload-zone"]')).toBeNull()
+      expect(container.querySelector('video')).not.toBeNull()
+      expect(container.textContent).toContain('Scene')
+    })
+
+    it('uploads the scene when the server has no copy', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: async () => new Blob(['v'], { type: 'video/mp4' }) }))
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }))
+      vi.mocked(startSceneVideo).mockResolvedValue(null)
+      await pickScene()
+      expect(uploadVideo).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('still clears the project through the explicit change-source action', async () => {

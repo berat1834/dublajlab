@@ -1,5 +1,110 @@
 [
   {
+    "id": "kmd-zam-gorusmesi",
+    "title": "Zam Görüşmesi",
+    "category": "Komedi",
+    "description": "Çalışan zam ister, patronun çözümü ise bambaşkadır.",
+    "duration_seconds": 16.52,
+    "video_url": "/templates/kmd-zam-gorusmesi.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Martín Garabal | youtube.com/watch?v=Kntes1aOnRs",
+    "source": "Famoso 2, Bölüm 6 (Arjantin, 2014), Martín Garabal — kısaltılmış, sessiz klip",
+    "character_count": 2,
+    "lines": [
+      {
+        "id": "kmd-zam-gorusmesi-1",
+        "start": 0.2,
+        "end": 3.8,
+        "text": "Üç yıldır zam almadım patron.",
+        "ai_text": "[üzgün] Mert: Üç yıldır zam almadım patron."
+      },
+      {
+        "id": "kmd-zam-gorusmesi-2",
+        "start": 4.2,
+        "end": 5.8,
+        "text": "Ne zammı?",
+        "ai_text": "[şaşkın] Patron Bey: Ne zammı?"
+      },
+      {
+        "id": "kmd-zam-gorusmesi-3",
+        "start": 6.4,
+        "end": 9.6,
+        "text": "Maaş zammı! Kirayı ödeyemiyorum.",
+        "ai_text": "[sinirli] Mert: Maaş zammı! Kirayı ödeyemiyorum."
+      },
+      {
+        "id": "kmd-zam-gorusmesi-4",
+        "start": 9.95,
+        "end": 11.55,
+        "text": "Ev tutma o zaman.",
+        "ai_text": "[alaycı] Patron Bey: Ev tutma o zaman."
+      },
+      {
+        "id": "kmd-zam-gorusmesi-5",
+        "start": 11.8,
+        "end": 13.9,
+        "text": "Peki nerede yatacağım?",
+        "ai_text": "[şaşkın] Mert: Peki nerede yatacağım?"
+      },
+      {
+        "id": "kmd-zam-gorusmesi-6",
+        "start": 14.2,
+        "end": 16.4,
+        "text": "Burada. Zaten hep buradasın.",
+        "ai_text": "[alaycı] Patron Bey: Burada. Zaten hep buradasın."
+      }
+    ]
+  },
+  {
+    "id": "kmd-sir-tutamayan",
+    "title": "Sır Tutamayan",
+    "category": "Komedi",
+    "description": "Sır saklayan arkadaş, sırrı duymadan yaymış.",
+    "duration_seconds": 16.02,
+    "video_url": "/templates/kmd-sir-tutamayan.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Chinwe Okorie | youtube.com/watch?v=gtkX9w2wkHs",
+    "source": "Mean Politics (ABD, 2017), Chinwe Okorie — kısaltılmış, sessiz klip",
+    "character_count": 2,
+    "lines": [
+      {
+        "id": "kmd-sir-tutamayan-1",
+        "start": 0.2,
+        "end": 2.0,
+        "text": "Sana bir sır vereceğim.",
+        "ai_text": "[fısıldayarak] Selin: Sana bir sır vereceğim."
+      },
+      {
+        "id": "kmd-sir-tutamayan-2",
+        "start": 2.3,
+        "end": 4.2,
+        "text": "Söyle, kimseye demem.",
+        "ai_text": "[heyecanla] Ece: Söyle, kimseye demem."
+      },
+      {
+        "id": "kmd-sir-tutamayan-3",
+        "start": 4.9,
+        "end": 8.0,
+        "text": "Zaten herkes biliyor, ben anlattım.",
+        "ai_text": "[gülerek] Ece: Zaten herkes biliyor, ben anlattım."
+      },
+      {
+        "id": "kmd-sir-tutamayan-4",
+        "start": 8.9,
+        "end": 11.2,
+        "text": "Grupta da paylaştım.",
+        "ai_text": "[gülerek] Ece: Grupta da paylaştım."
+      },
+      {
+        "id": "kmd-sir-tutamayan-5",
+        "start": 12.2,
+        "end": 15.2,
+        "text": "Daha sana söylemedim ki!",
+        "ai_text": "[sinirli] Selin: Daha sana söylemedim ki!"
+      }
+    ]
+  },
+  {
     "id": "kmd-kayinpeder",
     "title": "Kayınpederle Tanışma",
     "category": "Komedi",
@@ -108,6 +213,62 @@
         "end": 21.2,
         "text": "İsterseniz arayalım!",
         "ai_text": "[panikleyerek] Damat: İsterseniz arayalım!"
+      }
+    ]
+  },
+  {
+    "id": "kmd-bitmeyen-tokalasma",
+    "title": "Bitmeyen Tokalaşma",
+    "category": "Komedi",
+    "description": "El sıkışmak kolay, o eli geri almak zor.",
+    "duration_seconds": 21.42,
+    "video_url": "/templates/kmd-bitmeyen-tokalasma.mp4",
+    "is_demo": false,
+    "license": "CC BY 3.0 — Martín Garabal | youtube.com/watch?v=Kntes1aOnRs",
+    "source": "Famoso 2, Bölüm 6 (Arjantin, 2014), Martín Garabal — kısaltılmış, sessiz klip",
+    "character_count": 2,
+    "lines": [
+      {
+        "id": "kmd-bitmeyen-tokalasma-1",
+        "start": 0.3,
+        "end": 4.6,
+        "text": "Anlaştık o zaman. Verin elinizi!",
+        "ai_text": "[heyecanla] Mert: Anlaştık o zaman. Verin elinizi!"
+      },
+      {
+        "id": "kmd-bitmeyen-tokalasma-2",
+        "start": 6.7,
+        "end": 8.7,
+        "text": "Hayırlı olsun.",
+        "ai_text": "[zorlanarak] Patron Bey: Hayırlı olsun."
+      },
+      {
+        "id": "kmd-bitmeyen-tokalasma-3",
+        "start": 9.1,
+        "end": 10.7,
+        "text": "Elimi bırak artık.",
+        "ai_text": "[şaşkın] Patron Bey: Elimi bırak artık."
+      },
+      {
+        "id": "kmd-bitmeyen-tokalasma-4",
+        "start": 11.1,
+        "end": 14.6,
+        "text": "Zammı alana kadar bırakmam!",
+        "ai_text": "[sinirli] Mert: Zammı alana kadar bırakmam!"
+      },
+      {
+        "id": "kmd-bitmeyen-tokalasma-5",
+        "start": 15.3,
+        "end": 17.6,
+        "text": "Elim uyuştu ama.",
+        "ai_text": "[üzgün] Patron Bey: Elim uyuştu ama."
+      },
+      {
+        "id": "kmd-bitmeyen-tokalasma-6",
+        "start": 18.3,
+        "end": 21.2,
+        "text": "Oldu bu iş, oldu!",
+        "ai_text": "[heyecanla] Mert: Oldu bu iş, oldu!"
       }
     ]
   },
@@ -467,48 +628,6 @@
         "end": 13.0,
         "text": "Bir daha gelmem ben.",
         "ai_text": "[fısıldayarak] Damat: Bir daha gelmem ben."
-      }
-    ]
-  },
-  {
-    "id": "kmd-zam-istegi",
-    "title": "Zam İsteği",
-    "category": "Komedi",
-    "description": "Çalışanlar zam ister, patronun ise başka bir teklifi vardır.",
-    "duration_seconds": 13.62,
-    "video_url": "/templates/kmd-zam-istegi.mp4",
-    "is_demo": false,
-    "license": "CC BY 3.0 — All India Bakchod | youtube.com/watch?v=tc-ya4x1y8c",
-    "source": "If People Treated Other Illnesses Like They Treat Depression (2017), AIB — kısaltılmış, sessiz klip",
-    "character_count": 1,
-    "lines": [
-      {
-        "id": "kmd-zam-istegi-1",
-        "start": 0.4,
-        "end": 3.2,
-        "text": "Demek zam istiyorsunuz.",
-        "ai_text": "[alaycı] Demek zam istiyorsunuz."
-      },
-      {
-        "id": "kmd-zam-istegi-2",
-        "start": 3.9,
-        "end": 7.0,
-        "text": "Size zam değil, moral vereceğim.",
-        "ai_text": "[alaycı] Size zam değil, moral vereceğim."
-      },
-      {
-        "id": "kmd-zam-istegi-3",
-        "start": 7.6,
-        "end": 10.4,
-        "text": "Moral, paradan değerlidir.",
-        "ai_text": "Moral, paradan değerlidir."
-      },
-      {
-        "id": "kmd-zam-istegi-4",
-        "start": 11.0,
-        "end": 13.4,
-        "text": "Şimdi herkes işinin başına!",
-        "ai_text": "Şimdi herkes işinin başına!"
       }
     ]
   },

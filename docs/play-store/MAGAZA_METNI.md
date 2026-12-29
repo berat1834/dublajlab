@@ -52,7 +52,7 @@ BİLMEN GEREKENLER
 • DublajLab beta aşamasındadır. Özellikler ve kullanım sınırları değişebilir.
 
 HAZIR SAHNELER
-Sahneler, CC BY 3.0 lisansıyla yayımlanan videolardan kısaltılıp sessizleştirilerek hazırlandı: Payza Pictures, BriTANicK, All India Bakchod ve Blender Foundation (Tears of Steel, mango.blender.org). Her sahnenin kaynağı ve lisansı kendi sayfasında yazar.
+Sahneler, CC BY 3.0 lisansıyla yayımlanan videolardan kısaltılıp sessizleştirilerek hazırlandı: Payza Pictures, BriTANicK, All India Bakchod, Martín Garabal, Chinwe Okorie ve Blender Foundation (Tears of Steel, mango.blender.org). Her sahnenin kaynağı ve lisansı kendi sayfasında yazar.
 
 Soru ve önerilerin için: destek@dublajlab.com.tr
 ```

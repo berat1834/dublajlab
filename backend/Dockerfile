@@ -19,6 +19,8 @@ COPY backend/requirements.txt /app/backend/requirements.txt
 RUN python -m pip install --requirement /app/backend/requirements.txt
 
 COPY backend /app/backend
+# Ready-made scenes: the browser does not have to send them back for a dub.
+COPY frontend/public/templates/*.mp4 /app/scene-videos/
 
 # The app runs as this user, not as root. The entrypoint starts as root only to hand
 # the mounted volume over (Railway mounts it owned by root) and then drops the rights.
